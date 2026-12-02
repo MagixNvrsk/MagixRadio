@@ -56,6 +56,7 @@ static uint32_t segundos;                /* desde que se durmió */
 /* Página del reloj */
 static lv_obj_t *reloj, *fecha, *emisora, *cancion, *resumen;
 static char ultimo_titulo[140];
+static bool icono_abajo;   /* ¿se ve el icono de la esquina? (batería o WiFi) */
 
 /* Página del tiempo */
 static lv_obj_t *ciudad, *icono, *temperatura, *estado_cielo;
@@ -125,6 +126,17 @@ static lv_obj_t *nueva_pagina(void)
     return p;
 }
 
+/* Coloca la emisora y el título: con un icono en la esquina inferior
+ * izquierda (batería o WiFi, bateria.cpp) suben 20 px, porque el icono
+ * ocupa y 197-222 y el título bajaba hasta y 207 (y la página puede
+ * derivar 8 px más al cambiar de página) */
+static void colocar_abajo(bool con_icono)
+{
+    lv_obj_align(emisora, LV_ALIGN_CENTER, 0, con_icono ? 32 : 52);
+    lv_obj_align(cancion, LV_ALIGN_CENTER, 0, con_icono ? 58 : 78);
+    icono_abajo = con_icono;
+}
+
 static void crear_reloj(lv_obj_t *p)
 {
     reloj = texto(p, &radio_reloj_72, COLOR_RELOJ);
@@ -133,9 +145,8 @@ static void crear_reloj(lv_obj_t *p)
     fecha = texto(p, &radio_20, COLOR_SECUNDARIO);
     lv_obj_align(fecha, LV_ALIGN_CENTER, 0, 10);
     emisora = texto_largo(p, &radio_20, COLOR_ACENTO, PANTALLA_ANCHO - 40);
-    lv_obj_align(emisora, LV_ALIGN_CENTER, 0, 52);
     cancion = texto_largo(p, &radio_14, COLOR_SECUNDARIO, PANTALLA_ANCHO - 40);
-    lv_obj_align(cancion, LV_ALIGN_CENTER, 0, 78);
+    colocar_abajo(bateria_hay());
     resumen = texto(p, &radio_20, COLOR_SECUNDARIO);  /* el tiempo, en pequeño */
     lv_obj_align(resumen, LV_ALIGN_TOP_RIGHT, -16, 12);
 }
@@ -206,6 +217,12 @@ static void crear_aire(lv_obj_t *p)
 
 static void actualizar_reloj(void)
 {
+    /* dormida la radio, el icono de la esquina puede aparecer o desaparecer
+     * (la batería se agota o se llena): apartar el texto o devolverlo */
+    if (bateria_hay() != icono_abajo) {
+        colocar_abajo(bateria_hay());
+    }
+
     int hora, minuto;
     if (hal_hora(&hora, &minuto)) {
         /* los dos puntos se apagan un segundo de cada dos */
