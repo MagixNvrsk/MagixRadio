@@ -11,6 +11,12 @@
  * antes de construir la primera pantalla) */
 void bateria_iniciar(void);
 
+/* Pone los iconos por delante de las capas que tapan toda la pantalla (la
+ * del reposo) para que se sigan viendo en la esquina, o los devuelve a su
+ * sitio, debajo de ellas. No cambia su posición: siguen anclados a la
+ * esquina inferior izquierda de la capa superior */
+void bateria_al_frente(bool frente);
+
 /* true si hay batería conectada (interruptor encendido), según la última
  * lectura */
 bool bateria_conectada(void);

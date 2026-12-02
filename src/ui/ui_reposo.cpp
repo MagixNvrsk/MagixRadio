@@ -10,11 +10,15 @@
  * Al tocar, desaparece y se vuelve a donde se estaba.
  *
  * Se dibuja en la capa superior de LVGL (lv_layer_top), por encima de
- * cualquier pantalla, así que no altera la navegación.
+ * cualquier pantalla, así que no altera la navegación. Los iconos de la
+ * esquina (bateria.cpp) se suben por delante de esta capa
+ * (bateria_al_frente), así que en las tres páginas se ven en la misma
+ * esquina y al mismo sitio que en el resto de pantallas.
  */
 #include "ui.h"
 #include "nav.h"
 #include "comun.h"
+#include "bateria.h"
 #include "ajustes.h"
 #include "alarmas.h"
 #include "hal.h"
@@ -313,6 +317,7 @@ void reposo_despertar(void)
     if (capa != NULL) {
         lv_obj_del_async(capa);
         capa = NULL;
+        bateria_al_frente(false);  /* los iconos vuelven bajo las demás capas */
         hal_brillo(BRILLO_NORMAL);
         lv_disp_trig_activity(NULL);
     }
@@ -333,6 +338,9 @@ static void dormir(void)
     lv_obj_set_style_bg_opa(capa, LV_OPA_COVER, 0);
     lv_obj_add_flag(capa, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(capa, al_tocar, LV_EVENT_PRESSED, NULL);
+    /* La batería, por delante de esta capa: mismo icono, mismo sitio que en
+     * las demás pantallas (las páginas se mueven un poco al pasar, el icono no) */
+    bateria_al_frente(true);
 
     lienzo = lv_obj_create(capa);
     lv_obj_remove_style_all(lienzo);

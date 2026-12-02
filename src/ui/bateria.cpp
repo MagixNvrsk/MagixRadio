@@ -19,9 +19,11 @@
  * Los iconos viven en la capa superior de LVGL, por encima de cualquier
  * pantalla: sobreviven a los cambios de pantalla y no se borran nunca.
  * Sin LV_OBJ_FLAG_CLICKABLE los toques pasan al mapa o botón de debajo.
- * Las capas que tapan toda la pantalla (reposo, portal WiFi, menú de
- * ajustes, aviso de alarma) se crean después, así que los tapan mientras
- * están abiertas y al cerrarse vuelven a verse.
+ * Las capas que tapan toda la pantalla (portal WiFi, menú de ajustes, aviso
+ * de alarma) se crean después, así que los tapan mientras están abiertas y
+ * al cerrarse vuelven a verse. La del reposo no: se dibuja encima pero la
+ * sube consigo con bateria_al_frente(), para que en sus páginas se siga
+ * viendo la batería en la misma esquina que en las demás pantallas.
  *
  * Las pantallas reservan esa esquina con bateria_reserva() (alto) y
  * bateria_reserva_ancho() (ancho) para no poner nada debajo de los iconos
@@ -211,6 +213,21 @@ void bateria_iniciar(void)
      * aún no ha tenido tiempo de conectar: no se avisa hasta la siguiente */
     mirar_bateria();
     colocar();
+}
+
+/* Sube los dos iconos al final de la capa superior (quedan por delante de
+ * las capas que tapan toda la pantalla, como la del reposo) o al principio
+ * (su sitio: se crearon los primeros, así que quedan debajo de ellas). La
+ * posición en pantalla es la misma en los dos casos */
+void bateria_al_frente(bool frente)
+{
+    if (frente) {
+        lv_obj_move_to_index(icono, -1);
+        lv_obj_move_to_index(icono_wifi, -1);
+    } else {
+        lv_obj_move_to_index(icono, 0);
+        lv_obj_move_to_index(icono_wifi, 1);
+    }
 }
 
 bool bateria_hay(void)
