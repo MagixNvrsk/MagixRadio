@@ -30,6 +30,9 @@ static lv_obj_t *etiqueta_estado;
 static lv_obj_t *icono_boton;
 static lv_obj_t *icono_favorito;
 static lv_obj_t *etiqueta_volumen;
+static lv_obj_t *icono_volumen;    /* altavoz o «DAC», a la izquierda de la barra */
+static lv_obj_t *barra_volumen;    /* barra deslizante del volumen */
+static lv_coord_t volumen_reserva; /* ancho de iconos de la esquina al colocar */
 static lv_obj_t *icono_dormir;
 static lv_timer_t *vigilante;
 static lv_timer_t *temporizador_aviso;
@@ -256,6 +259,22 @@ static void al_mover_volumen(lv_event_t *e)
     }
 }
 
+/* Coloca la fila del volumen (icono y barra): centrada en el hueco que
+ * dejan libres los iconos de la esquina inferior izquierda (batería o
+ * WiFi, bateria.cpp), para que el altavoz no se pise con ellos; sin
+ * iconos, en el centro de la pantalla. Solo se toca si la reserva cambió:
+ * recolocar la barra con el dedo encima la movería bajo el dedo */
+static void colocar_volumen(void)
+{
+    lv_coord_t reserva = bateria_hay() ? bateria_reserva_ancho() : 0;
+    if (reserva == volumen_reserva) {
+        return;
+    }
+    volumen_reserva = reserva;
+    lv_obj_align(barra_volumen, LV_ALIGN_BOTTOM_MID, reserva / 2, -20);
+    lv_obj_align_to(icono_volumen, barra_volumen, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+}
+
 static void al_borrar(lv_event_t *e)
 {
     (void)e;
@@ -265,6 +284,7 @@ static void al_borrar(lv_event_t *e)
         lv_timer_del(temporizador_aviso);
         temporizador_aviso = NULL;
     }
+    bateria_al_cambiar(NULL);  /* que no nos llamen con la pantalla borrada */
 }
 
 /* Etiqueta de una línea que se desplaza si no cabe */
@@ -330,30 +350,33 @@ lv_obj_t *pantalla_sonando(void)
         lv_obj_align_to(otra, boton, LV_ALIGN_OUT_RIGHT_MID, 28, 0);
     }
 
-    /* Volumen. El icono va pegado a la barra (no en la esquina: abajo a la
-     * izquierda está el icono de batería, si hay batería) */
-    lv_obj_t *icono_vol = lv_label_create(pantalla);
+    /* Volumen. El icono va pegado a la barra; la fila entera, centrada en
+     * el hueco que dejan los iconos de la esquina inferior izquierda
+     * (batería o WiFi), que si no se pisan con el altavoz */
+    icono_volumen = lv_label_create(pantalla);
     if (ajustes.salida_externa) {
         /* con el DAC externo, «DAC» en amarillo en lugar del altavoz: que se
          * vea siempre por qué el altavoz no suena */
-        lv_label_set_text(icono_vol, "DAC");
-        lv_obj_set_style_text_font(icono_vol, &radio_14, 0);
-        lv_obj_set_style_text_color(icono_vol, lv_color_hex(COLOR_ACENTO), 0);
+        lv_label_set_text(icono_volumen, "DAC");
+        lv_obj_set_style_text_font(icono_volumen, &radio_14, 0);
+        lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_ACENTO), 0);
     } else {
-        lv_label_set_text(icono_vol, LV_SYMBOL_VOLUME_MID);
-        lv_obj_set_style_text_font(icono_vol, &radio_20, 0);
-        lv_obj_set_style_text_color(icono_vol, lv_color_hex(COLOR_SECUNDARIO), 0);
+        lv_label_set_text(icono_volumen, LV_SYMBOL_VOLUME_MID);
+        lv_obj_set_style_text_font(icono_volumen, &radio_20, 0);
+        lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
     }
 
-    lv_obj_t *barra = lv_slider_create(pantalla);
-    lv_slider_set_range(barra, 0, 100);
-    lv_slider_set_value(barra, ajustes.volumen, LV_ANIM_OFF);
-    lv_obj_set_width(barra, 190);
-    lv_obj_align(barra, LV_ALIGN_BOTTOM_MID, 0, -20);
-    lv_obj_set_ext_click_area(barra, 12);
-    lv_obj_add_event_cb(barra, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_add_event_cb(barra, al_mover_volumen, LV_EVENT_RELEASED, NULL);
-    lv_obj_align_to(icono_vol, barra, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+    barra_volumen = lv_slider_create(pantalla);
+    lv_slider_set_range(barra_volumen, 0, 100);
+    lv_slider_set_value(barra_volumen, ajustes.volumen, LV_ANIM_OFF);
+    lv_obj_set_width(barra_volumen, 190);
+    lv_obj_set_ext_click_area(barra_volumen, 12);
+    lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_RELEASED, NULL);
+    volumen_reserva = -1;  /* fuerza la primera colocación */
+    colocar_volumen();
+    /* y en cuanto aparezca o desaparezca un icono de la esquina, recolocar */
+    bateria_al_cambiar(colocar_volumen);
 
     etiqueta_volumen = lv_label_create(pantalla);
     lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
