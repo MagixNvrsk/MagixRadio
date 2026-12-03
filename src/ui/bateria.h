@@ -11,6 +11,12 @@
  * antes de construir la primera pantalla) */
 void bateria_iniciar(void);
 
+/* Pone los iconos por delante de las capas que tapan toda la pantalla (la
+ * del reposo) para que se sigan viendo en la esquina, o los devuelve a su
+ * sitio, debajo de ellas. No cambia su posición: siguen anclados a la
+ * esquina inferior izquierda de la capa superior */
+void bateria_al_frente(bool frente);
+
 /* true si hay batería conectada (interruptor encendido), según la última
  * lectura */
 bool bateria_conectada(void);
@@ -29,3 +35,9 @@ lv_coord_t bateria_reserva_ancho(void);
 /* Función a la que se avisa en cuanto los iconos cambian de tamaño (aparece
  * o desaparece alguno), para recolocar lo que va a su lado. NULL: ninguna */
 void bateria_al_cambiar(void (*aviso)(void));
+
+/* Deja de avisar a «aviso», pero solo si sigue siendo el registrado. Al
+ * cambiar de pantalla, la nueva se construye ANTES de que la vieja se
+ * borre: el borrado de esta no debe arrastrar el aviso de la que ya la
+ * sustituyó (llamarlo desde el borrado de cada pantalla, con su aviso) */
+void bateria_al_cambiar_quitar(void (*aviso)(void));

@@ -10,11 +10,15 @@
  * Al tocar, desaparece y se vuelve a donde se estaba.
  *
  * Se dibuja en la capa superior de LVGL (lv_layer_top), por encima de
- * cualquier pantalla, así que no altera la navegación.
+ * cualquier pantalla, así que no altera la navegación. Los iconos de la
+ * esquina (bateria.cpp) se suben por delante de esta capa
+ * (bateria_al_frente), así que en las tres páginas se ven en la misma
+ * esquina y al mismo sitio que en el resto de pantallas.
  */
 #include "ui.h"
 #include "nav.h"
 #include "comun.h"
+#include "bateria.h"
 #include "ajustes.h"
 #include "alarmas.h"
 #include "hal.h"
@@ -52,10 +56,12 @@ static uint32_t segundos;                /* desde que se durmió */
 /* Página del reloj */
 static lv_obj_t *reloj, *fecha, *emisora, *cancion, *resumen;
 static char ultimo_titulo[140];
+static bool icono_abajo;   /* ¿se ve el icono de la esquina? (batería o WiFi) */
 
 /* Página del tiempo */
 static lv_obj_t *ciudad, *icono, *temperatura, *estado_cielo;
 static lv_obj_t *dia_nombre[DIAS_PREVISION - 1], *dia_icono[DIAS_PREVISION - 1], *dia_temps[DIAS_PREVISION - 1];
+static bool icono_tiempo;  /* ¿se ve el icono de la esquina? (batería o WiFi) */
 
 /* Página del aire */
 static lv_obj_t *aire_nivel, *aire_valores, *aire_marca, *sol;
@@ -121,6 +127,36 @@ static lv_obj_t *nueva_pagina(void)
     return p;
 }
 
+/* Coloca la emisora y el título: con un icono en la esquina inferior
+ * izquierda (batería o WiFi, bateria.cpp) suben 20 px, porque el icono
+ * ocupa y 197-222 y el título bajaba hasta y 207 (y la página puede
+ * derivar 8 px más al cambiar de página) */
+static void colocar_abajo(bool con_icono)
+{
+    lv_obj_align(emisora, LV_ALIGN_CENTER, 0, con_icono ? 32 : 52);
+    lv_obj_align(cancion, LV_ALIGN_CENTER, 0, con_icono ? 58 : 78);
+    icono_abajo = con_icono;
+}
+
+/* Columnas de los días primero y tercero (las de los lados, x -100 y
+ * +100): con un icono en la esquina inferior izquierda (batería o WiFi,
+ * bateria.cpp) se acercan 20 px al centro (x -80 y +80): la del mañana
+ * porque sus temperaturas (y 214-232, hasta x 33) rozan el icono
+ * (x 8-33, y 197-222) cuando la página deriva a la izquierda, y la del
+ * tercer día para que las tres columnas queden igual de espaciadas */
+static void colocar_dias(bool con_icono)
+{
+    int x = con_icono ? -80 : -100;
+    lv_obj_align(dia_nombre[0], LV_ALIGN_TOP_MID, x, 160);
+    lv_obj_align(dia_icono[0], LV_ALIGN_TOP_MID, x, 180);
+    lv_obj_align(dia_temps[0], LV_ALIGN_TOP_MID, x, 214);
+    x = con_icono ? 80 : 100;
+    lv_obj_align(dia_nombre[2], LV_ALIGN_TOP_MID, x, 160);
+    lv_obj_align(dia_icono[2], LV_ALIGN_TOP_MID, x, 180);
+    lv_obj_align(dia_temps[2], LV_ALIGN_TOP_MID, x, 214);
+    icono_tiempo = con_icono;
+}
+
 static void crear_reloj(lv_obj_t *p)
 {
     reloj = texto(p, &radio_reloj_72, COLOR_RELOJ);
@@ -129,9 +165,8 @@ static void crear_reloj(lv_obj_t *p)
     fecha = texto(p, &radio_20, COLOR_SECUNDARIO);
     lv_obj_align(fecha, LV_ALIGN_CENTER, 0, 10);
     emisora = texto_largo(p, &radio_20, COLOR_ACENTO, PANTALLA_ANCHO - 40);
-    lv_obj_align(emisora, LV_ALIGN_CENTER, 0, 52);
     cancion = texto_largo(p, &radio_14, COLOR_SECUNDARIO, PANTALLA_ANCHO - 40);
-    lv_obj_align(cancion, LV_ALIGN_CENTER, 0, 78);
+    colocar_abajo(bateria_hay());
     resumen = texto(p, &radio_20, COLOR_SECUNDARIO);  /* el tiempo, en pequeño */
     lv_obj_align(resumen, LV_ALIGN_TOP_RIGHT, -16, 12);
 }
@@ -157,6 +192,7 @@ static void crear_tiempo(lv_obj_t *p)
         lv_label_set_recolor(dia_temps[i], true);
         lv_obj_align(dia_temps[i], LV_ALIGN_TOP_MID, x, 214);
     }
+    colocar_dias(bateria_hay());
 }
 
 /* Barra con los seis niveles del índice europeo, de bueno a extremo */
@@ -202,6 +238,12 @@ static void crear_aire(lv_obj_t *p)
 
 static void actualizar_reloj(void)
 {
+    /* dormida la radio, el icono de la esquina puede aparecer o desaparecer
+     * (la batería se agota o se llena): apartar el texto o devolverlo */
+    if (bateria_hay() != icono_abajo) {
+        colocar_abajo(bateria_hay());
+    }
+
     int hora, minuto;
     if (hal_hora(&hora, &minuto)) {
         /* los dos puntos se apagan un segundo de cada dos */
@@ -239,6 +281,13 @@ static void actualizar_reloj(void)
 
 static void actualizar_tiempo(void)
 {
+    /* dormida la radio, el icono de la esquina puede aparecer o desaparecer
+     * (la batería se agota o se llena): apartar la columna del mañana o
+     * devolverla */
+    if (bateria_hay() != icono_tiempo) {
+        colocar_dias(bateria_hay());
+    }
+
     const Tiempo *t = tiempo_actual();
     if (!t->hay) {
         return;
@@ -313,6 +362,7 @@ void reposo_despertar(void)
     if (capa != NULL) {
         lv_obj_del_async(capa);
         capa = NULL;
+        bateria_al_frente(false);  /* los iconos vuelven bajo las demás capas */
         hal_brillo(BRILLO_NORMAL);
         lv_disp_trig_activity(NULL);
     }
@@ -333,6 +383,9 @@ static void dormir(void)
     lv_obj_set_style_bg_opa(capa, LV_OPA_COVER, 0);
     lv_obj_add_flag(capa, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(capa, al_tocar, LV_EVENT_PRESSED, NULL);
+    /* La batería, por delante de esta capa: mismo icono, mismo sitio que en
+     * las demás pantallas (las páginas se mueven un poco al pasar, el icono no) */
+    bateria_al_frente(true);
 
     lienzo = lv_obj_create(capa);
     lv_obj_remove_style_all(lienzo);
