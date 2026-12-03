@@ -255,3 +255,13 @@ void bateria_al_cambiar(void (*aviso)(void))
 {
     aviso_cambio = aviso;
 }
+
+/* Al borrarse una pantalla, quita su aviso solo si nadie lo ha cambiado
+ * desde entonces: la pantalla que la sustituye ya puede haber puesto el
+ * suyo, y ese no se toca (comparar punteros a función es válido en C) */
+void bateria_al_cambiar_quitar(void (*aviso)(void))
+{
+    if (aviso_cambio == aviso) {
+        aviso_cambio = NULL;
+    }
+}

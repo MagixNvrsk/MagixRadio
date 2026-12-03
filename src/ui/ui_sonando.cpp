@@ -284,7 +284,9 @@ static void al_borrar(lv_event_t *e)
         lv_timer_del(temporizador_aviso);
         temporizador_aviso = NULL;
     }
-    bateria_al_cambiar(NULL);  /* que no nos llamen con la pantalla borrada */
+    /* Que no nos llamen con la pantalla borrada; pero solo si sigue siendo
+     * el nuestro: la pantalla que nos sustituye ya puso el suyo */
+    bateria_al_cambiar_quitar(colocar_volumen);
 }
 
 /* Etiqueta de una línea que se desplaza si no cabe */

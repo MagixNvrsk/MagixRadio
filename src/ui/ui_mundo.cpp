@@ -197,7 +197,9 @@ static void al_borrar(lv_event_t *e)
     lv_timer_del(temporizador_pie);
     temporizador_pie = NULL;
     pie_colocado = false;
-    bateria_al_cambiar(NULL);
+    /* Solo si sigue siendo el nuestro: «Reproduciendo» puede haber puesto
+     * ya el suyo (se construye antes de que este mapa se borre) */
+    bateria_al_cambiar_quitar(recolocar_pie);
     mapa_liberar(&mapa_mundo);
 }
 
