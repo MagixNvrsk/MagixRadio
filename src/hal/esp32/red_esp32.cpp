@@ -221,7 +221,13 @@ void red_atender(void)
     if (estado == RED_PORTAL) {
         if (gestor.process()) {  // el usuario eligió red y ya está conectada
             Serial.printf("WiFi configurada desde el portal: %s\n", WiFi.SSID().c_str());
-            gestor.stopConfigPortal();
+            /* Al conectar, WiFiManager ya cierra el portal por su cuenta y
+             * libera su servidor web. Volver a cerrarlo usaba ese servidor
+             * liberado y la radio se colgaba (y se reiniciaba) justo después
+             * de configurar la WiFi desde el móvil. Solo si sigue abierto. */
+            if (gestor.getConfigPortalActive()) {
+                gestor.stopConfigPortal();
+            }
             estado = RED_CONECTADA;
         }
         return;
