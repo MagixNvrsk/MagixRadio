@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio Mundial — тест SD MP3</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1424;--panel:#14243b;--line:#29415f;--accent:#ffd166;--muted:#a9bad0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b3654,var(--bg) 65%);color:#f7f9fc;font:16px/1.55 system-ui,sans-serif}
+main{width:min(720px,100%);margin:auto;padding:36px 18px 56px}header{margin-bottom:26px}
+h1{font-size:clamp(1.8rem,6vw,2.6rem);line-height:1.1;margin:0 0 10px;color:var(--accent)}
+p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
+h2{font-size:1.15rem;margin:0 0 12px}.warning{border-left:4px solid var(--accent);padding:10px 14px;background:#332d21;border-radius:8px;color:#fff}
+ol{padding-left:22px}li{margin:9px 0}code{background:#263b55;padding:2px 6px;border-radius:5px}
+esp-web-install-button button[slot=activate]{background:var(--accent);color:#172033;border:0;border-radius:12px;padding:15px 24px;font:700 1rem system-ui;cursor:pointer}
+.aviso{color:#ff9b91}footer{font-size:.85rem;color:var(--muted);margin-top:28px}
+</style>
+</head>
+<body><main>
+<header><h1>Radio Mundial</h1><strong>Тестовая прошивка · FNK0104</strong><p>Проверка исправления воспроизведения MP3 с SD-карты.</p></header>
+<section class="panel">
+<h2>Перед прошивкой</h2>
+<div class="warning"><strong>Тестовая версия.</strong> Это не стабильный релиз. Перед началом сохрани важные настройки и убедись, что используешь плату Freenove FNK0104 (ESP32-S3).</div>
+<ol>
+<li>Используй компьютер с Chrome или Edge и USB-кабель с передачей данных.</li>
+<li>Распакуй весь ZIP-архив сборки в одну папку.</li>
+<li>Открой терминал в этой папке и запусти локальный сервер: <code>python -m http.server 8000</code>.</li>
+<li>Открой <code>http://localhost:8000</code>, нажми кнопку ниже и выбери USB-порт платы.</li>
+<li>Дождись завершения прошивки. Не отключай USB во время установки.</li>
+</ol>
+</section>
+<section class="panel">
+<h2>Установить тестовую прошивку</h2>
+<esp-web-install-button manifest="./firmware/manifest-fnk0104.json">
+<button slot="activate">Подключить FNK0104 и прошить</button>
+<span slot="unsupported" class="aviso">Нужен Chrome или Edge на компьютере.</span>
+<span slot="not-allowed" class="aviso">Открой страницу через localhost или HTTPS.</span>
+</esp-web-install-button>
+</section>
+<section class="panel">
+<h2>Что проверить после запуска</h2>
+<ol>
+<li>Вставь SD-карту с MP3-файлами.</li>
+<li>Открой файловый раздел и запусти MP3 из корневой папки.</li>
+<li>Проверь MP3 из вложенной папки и файл с длинным именем.</li>
+<li>Проверь паузу, продолжение и переключение на следующий трек.</li>
+</ol>
+<p>Если звук не появится, сообщи, что именно отображается на экране и как ведёт себя плеер.</p>
+</section>
+<footer>Отдельная тестовая сборка из ветки fix/sd-mp3-player. Не является стабильным релизом проекта.</footer>
+</main></body></html>

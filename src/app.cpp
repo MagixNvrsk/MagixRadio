@@ -2,20 +2,25 @@
  * Bucle principal común al PC y a la placa.
  */
 #include "app.h"
-#include "alarmas.h"
+#include "alarms.h"
 #include "hal.h"
-#include "luz.h"
-#include "tiempo.h"
+#include "light.h"
+#include "radio_time.h"
 #include "ui/nav.h"
 #include "ui/ui.h"
 
 #include <lvgl.h>
+#include <stdio.h>
 
 void app_inicio(void)
 {
+    printf("[boot] app: lv_init start\n");
     lv_init();
+    printf("[boot] app: display init start\n");
     hal_pantalla_init();
+    printf("[boot] app: display init complete; UI init start\n");
     ui_inicio();
+    printf("[boot] app: UI init complete\n");
 }
 
 bool app_bucle(void)

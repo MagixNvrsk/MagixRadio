@@ -1,0 +1,14 @@
+# Partition table for boards with 16 MB flash (Freenove FNK0104).
+# The filesystem (6 MB; the complete station database uses about 2 MB) is
+# placed directly after the firmware, keeping the web installer under 9 MB.
+# app1 is reserved for a future over-the-air firmware update feature.
+# The legacy "usuario" partition stores user stations and is excluded from
+# the installer image, so it survives firmware reinstalls.
+# Name,    Type, SubType,  Offset,   Size
+nvs,       data, nvs,      0x9000,   0x5000,
+otadata,   data, ota,      0xe000,   0x2000,
+app0,      app,  ota_0,    0x10000,  0x300000,
+spiffs,    data, spiffs,   0x310000, 0x600000,
+app1,      app,  ota_1,    0x910000, 0x300000,
+usuario,   data, nvs,      0xC10000, 0x10000,
+coredump,  data, coredump, 0xFF0000, 0x10000,

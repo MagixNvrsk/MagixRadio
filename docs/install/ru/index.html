@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Установка Radio Mundial</title>
+<meta name="description" content="Установите Radio Mundial на плату ESP32 прямо из браузера, без дополнительных программ.">
+<!-- ESP Web Tools (Apache-2.0): install firmware over USB from the browser -->
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+  :root {
+    --fondo: #0B1D33;
+    --tarjeta: #12304F;
+    --linea: #1E3A5C;
+    --acento: #FFC845;
+    --texto: #FFFFFF;
+    --suave: #9FB3C8;
+    --error: #FF7A6B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  header svg { flex: none; }
+  .idioma { flex: none; margin-left: auto; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 8px; text-decoration: none; }
+  h1 { margin: 0; font-size: 2rem; color: var(--acento); letter-spacing: .01em; }
+  @media (max-width: 420px) { h1 { font-size: 1.5rem; } header svg { width: 44px; height: 44px; } header { gap: 10px; } }
+  .lema { margin: 4px 0 28px; color: var(--suave); }
+  .guia { margin: -12px 0 28px; padding: 12px 16px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 12px; }
+  .paso { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+          border-radius: 50%; background: var(--acento); color: var(--fondo); font-weight: 700; margin-right: 8px; }
+  .placas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .placa { background: var(--tarjeta); border: 2px solid var(--linea); border-radius: 12px; padding: 16px;
+           cursor: pointer; text-align: left; color: inherit; font: inherit; }
+  .placa:hover:not(:disabled) { border-color: var(--suave); }
+  .placa[aria-pressed="true"] { border-color: var(--acento); }
+  .placa:disabled { opacity: .5; cursor: not-allowed; }
+  .placa strong { display: block; font-size: 1.05rem; }
+  .placa span { color: var(--suave); font-size: .9rem; }
+  .etiqueta { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 6px; font-size: .8rem;
+              background: var(--linea); color: var(--suave); }
+  .instalar { background: var(--tarjeta); border-radius: 12px; padding: 20px; margin-top: 12px; }
+  esp-web-install-button button[slot="activate"] {
+    background: var(--acento); color: var(--fondo); border: 0; border-radius: 10px;
+    padding: 14px 28px; font: 700 1.05rem system-ui, sans-serif; cursor: pointer;
+  }
+  esp-web-install-button button[slot="activate"]:hover { filter: brightness(1.08); }
+  .aviso { color: var(--error); }
+  ol, ul { padding-left: 1.3em; }
+  li { margin: 6px 0; }
+  a { color: var(--acento); }
+  code { background: var(--linea); padding: 1px 6px; border-radius: 4px; }
+  /* My stations */
+  .me { background: var(--tarjeta); border-radius: 12px; padding: 20px; margin-top: 12px; }
+  .me button, .me input { font: inherit; }
+  .me button, .idioma, .placa { touch-action: manipulation; }
+  .me button:focus-visible, .me input:focus-visible, .idioma:focus-visible, .placa:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  .me-boton { min-height: 44px; background: var(--acento); color: var(--fondo); border: 0; border-radius: 10px; padding: 10px 20px;
+              font-weight: 700; cursor: pointer; }
+  .me-boton:disabled { opacity: .6; cursor: wait; }
+  .me-pendiente { box-shadow: 0 0 0 3px rgba(255, 200, 69, .35); }
+  .me-pequeno { min-height: 44px; background: var(--linea); color: var(--texto); border: 0; border-radius: 8px; padding: 6px 10px;
+                cursor: pointer; white-space: nowrap; }
+  .me-pequeno:hover:not(:disabled) { filter: brightness(1.25); }
+  .me-pequeno:disabled { opacity: .5; cursor: default; }
+  .me-anadir { background: var(--acento); color: var(--fondo); font-weight: 700; }
+  .me ul { list-style: none; padding: 0; margin: 8px 0; }
+  .me li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--linea); margin: 0; }
+  .me li > div { flex: 1; min-width: 0; }
+  .me li strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me li span { display: block; color: var(--suave); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me-vacia { color: var(--suave); }
+  .me form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .me input { min-height: 44px; flex: 1 1 200px; min-width: 0; background: var(--fondo); color: var(--texto); border: 1px solid var(--linea);
+              border-radius: 8px; padding: 8px 10px; }
+  .me h3 { font-size: 1rem; margin: 20px 0 4px; }
+  .me-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+  #me-contador, #me-nota { color: var(--suave); font-size: .85rem; }
+  #me-estado { margin: 10px 0 0; min-height: 1.5em; }
+  @media (max-width: 560px) {
+    main { padding: 18px 14px calc(32px + env(safe-area-inset-bottom)); }
+    header { gap: 10px; align-items: center; }
+    header svg { width: 42px; height: 42px; }
+    h1 { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+    .idioma { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 10px; }
+    .lema { margin-bottom: 22px; }
+    .guia { margin: -8px 0 22px; padding: 12px; }
+    h2 { margin-top: 24px; }
+    .paso { width: 26px; height: 26px; margin-right: 6px; }
+    .placas { grid-template-columns: minmax(0, 1fr); }
+    .placa { min-height: 64px; padding: 12px 14px; }
+    .instalar, .me { padding: 14px; }
+    .instalar ol { padding-left: 1.15em; }
+    esp-web-install-button { display: block; }
+    esp-web-install-button button[slot="activate"] { width: 100%; min-height: 48px; padding: 12px 16px; }
+    .me form { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .me input { width: 100%; min-height: 48px; font-size: 16px; }
+    .me form button { width: 100%; min-height: 48px; }
+    .me li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 0; }
+    .me li > div { grid-column: 1 / -1; }
+    .me li strong { white-space: normal; overflow-wrap: anywhere; }
+    .me li span { white-space: normal; overflow-wrap: anywhere; }
+    .me li > button { width: 100%; min-width: 0; min-height: 44px; white-space: normal; }
+    .me-pie { align-items: stretch; flex-direction: column; gap: 8px; }
+    .me-pie .me-boton { width: 100%; min-height: 48px; }
+    #me-contador { text-align: center; }
+    #me-estado { overflow-wrap: anywhere; }
+    footer { margin-top: 32px; overflow-wrap: anywhere; }
+  }
+
+  /* Small-screen layout: keep controls readable without horizontal scrolling. */
+  .mobile-note { display: none; }
+  @media (max-width: 760px) {
+    main { width: 100%; }
+    .mobile-note {
+      display: block;
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border: 1px solid var(--linea);
+      border-radius: 10px;
+      color: var(--suave);
+      font-size: .92rem;
+    }
+  }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--linea); color: var(--suave); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <!-- Logo: globo con ondas de radio -->
+    <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
+      <g fill="none" stroke="#FFC845" stroke-width="2.5" stroke-linecap="round">
+        <path d="M10 22a26 26 0 0 0 0 20M5 17a33 33 0 0 0 0 30M54 22a26 26 0 0 1 0 20M59 17a33 33 0 0 1 0 30"/>
+      </g>
+      <circle cx="32" cy="32" r="18" fill="#2F6FA8" stroke="#FFC845" stroke-width="2.5"/>
+      <g fill="none" stroke="#FFC845" stroke-width="1.6">
+        <ellipse cx="32" cy="32" rx="8" ry="18"/><path d="M32 14v36M14 32h36M17 23h30M17 41h30"/>
+      </g>
+    </svg>
+    <div>
+      <h1>Radio Mundial</h1>
+    </div>
+    <a class="idioma" href="../" hreflang="en" lang="en">English</a>
+  </header>
+  <p class="lema">Интернет-радио с сенсорной картой мира. Установите его на плату прямо здесь: нужны только браузер и USB-кабель.</p>
+  <p class="guia">📖 <strong>Впервые устанавливаете радио?</strong> Пошаговая инструкция рассказывает, что понадобится, как собрать корпус и пользоваться радио.</p>
+
+  <h2><span class="paso">1</span>Ваша плата</h2>
+  <div class="placas" role="group" aria-label="Плата">
+    <button class="placa" data-placa="fnk0104" aria-pressed="true">
+      <strong>Freenove FNK0104</strong>
+      <span>ESP32-S3, ёмкостный сенсорный экран и аудио</span>
+    </button>
+  </div>
+
+  <h2><span class="paso">2</span>Подключение и установка</h2>
+  <div class="instalar">
+    <ol>
+      <li>Подключите плату к компьютеру <strong>USB-кабелем с передачей данных</strong> (некоторые кабели предназначены только для зарядки).</li>
+      <li>Нажмите <strong>Установить</strong>, выберите порт платы в окне браузера и подтвердите действие.</li>
+      <li>Дождитесь завершения (1–2 минуты). Не отключайте плату.</li>
+    </ol>
+    <esp-web-install-button id="instalador" manifest="../../firmware/manifest-fnk0104.json">
+      <button slot="activate">Установить Radio Mundial</button>
+      <span slot="unsupported" class="aviso">Ваш браузер не поддерживает установку. Используйте <strong>Chrome</strong> или <strong>Edge</strong> на компьютере (не на телефоне).</span>
+      <span slot="not-allowed" class="aviso">Для установки требуется защищённая страница (HTTPS).</span>
+    </esp-web-install-button>
+    <p class="mobile-note">Установка прошивки через USB требует компьютера с Chrome или Edge. На телефоне можно открыть эту страницу, чтобы прочитать инструкцию и подключить радио к Wi-Fi; для записи собственных станций через USB используйте компьютер.</p>
+  </div>
+
+  <h2><span class="paso">3</span>Язык и Wi-Fi</h2>
+  <ul>
+    <li><strong>При первом включении</strong> радио предложит выбрать язык: нажмите <strong>Русский</strong>.</li>
+    <li><strong>После установки</strong> в этом же окне можно подключить радио к Wi-Fi: выберите сеть и введите пароль.</li>
+    <li><strong>Или с телефона</strong>: если радио ещё не подключено к Wi-Fi, на экране появится QR-код. Подключите телефон к сети <code>RadioMundial-XXXX</code>, откроется страница выбора домашней сети Wi-Fi.</li>
+    <li>Чтобы позже изменить Wi-Fi или язык, нажмите и удерживайте заголовок «Radio Mundial» на экране <strong>2 секунды</strong>.</li>
+  </ul>
+  <p>Нужна сеть Wi-Fi <strong>2,4 ГГц</strong> (платы ESP32 не поддерживают 5 ГГц).</p>
+
+  <h2><span class="paso">4</span>Мои станции (необязательно)</h2>
+  <p>Добавьте собственные станции к встроенному списку: найдите их здесь, прослушайте и сохраните через тот же USB-кабель. На радио они появятся в разделе <strong>Поиск › Мои станции</strong> и сохранятся при переустановке. До 20 станций.</p>
+  <div class="me">
+    <button type="button" class="me-boton" id="me-conectar"></button>
+    <div id="me-editor" hidden>
+      <ul id="me-lista"></ul>
+      <div class="me-pie">
+        <button type="button" class="me-boton" id="me-guardar"></button>
+        <span id="me-contador"></span>
+      </div>
+      <h3>Поиск станций</h3>
+      <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off" aria-label="Поиск радиостанций"><button class="me-pequeno" id="me-boton-buscar"></button></form>
+      <ul id="me-resultados"></ul>
+      <h3>Или вставьте URL потока</h3>
+      <form id="me-manual"><input id="me-nombre" autocomplete="off" aria-label="Название станции"><input id="me-url" type="url" autocomplete="off" aria-label="URL аудиопотока"><button class="me-pequeno" id="me-boton-url"></button></form>
+      <p id="me-nota"></p>
+    </div>
+    <p id="me-estado" role="status"></p>
+  </div>
+
+  <h2>Плата не появилась в списке?</h2>
+  <ul>
+    <li>Попробуйте другой USB-кабель или порт компьютера.</li>
+    <li>FNK0104 подключается через встроенный USB ESP32-S3, поэтому драйвер не нужен. Если порт не появился, удерживайте кнопку <strong>BOOT</strong> и подключите кабель.</li>
+    <li>Если плата всё ещё не отображается, удерживайте кнопку <strong>BOOT</strong> во время подключения.</li>
+    <li><strong>Linux: порт не отображается или возникает ошибка при открытии?</strong> В Ubuntu, Linux Mint и Debian откройте терминал и выполните команду: <code>sudo usermod -aG dialout $USER</code> (символ <code>$</code> обязателен; система подставит ваше имя пользователя). Затем выйдите из учётной записи и войдите снова либо перезагрузите компьютер. В системах на базе Arch вместо <code>dialout</code> обычно используется группа <code>uucp</code>.</li>
+  </ul>
+
+  <footer>
+    Проект <strong>@Adriancubas1980</strong> ·
+    <a href="../../manual/ru/">Руководство на русском</a> ·
+    <a href="https://www.youtube.com/@Adriancubas1980" rel="noopener">YouTube</a> ·
+    <a href="https://github.com/MagixNvrsk/radio-mundial" rel="noopener">Исходный код на GitHub</a><br>
+    Код GPL-3.0 · Материалы CC BY-NC-SA 4.0 · Станции: <a href="https://www.radio-browser.info/" rel="noopener">radio-browser.info</a> · Карты Natural Earth · Погода: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+  </footer>
+</main>
+<script>
+  // Switching boards: each board has its own manifest (manifest-<board>.json)
+  const instalador = document.getElementById("instalador");
+  document.querySelectorAll(".placa").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      if (boton.disabled) return;
+      document.querySelectorAll(".placa").forEach((b) => b.setAttribute("aria-pressed", b === boton));
+      const manifestPath = instalador.getAttribute("manifest") || "";
+      const manifestDirectory = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
+      instalador.setAttribute("manifest", new URL(manifestDirectory + "manifest-" + boton.dataset.placa + ".json", document.baseURI).href);
+    });
+  });
+</script>
+<script type="module" src="../../my-stations.js"></script>
+</body>
+</html>

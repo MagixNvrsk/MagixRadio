@@ -15,7 +15,7 @@
  * un cerrojo (mutex).
  */
 #include "hal.h"
-#include "placa.h"
+#include "board.h"
 
 #include <Arduino.h>
 #include <Audio.h>
@@ -53,19 +53,21 @@ static bool tono_pedido = false;
 static bool preparar_pedido = false;
 static int volumen_pedido = -1;
 static int salida_pedida = -1;  /* 0 integrado, 1 externo, -1 nada pedido */
-static char ruta_pedida[144];   /* mp3 с карты памяти */
+static char ruta_pedida[256];   /* mp3 с карты памяти */
 static bool hay_ruta_pedida = false;
 static bool pausa_pedida = false;
+static bool seek_pedido = false;
+static uint16_t seek_segundo_pedido = 0;
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
 static volatile EstadoAudio estado = AUDIO_PARADO;
 static volatile bool sonido_detectado = false;
 static volatile bool fin_de_stream = false;
 static bool en_tono = false;  /* suena el tono de emergencia (solo en la tarea) */
-static bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
+static volatile bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
 static volatile bool en_pausa = false; /* mp3 с карты на паузе */
-static volatile uint32_t pos_ms;       /* позиция и длина текущего mp3 */
-static volatile uint32_t len_ms;
+static volatile uint32_t pos_seg;       /* позиция и длина текущего MP3, в секундах */
+static volatile uint32_t len_seg;
 static uint32_t inicio_conexion;
 static char titulo[160];
 
@@ -111,8 +113,10 @@ static void preparar_salida(void)
         .mclk_frequency = 44100 * 256,
         .sample_frequency = 44100,
     };
-    if (codec == NULL || es8311_init(codec, &reloj, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16) != ESP_OK) {
-        Serial.println("[audio] el códec ES8311 no responde");
+    esp_err_t resultado = codec == NULL ? ESP_ERR_NO_MEM :
+        es8311_init(codec, &reloj, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16);
+    if (resultado != ESP_OK) {
+        Serial.printf("[audio] ES8311 init FALLÓ: 0x%x\n", (unsigned)resultado);
         return;
     }
     frecuencia_codec = 44100;
@@ -135,11 +139,14 @@ static void seguir_frecuencia(Audio *a)
 /* Pines del I2S hacia la salida en uso. Se puede llamar también con la
  * librería ya creada: la librería admite cambiar los pines en caliente
  * (solo re-enruta las señales por la matriz de GPIO). */
-static void pines_salida(Audio *a)
+static bool pines_salida(Audio *a)
 {
+    bool pines_ok;
     if (salida_externa) {
         Serial.println("[audio] salida: DAC externo (conector P3)");
-        a->setPinout(PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT);  // sin MCLK
+        pines_ok = a->setPinout(PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT);  // sin MCLK
+        Serial.printf("[audio] I2S pinout externo BCK=%d WS=%d DOUT=%d: %s\n",
+                      PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT, pines_ok ? "OK" : "FALLO");
     } else {
         // Al cambiar de externa a salida, ambas interfaces emiten sonido. Esto lo evita.
         pinMode(PIN_EXT_BCK, INPUT);
@@ -147,9 +154,12 @@ static void pines_salida(Audio *a)
         pinMode(PIN_EXT_DOUT, INPUT);
 
         Serial.println("[audio] salida: códec ES8311 (altavoz integrado)");
-        a->setPinout(PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, I2S_PIN_NO_CHANGE, PIN_I2S_MCK);
+        pines_ok = a->setPinout(PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, I2S_PIN_NO_CHANGE, PIN_I2S_MCK);
+        Serial.printf("[audio] I2S pinout ES8311 BCK=%d WS=%d DOUT=%d MCK=%d: %s\n",
+                      PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, PIN_I2S_MCK, pines_ok ? "OK" : "FALLO");
     }
     a->setVolume(21);  // la librería al máximo: el volumen lo ponemos nosotros
+    return pines_ok;
 }
 
 static Audio *nueva_libreria(void)
@@ -225,9 +235,12 @@ void audio_eof_stream(const char *info)
 /* Cada muestra pasa por aquí justo antes de salir al DAC: se guarda el pico
  * para la luz «al ritmo». Dos canales de 16 bits en un uint32_t. */
 static volatile uint16_t pico;
+static volatile uint16_t pico_diagnostico;
+static volatile uint32_t muestras_i2s;
 
 void audio_process_i2s(uint32_t *muestra, bool *seguir)
 {
+    muestras_i2s++;
     *seguir = true;
     int16_t izq = (int16_t)(*muestra & 0xFFFF);
     int16_t der = (int16_t)(*muestra >> 16);
@@ -239,9 +252,25 @@ void audio_process_i2s(uint32_t *muestra, bool *seguir)
         *muestra = ((uint32_t)(uint16_t)der << 16) | (uint16_t)izq;
     }
     uint16_t m = (uint16_t)max(abs(izq), abs(der));
-    if (m > pico) {
-        pico = m;
-    }
+    if (m > pico) pico = m;
+    if (m > pico_diagnostico) pico_diagnostico = m;
+}
+
+static uint32_t diagnostico_ultimo_ms;
+static uint32_t diagnostico_muestras_previas;
+static void diagnostico_audio(Audio *a)
+{
+    uint32_t ahora = millis();
+    if (ahora - diagnostico_ultimo_ms < 5000) return;
+    diagnostico_ultimo_ms = ahora;
+    uint32_t total = muestras_i2s;
+    uint32_t delta = total - diagnostico_muestras_previas;
+    diagnostico_muestras_previas = total;
+    uint16_t pico_muestra = pico_diagnostico;
+    pico_diagnostico = 0;
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u estado=%u\n",
+                  (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
+                  (unsigned)(a != NULL ? a->getSampleRate() : 0), (unsigned)estado);
 }
 
 uint8_t audio_nivel(void)
@@ -291,8 +320,9 @@ static void tarea_audio(void *parametro)
     char url[256] = "";
     for (;;) {
         bool conectar = false, parar = false, tono = false;
-        bool conectar_archivo = false, pausa = false;
-        char ruta[144];
+        bool conectar_archivo = false, pausa = false, buscar_posicion = false;
+        uint16_t segundo_busqueda = 0;
+        char ruta[256];
         ruta[0] = '\0';
         int volumen = -1;
         xSemaphoreTake(cerrojo, portMAX_DELAY);
@@ -318,6 +348,9 @@ static void tarea_audio(void *parametro)
         }
         pausa = pausa_pedida;
         pausa_pedida = false;
+        buscar_posicion = seek_pedido;
+        segundo_busqueda = seek_segundo_pedido;
+        seek_pedido = false;
         xSemaphoreGive(cerrojo);
 
         if (salida >= 0 && (salida == 1) != salida_externa) {
@@ -384,6 +417,10 @@ static void tarea_audio(void *parametro)
                 audio->stopSong();
                 modo_archivo = true;
                 en_pausa = false;
+                pos_seg = 0;
+                len_seg = 0;
+                pos_seg = 0;
+                len_seg = 0;
                 sonido_detectado = false;
                 fin_de_stream = false;
                 const char *nombre = ruta;
@@ -410,9 +447,22 @@ static void tarea_audio(void *parametro)
                 }
             }
         }
-        if (pausa && audio != NULL && modo_archivo && estado == AUDIO_SONANDO) {
-            audio->pauseResume();
-            en_pausa = !en_pausa;
+        if (pausa && audio != NULL && modo_archivo) {
+            if (estado == AUDIO_SONANDO) {
+                audio->pauseResume();
+                en_pausa = !en_pausa;
+            } else if (estado == AUDIO_CONECTANDO) {
+                /* Preserve a pause tap made while the decoder is opening the file. */
+                xSemaphoreTake(cerrojo, portMAX_DELAY);
+                pausa_pedida = true;
+                xSemaphoreGive(cerrojo);
+            }
+        }
+        if (buscar_posicion && audio != NULL && modo_archivo &&
+            estado == AUDIO_SONANDO && !en_pausa) {
+            if (audio->setAudioPlayPosition(segundo_busqueda)) {
+                pos_seg = segundo_busqueda;
+            }
         }
         if (conectar && !crear_libreria()) {
             estado = AUDIO_ERROR;  /* no hay memoria para el audio */
@@ -463,6 +513,7 @@ static void tarea_audio(void *parametro)
             /* cuando acaba el archivo, otra vez desde el principio */
             audio->loop();
             seguir_frecuencia(audio);
+            diagnostico_audio(audio);
             if (!audio->isRunning()) {
                 audio->connecttoFS(LittleFS, "/alarma.mp3");
             }
@@ -470,10 +521,12 @@ static void tarea_audio(void *parametro)
         } else if (estado == AUDIO_CONECTANDO || estado == AUDIO_SONANDO) {
             audio->loop();
             seguir_frecuencia(audio);
+            diagnostico_audio(audio);
             if (modo_archivo && estado == AUDIO_SONANDO) {
                 if (!en_pausa) {
-                    pos_ms = audio->getAudioCurrentTime();
-                    len_ms = audio->getAudioFileDuration();
+                    /* La biblioteca devuelve segundos, no milisegundos. */
+                    pos_seg = audio->getAudioCurrentTime();
+                    len_seg = audio->getAudioFileDuration();
                 }
                 if (!audio->isRunning() && !en_pausa) {
                     /* файл доиграл до конца: не ошибка, интерфейс возьмёт следующий */
@@ -483,7 +536,10 @@ static void tarea_audio(void *parametro)
                     continue;
                 }
             }
-            if (fin_de_stream || (!audio->isRunning() && millis() - inicio_conexion > 2000)) {
+            /* A paused SD decoder may report !isRunning(); that is not a stream failure. */
+            const bool pausa_archivo = modo_archivo && en_pausa;
+            if (!pausa_archivo && (fin_de_stream ||
+                (!audio->isRunning() && millis() - inicio_conexion > 2000))) {
                 estado = AUDIO_ERROR;  // se cortó o no llegó a arrancar
                 amplificador(false);
             } else if (estado == AUDIO_CONECTANDO &&
@@ -501,19 +557,39 @@ static void tarea_audio(void *parametro)
     }
 }
 
-/* Crea la librería y la tarea. Lo llama main_esp32.cpp. */
+/* La tarea de audio se crea de forma diferida: no debe competir con LVGL
+ * durante el arranque. Se inicia al pedir la primera reproducción/tono. */
+static bool tarea_audio_iniciada = false;
+
 void audio_iniciar(void)
 {
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    if (tarea_audio_iniciada) {
+        xSemaphoreGive(cerrojo);
+        return;
+    }
+    tarea_audio_iniciada = true;
+    xSemaphoreGive(cerrojo);
+
     pinMode(PIN_AUDIO_EN, OUTPUT);
     amplificador(false);
-    preparar_cerrojo();
-    xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    if (resultado != pdPASS) {
+        xSemaphoreTake(cerrojo, portMAX_DELAY);
+        tarea_audio_iniciada = false;
+        xSemaphoreGive(cerrojo);
+        Serial.println("[audio] no se pudo crear la tarea de audio");
+    } else {
+        Serial.println("[audio] tarea iniciada bajo demanda");
+    }
 }
 
 /* ---------- HAL (llamadas desde la interfaz, núcleo 1) ---------- */
 
 void audio_reproducir(const char *url)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     strncpy(url_pedida, url, sizeof(url_pedida) - 1);
@@ -528,6 +604,7 @@ void audio_reproducir(const char *url)
 
 void audio_preparar(void)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     preparar_pedido = true;
@@ -536,6 +613,7 @@ void audio_preparar(void)
 
 void audio_tono(void)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     tono_pedido = true;
@@ -582,7 +660,8 @@ const char *audio_titulo(void)
     static char copia[160];
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
-    strcpy(copia, estado == AUDIO_SONANDO ? titulo : "");
+    /* Keep the SD filename available to the screensaver while paused. */
+    strcpy(copia, (modo_archivo || estado == AUDIO_SONANDO) ? titulo : "");
     xSemaphoreGive(cerrojo);
     return copia;
 }
@@ -592,6 +671,7 @@ const char *audio_titulo(void)
 
 void audio_reproducir_archivo(const char *ruta)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     strncpy(ruta_pedida, ruta, sizeof(ruta_pedida) - 1);
@@ -606,9 +686,11 @@ bool audio_pausa(void)
 {
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
+    /* Pause must not cancel a pending station or SD-file connection.
+     * In particular, a quick tap while an MP3 is opening used to clear
+     * hay_ruta_pedida, so the decoder never started and the UI returned
+     * to the file list after the connection timed out. */
     pausa_pedida = true;
-    hay_url_pedida = false;
-    hay_ruta_pedida = false;
     xSemaphoreGive(cerrojo);
     return en_pausa;  /* что станется после переключения */
 }
@@ -623,8 +705,25 @@ bool audio_archivo_sonando(void)
     return modo_archivo && estado == AUDIO_SONANDO;
 }
 
+bool audio_modo_archivo(void)
+{
+    return modo_archivo;
+}
+
 void audio_progreso(int *segundos, int *largo)
 {
-    *segundos = (int)(pos_ms / 1000);
-    *largo = (int)(len_ms / 1000);
+    /* Los métodos de la biblioteca ya devuelven segundos. */
+    *segundos = (int)pos_seg;
+    *largo = (int)len_seg;
+}
+
+void audio_seek(int segundos)
+{
+    if (segundos < 0) segundos = 0;
+    if (segundos > 65535) segundos = 65535;
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    seek_segundo_pedido = (uint16_t)segundos;
+    seek_pedido = true;
+    xSemaphoreGive(cerrojo);
 }

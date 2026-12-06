@@ -1,7 +1,7 @@
 #include "nav.h"
-#include "ajustes.h"
+#include "settings.h"
 #include "hal.h"
-#include "luz.h"
+#include "light.h"
 
 #include <stdio.h>
 
@@ -28,6 +28,8 @@ static lv_obj_t *construir(Pantalla pantalla)
     case PANT_UBICACION: return pantalla_ubicacion();
     case PANT_RED: return pantalla_red();
     case PANT_ARCHIVOS: return pantalla_archivos();
+    case PANT_FOTOS: return pantalla_fotos();
+    case PANT_VIDEOS: return pantalla_videos();
     case PANT_BUSCAR:   return pantalla_buscar();
     case PANT_GENERO:   return pantalla_genero();
     case PANT_MIS_EMISORAS: return pantalla_mis_emisoras();
@@ -93,6 +95,7 @@ void nav_reproducir(void)
     nav.sonando = nav.emisora;
     nav.hay_sonando = true;
     ajustes_recordar_ultima(&nav.emisora, &nav.pais);
+    ajustes_recordar_modo(1);
     luz_emisora(nav.pais.codigo);
     printf("Reproduciendo: %s (%s)\n  %s\n", nav.emisora.nombre, nav.pais.codigo, nav.emisora.url);
 }
@@ -135,9 +138,15 @@ void nav_reiniciar(void)
 
 void nav_atras(void)
 {
-    if (tope <= 0 || cambiando()) {
+    if (cambiando()) return;
+    /* A restored playback screen is the first entry in the navigation stack.
+     * Once the MP3 player has returned to its file browser, Back must also
+     * return Home instead of getting stuck at stack depth zero. */
+    if (tope == 0 && (pila[0] == PANT_SONANDO || pila[0] == PANT_ARCHIVOS)) {
+        nav_reiniciar();
         return;
     }
+    if (tope <= 0) return;
     tope--;
     mostrar(pila[tope], LV_SCR_LOAD_ANIM_MOVE_RIGHT);
 }

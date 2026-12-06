@@ -60,11 +60,13 @@
   /* My stations */
   .me { background: var(--tarjeta); border-radius: 12px; padding: 20px; margin-top: 12px; }
   .me button, .me input { font: inherit; }
-  .me-boton { background: var(--acento); color: var(--fondo); border: 0; border-radius: 10px; padding: 10px 20px;
+  .me button, .idioma, .placa { touch-action: manipulation; }
+  .me button:focus-visible, .me input:focus-visible, .idioma:focus-visible, .placa:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  .me-boton { min-height: 44px; background: var(--acento); color: var(--fondo); border: 0; border-radius: 10px; padding: 10px 20px;
               font-weight: 700; cursor: pointer; }
   .me-boton:disabled { opacity: .6; cursor: wait; }
   .me-pendiente { box-shadow: 0 0 0 3px rgba(255, 200, 69, .35); }
-  .me-pequeno { background: var(--linea); color: var(--texto); border: 0; border-radius: 8px; padding: 6px 10px;
+  .me-pequeno { min-height: 44px; background: var(--linea); color: var(--texto); border: 0; border-radius: 8px; padding: 6px 10px;
                 cursor: pointer; white-space: nowrap; }
   .me-pequeno:hover:not(:disabled) { filter: brightness(1.25); }
   .me-pequeno:disabled { opacity: .5; cursor: default; }
@@ -76,13 +78,57 @@
   .me li span { display: block; color: var(--suave); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .me-vacia { color: var(--suave); }
   .me form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-  .me input { flex: 1 1 200px; min-width: 0; background: var(--fondo); color: var(--texto); border: 1px solid var(--linea);
+  .me input { min-height: 44px; flex: 1 1 200px; min-width: 0; background: var(--fondo); color: var(--texto); border: 1px solid var(--linea);
               border-radius: 8px; padding: 8px 10px; }
   .me h3 { font-size: 1rem; margin: 20px 0 4px; }
   .me-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
   #me-contador, #me-nota { color: var(--suave); font-size: .85rem; }
   #me-estado { margin: 10px 0 0; min-height: 1.5em; }
-  @media (max-width: 420px) { .me li { flex-wrap: wrap; } .me li > div { flex-basis: 100%; } }
+  @media (max-width: 560px) {
+    main { padding: 18px 14px calc(32px + env(safe-area-inset-bottom)); }
+    header { gap: 10px; align-items: center; }
+    header svg { width: 42px; height: 42px; }
+    h1 { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+    .idioma { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 10px; }
+    .lema { margin-bottom: 22px; }
+    .guia { margin: -8px 0 22px; padding: 12px; }
+    h2 { margin-top: 24px; }
+    .paso { width: 26px; height: 26px; margin-right: 6px; }
+    .placas { grid-template-columns: minmax(0, 1fr); }
+    .placa { min-height: 64px; padding: 12px 14px; }
+    .instalar, .me { padding: 14px; }
+    .instalar ol { padding-left: 1.15em; }
+    esp-web-install-button { display: block; }
+    esp-web-install-button button[slot="activate"] { width: 100%; min-height: 48px; padding: 12px 16px; }
+    .me form { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .me input { width: 100%; min-height: 48px; font-size: 16px; }
+    .me form button { width: 100%; min-height: 48px; }
+    .me li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 0; }
+    .me li > div { grid-column: 1 / -1; }
+    .me li strong { white-space: normal; overflow-wrap: anywhere; }
+    .me li span { white-space: normal; overflow-wrap: anywhere; }
+    .me li > button { width: 100%; min-width: 0; min-height: 44px; white-space: normal; }
+    .me-pie { align-items: stretch; flex-direction: column; gap: 8px; }
+    .me-pie .me-boton { width: 100%; min-height: 48px; }
+    #me-contador { text-align: center; }
+    #me-estado { overflow-wrap: anywhere; }
+    footer { margin-top: 32px; overflow-wrap: anywhere; }
+  }
+
+  /* Small-screen layout: keep controls readable without horizontal scrolling. */
+  .mobile-note { display: none; }
+  @media (max-width: 760px) {
+    main { width: 100%; }
+    .mobile-note {
+      display: block;
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border: 1px solid var(--linea);
+      border-radius: 10px;
+      color: var(--suave);
+      font-size: .92rem;
+    }
+  }
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--linea); color: var(--suave); font-size: .9rem; }
 </style>
 </head>
@@ -102,7 +148,7 @@
     <div>
       <h1>Radio Mundial</h1>
     </div>
-    <a class="idioma" href="../instalar/" hreflang="es" lang="es">Español</a>
+    <a class="idioma" href="ru/" hreflang="ru" lang="ru">Русский</a>
   </header>
   <p class="lema">Internet radio with a touch world map. Install it on your board right here: no software, just your browser and a USB cable.</p>
   <p class="guia">📖 <strong>New to Radio Mundial?</strong> The <a href="../manual/">step-by-step manual</a> shows what to buy, how to print and assemble the case, and how to use the radio.</p>
@@ -127,6 +173,7 @@
       <span slot="unsupported" class="aviso">Your browser can't install: use <strong>Chrome</strong> or <strong>Edge</strong> on a computer (not on a phone).</span>
       <span slot="not-allowed" class="aviso">Installing requires a secure page (https).</span>
     </esp-web-install-button>
+    <p class="mobile-note">Установка прошивки через USB требует компьютера с Chrome или Edge. На телефоне можно открыть эту страницу, чтобы прочитать инструкцию и подключить радио к Wi-Fi; для записи собственных станций через USB используйте компьютер.</p>
   </div>
 
   <h2><span class="paso">3</span>Language and Wi-Fi</h2>
@@ -149,10 +196,10 @@
         <span id="me-contador"></span>
       </div>
       <h3>Search stations</h3>
-      <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off"><button class="me-pequeno" id="me-boton-buscar"></button></form>
+      <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off" aria-label="Search radio stations"><button class="me-pequeno" id="me-boton-buscar"></button></form>
       <ul id="me-resultados"></ul>
       <h3>Or paste a stream URL</h3>
-      <form id="me-manual"><input id="me-nombre" autocomplete="off"><input id="me-url" type="url" autocomplete="off"><button class="me-pequeno" id="me-boton-url"></button></form>
+      <form id="me-manual"><input id="me-nombre" autocomplete="off" aria-label="Station name"><input id="me-url" type="url" autocomplete="off" aria-label="Audio stream URL"><button class="me-pequeno" id="me-boton-url"></button></form>
       <p id="me-nota"></p>
     </div>
     <p id="me-estado" role="status"></p>
@@ -181,10 +228,12 @@
     boton.addEventListener("click", () => {
       if (boton.disabled) return;
       document.querySelectorAll(".placa").forEach((b) => b.setAttribute("aria-pressed", b === boton));
-      instalador.setAttribute("manifest", `../firmware/manifest-${boton.dataset.placa}.json`);
+      const manifestPath = instalador.getAttribute("manifest") || "";
+      const manifestDirectory = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
+      instalador.setAttribute("manifest", new URL(manifestDirectory + "manifest-" + boton.dataset.placa + ".json", document.baseURI).href);
     });
   });
 </script>
-<script type="module" src="../mis-emisoras.js"></script>
+<script type="module" src="../my-stations.js"></script>
 </body>
 </html>

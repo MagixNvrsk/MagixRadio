@@ -1,0 +1,189 @@
+{
+  "colores": {
+    "oceano": "#0B1D33",
+    "borde": "#06111F",
+    "tierra_fuera": "#24364D"
+  },
+  "mundo": {
+    "ancho": 320,
+    "lat_min": -56,
+    "lat_max": 80,
+    "lon_min": -169
+  },
+  "mapa_region": {
+    "ancho": 320,
+    "alto": 210
+  },
+  "regiones": [
+    {
+      "id": "norteamerica",
+      "nombre": "Северная Америка",
+      "nombre_en": "North America",
+      "color": "#E07A5F",
+      "encuadre": [
+        -170,
+        14,
+        -50,
+        72
+      ],
+      "subregiones": [
+        "Northern America"
+      ],
+      "incluir": [
+        "MX"
+      ]
+    },
+    {
+      "id": "centroamerica",
+      "nombre": "Центральная Америка и Карибы",
+      "nombre_en": "Central America & Caribbean",
+      "color": "#F2CC8F",
+      "encuadre": [
+        -95,
+        6,
+        -59,
+        27
+      ],
+      "subregiones": [
+        "Central America",
+        "Caribbean"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "sudamerica",
+      "nombre": "Южная Америка",
+      "nombre_en": "South America",
+      "color": "#81B29A",
+      "encuadre": [
+        -84,
+        -56,
+        -33,
+        13
+      ],
+      "subregiones": [
+        "South America"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "europa",
+      "nombre": "Европа",
+      "nombre_en": "Europe",
+      "color": "#6C8EBF",
+      "encuadre": [
+        -25,
+        34,
+        45,
+        71
+      ],
+      "subregiones": [
+        "Northern Europe",
+        "Western Europe",
+        "Southern Europe",
+        "Eastern Europe"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "africa",
+      "nombre": "Африка",
+      "nombre_en": "Africa",
+      "color": "#E9A23B",
+      "encuadre": [
+        -20,
+        -36,
+        55,
+        38
+      ],
+      "subregiones": [
+        "Northern Africa",
+        "Western Africa",
+        "Middle Africa",
+        "Eastern Africa",
+        "Southern Africa"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "oriente_medio",
+      "nombre": "Ближний Восток",
+      "nombre_en": "Middle East",
+      "color": "#D4A373",
+      "encuadre": [
+        25,
+        12,
+        64,
+        43
+      ],
+      "subregiones": [
+        "Western Asia"
+      ],
+      "incluir": [
+        "IR"
+      ]
+    },
+    {
+      "id": "asia_sur",
+      "nombre": "Центральная и Южная Азия",
+      "nombre_en": "Central & South Asia",
+      "color": "#B5838D",
+      "encuadre": [
+        45,
+        -1,
+        98,
+        56
+      ],
+      "subregiones": [
+        "Central Asia",
+        "Southern Asia"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "asia_este",
+      "nombre": "Восточная и Юго-Восточная Азия",
+      "nombre_en": "East & Southeast Asia",
+      "color": "#59A5D8",
+      "encuadre": [
+        73,
+        -11,
+        150,
+        54
+      ],
+      "subregiones": [
+        "Eastern Asia",
+        "South-Eastern Asia"
+      ],
+      "incluir": []
+    },
+    {
+      "id": "oceania",
+      "nombre": "Океания",
+      "nombre_en": "Oceania",
+      "color": "#9C89B8",
+      "encuadre": [
+        110,
+        -50,
+        190,
+        15
+      ],
+      "subregiones": [
+        "Australia and New Zealand",
+        "Melanesia",
+        "Micronesia",
+        "Polynesia"
+      ],
+      "incluir": []
+    }
+  ],
+  "_help": [
+    "World map region configuration for build_maps.py.",
+    "encuadre: [lon_min, lat_min, lon_max, lat_max] in degrees; lon_max may exceed 180 to cross the antimeridian.",
+    "subregiones: Natural Earth subregions (SUBREGION field) assigned to this region.",
+    "incluir: ISO country codes assigned here even when their Natural Earth subregion differs.",
+    "color: base region colour in #RRGGBB format.",
+    "nombre_en: region name in English.",
+    "Country names in Russian and English are loaded from data/paises.txt."
+  ]
+}

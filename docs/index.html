@@ -7,10 +7,10 @@
 <script>
   // Russian browsers go to the Russian page; everyone else to English
   const ru = (navigator.languages || [navigator.language]).some((l) => (l || "").toLowerCase().startsWith("ru"));
-  location.replace(ru ? "instalar/" : "install/");
+  location.replace(ru ? "install/ru/" : "install/");
 </script>
 </head>
 <body style="background:#0B1D33;color:#fff;font-family:system-ui,sans-serif;padding:24px">
-<p><a href="install/" style="color:#FFC845">Install Radio Mundial</a> · <a href="instalar/" style="color:#FFC845">Установить Radio Mundial</a></p>
+<p><a href="install/" style="color:#FFC845">Install Radio Mundial</a> · <a href="install/ru/" style="color:#FFC845">Установить Radio Mundial</a></p>
 </body>
 </html>

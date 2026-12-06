@@ -5,10 +5,10 @@
  * alfabético, para los que son difíciles de tocar en el mapa.
  */
 #include "nav.h"
-#include "comun.h"
-#include "mapa.h"
+#include "common.h"
+#include "map.h"
 #include "hal.h"
-#include "idioma.h"
+#include "language.h"
 
 #include <lvgl.h>
 

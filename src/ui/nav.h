@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include "datos.h"
+#include "data.h"
 
 #include <lvgl.h>
 
@@ -32,6 +32,8 @@ typedef enum {
     PANT_UBICACION,
     PANT_RED,
     PANT_ARCHIVOS,
+    PANT_FOTOS,
+    PANT_VIDEOS,
 } Pantalla;
 
 /* Lo elegido hasta ahora en el recorrido */
@@ -79,6 +81,8 @@ lv_obj_t *pantalla_ubicacion(void);
 lv_obj_t *pantalla_red(void);
 /* MP3 с карты памяти */
 lv_obj_t *pantalla_archivos(void);
+lv_obj_t *pantalla_fotos(void);
+lv_obj_t *pantalla_videos(void);
 lv_obj_t *pantalla_buscar(void);
 lv_obj_t *pantalla_genero(void);
 lv_obj_t *pantalla_mis_emisoras(void);
@@ -91,3 +95,5 @@ void buscar_desde_cero(void);
 
 /* Pone a sonar nav.emisora (de nav.pais) y la recuerda como última */
 void nav_reproducir(void);
+/* Restore the last SD MP3 after power-up. */
+bool ui_archivos_reanudar(const char *ruta);

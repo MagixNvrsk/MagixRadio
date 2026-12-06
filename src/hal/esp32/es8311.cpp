@@ -9,7 +9,7 @@
  * Freenove para la FNK0104. Solo se compila para esa placa. Se ha quitado la
  * función de ejemplo es8311_codec_init(): la radio lo configura en
  * audio_esp32.cpp. */
-#include "placa.h"
+#include "board.h"
 
 #ifdef PLACA_FNK0104
 

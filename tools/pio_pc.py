@@ -1,11 +1,11 @@
-# Script extra de PlatformIO para el entorno "pc" (simulador).
-# Ajustes por sistema operativo:
-#   - Windows: el lector de títulos ICY usa sockets de Winsock: hay que
-#     enlazar ws2_32.
-#   - macOS: SDL2 está en Homebrew, fuera de las rutas por defecto del
-#     compilador, así que se añaden sus carpetas de include y lib.
-# En Linux no hace falta nada (SDL2 suele estar en /usr).
-Import("env")  # noqa: F821 (lo define PlatformIO)
+# PlatformIO extra script for the "pc" simulator environment.
+# Operating-system-specific settings:
+#   - Windows: the ICY metadata reader uses Winsock sockets, so link
+#     against ws2_32.
+#   - macOS: SDL2 is installed through Homebrew, outside the compiler's
+#     default paths, so add its include and library directories.
+# Linux needs no extra settings (SDL2 is usually installed under /usr).
+Import("env")  # noqa: F821 (defined by PlatformIO)
 
 import sys
 

@@ -31,3 +31,6 @@ RADIO MUNDIAL SMALL/
 RADIO MUNDIAL BOOMBOX/
 REORGANIZACION_*.txt
 mis_emisoras.json
+
+# Generated for each firmware build (contains the Actions run number).
+include/build_version.h

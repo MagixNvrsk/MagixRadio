@@ -1,91 +1,120 @@
-# Radio Mundial ESP32 — Briefing del proyecto
+# Radio Mundial ESP32 — Project Brief
 
-> Archivo de contexto para Claude Code. Léelo entero antes de proponer nada.
+> Project context for AI coding assistants. Read this file before proposing or implementing changes.
 
-## Reglas de trabajo (obligatorias)
+## Working rules
 
-1. **Primero propón un plan y espera mi autorización explícita** antes de escribir código o tocar archivos. Una fase cada vez.
-2. **Responde siempre en español.**
-3. **Cada vez que aparezcan siglas, escribe su significado** la primera vez en cada respuesta (por ejemplo: I2S (Inter-IC Sound)).
-4. **No inventes pines ni datos del hardware.** Compruébalos en la documentación oficial de Freenove (tutorial y esquemas del FNK0104). Si no los encuentras, pregúntame.
-5. Cambios pequeños y verificables: cada fase debe compilar y poder probarse en la placa real antes de pasar a la siguiente.
+1. Work on the branch explicitly selected by the project owner. Never modify `main` or publish a stable release unless explicitly requested.
+2. The user-facing conversation language is Russian. Source-code comments, identifiers introduced in new code, build output, and developer documentation should be in English.
+3. The firmware UI and user-facing web pages must support exactly two languages: English and Russian. English is the default language; Russian replaces the former Spanish locale.
+4. Preserve compatibility with existing user settings, favourites, alarms, Wi-Fi credentials and station lists when changing persistence formats. Migrate old language value `"es"` to Russian; write new settings as `"ru"`.
+5. Never invent hardware pins or specifications. Verify them against official Freenove FNK0104 documentation and schematics. If a detail cannot be verified, ask the owner.
+6. Make focused, reviewable changes. For a multi-step task explicitly authorised by the owner, complete the steps in sequence and verify each relevant stage before considering the task finished.
+7. Do not claim a build or hardware test succeeded unless its result has been observed. Do not flash or publish test firmware as a stable release.
 
-## Qué es
+## Project overview
 
-Una radio por Internet de escritorio con **mapamundi táctil a color**:
-tocas una región del mapa → ves sus países → tocas un país → lista de emisoras → tocas una emisora → suena.
+Radio Mundial is a desktop internet radio with a colour touch world map:
+tap a region, choose a country, select a station, and listen.
 
-Está pensada como **proyecto para compartir con la comunidad maker** (manual paso a paso, carcasa 3D propia en Cults3D, enlaces de afiliado a la placa). Por eso prioriza:
-- **Mínima fricción para el usuario final**: flashear, conectar al WiFi desde el móvil y listo.
-- **Cero servidores propios** y cero claves de API.
-- Código claro y comentado en español.
+The project is intended for the maker community. Priorities:
+- Minimal setup friction: flash the board, connect to Wi-Fi from a phone, and use the radio.
+- No custom servers and no API keys.
+- Clear English source code and developer documentation.
+- A bilingual English/Russian user experience.
 
-Inspirado en el concepto de Radio Garden, pero **con nombre, logo y estética propios**: no usar su nombre, marca ni diseño.
+The project has its own name, logo and visual identity. Do not use another product's brand or copy its visual design.
 
 ## Hardware
 
-- **Placa:** Freenove ESP32-S3 CYD (Cheap Yellow Display) 2,8", SKU (Stock Keeping Unit) **FNK0104**.
-  - ESP32-S3 doble núcleo a 240 MHz, WiFi.
-  - Pantalla IPS (In-Plane Switching) 240×320, **táctil capacitivo**.
-  - Audio integrado con altavoz (preparada para asistentes de voz). **Verificar** en el esquema qué códec y amplificador lleva (probablemente ES8311 + NS4150) y qué pines usa.
-  - **Verificar** tamaño de flash y PSRAM (Pseudo-Static RAM). El diseño asume PSRAM disponible; si no la hay, avísame porque cambia el tamaño de los búferes.
-  - Documentación: http://freenove.com/fnk0104 y el repositorio de Freenove en GitHub.
-- **Salida de audio opcional (fase posterior):** módulo **PCM5102A** (DAC (Digital-to-Analog Converter) estéreo I2S) para salida de línea hi-fi. El firmware debe permitir elegir en la configuración: altavoz integrado o PCM5102A externo.
+- Board: Freenove ESP32-S3 CYD, 2.8-inch, SKU FNK0104.
+- ESP32-S3 dual-core MCU, 240 MHz, Wi-Fi.
+- 240×320 IPS capacitive touchscreen.
+- Integrated audio output and speaker. Verify codec, amplifier and pin assignments from the official schematic before changing hardware code.
+- Verify flash and PSRAM capacity against the exact board revision before changing memory allocation.
+- Official board information: http://freenove.com/fnk0104 and Freenove's GitHub repository.
+- Optional external audio: PCM5102A stereo I2S DAC for line output. The firmware should let the user choose between the built-in speaker and the external DAC.
 
-## Arquitectura propuesta
+## Architecture
 
-### En el PC (herramientas en Python, carpeta `tools/`)
-1. **Generador de la base de emisoras** (`tools/build_stations.py`):
-   - Descarga emisoras de la API pública de radio-browser.info (usar un servidor espejo, sin clave).
-   - Filtra: códec MP3 o AAC (Advanced Audio Coding), bitrate ≤ 192 kbps, `lastcheckok = 1`, URL HTTP o HTTPS directa. **Excluir HLS (HTTP Live Streaming) y DASH (Dynamic Adaptive Streaming over HTTP)**, que el ESP32 no reproduce.
-   - Ordena por popularidad (votos y clics) y limita a un máximo configurable por país (por ejemplo, 30).
-   - Genera un archivo compacto por país (JSON (JavaScript Object Notation) mínimo o CSV) más un índice de países y regiones.
-2. **Generador de mapas** (`tools/build_maps.py`):
-   - A partir de datos de dominio público (por ejemplo, Natural Earth), genera las imágenes del mapamundi y de cada región a 320×240 (o 240×320, según la orientación elegida), en el formato que mejor cargue la librería gráfica (RGB565 o JPEG).
-   - Genera también el **mapa de zonas táctiles**: polígonos o rectángulos simplificados de cada región y país, con zonas grandes porque se toca con el dedo.
-3. Todo lo generado se guarda en `data/` y se sube a la placa (LittleFS).
+### PC tools (`tools/`)
 
-### En el ESP32 (firmware, PlatformIO + Arduino)
-- **Audio:** librería ESP32-audioI2S (schreibfaul1) o equivalente probada en ESP32-S3. Streaming en un núcleo y la interfaz en el otro.
-- **Gráficos y táctil:** LVGL (Light and Versatile Graphics Library) sobre LovyanGFX o TFT_eSPI, según lo que mejor soporte esta placa. Seguir los ejemplos de Freenove.
-- **Pantallas:**
-  1. Mapamundi con unas 8–10 regiones táctiles.
-  2. Mapa de la región con sus países.
-  3. Lista de emisoras del país (desplazable).
-  4. Reproduciendo: emisora, país, título de la canción si llega (metadatos ICY), volumen, pausa y atrás.
-  5. Favoritos y "emisora aleatoria del mundo".
-- **Configuración:** portal cautivo WiFi en el primer arranque, igual que en mi dashboard de YouTube: el usuario se conecta desde el móvil y elige su red. Página web de ajustes con volumen por defecto, brillo, salida de audio y favoritos.
-- **Persistencia:** última emisora, volumen y favoritos en NVS (Non-Volatile Storage).
-- **Robustez:** reconexión automática del WiFi y del stream; si una emisora falla, mostrar un aviso y volver a la lista sin colgarse.
+1. `build_stations.py`
+   - Downloads stations from the public radio-browser.info API without an API key.
+   - Filters for direct HTTP/HTTPS MP3 or AAC streams supported by the firmware; excludes HLS and DASH.
+   - Applies bitrate and availability checks, sorts by popularity and limits the number of stations per country.
+   - Generates compact country files and search indexes.
+2. `build_maps.py`
+   - Uses public Natural Earth geographic data.
+   - Generates the world map, regional maps and touch-zone indexes.
+3. Generated data is stored in `data/` and uploaded to the board's filesystem.
 
-## Fases (proponer el plan detallado de cada una antes de implementarla)
+Key shared modules now use English filenames, including `include/language.h`: `settings.*`, `data.*`, `time.cpp`, `radio_time.h`, `light.*`, `alarms.*`, `time_zones.h`, `ui/battery.h`, and `ui/ui_*.cpp`. Hardware-specific implementations also use English names such as `board.h`, `touch.h`, `display_esp32.cpp`, `files_esp32.cpp`, `network_esp32.cpp`, `system_esp32.cpp`, `update_esp32.cpp` and `my_stations_usb.cpp`.
 
-1. **Base del proyecto:** estructura de carpetas, `platformio.ini`, tabla de particiones, pantalla funcionando con un "hola mundo" y el táctil leyendo coordenadas.
-2. **Audio:** reproducir una URL fija por el altavoz integrado, con control de volumen.
-3. **Herramientas en el PC:** `build_stations.py` y `build_maps.py`, con datos de prueba para pocas regiones.
-4. **Navegación:** mapa → región → país → lista → reproducir, leyendo de LittleFS.
-5. **Portal WiFi y web de ajustes.**
-6. **Pulido:** favoritos, aleatorio, metadatos, animaciones, pantalla de reposo.
-7. **Opcional:** salida PCM5102A seleccionable.
-8. **Documentación para la comunidad:** manual en español (y luego en inglés) para Instructables, lista de materiales y guía de flasheo.
+### Firmware
 
-## Estructura de carpetas sugerida
+- PlatformIO + Arduino framework.
+- LVGL provides the UI; board-specific hardware is isolated behind the HAL.
+- Audio streaming uses the ESP32-audioI2S library or a verified compatible implementation.
+- UI and audio work must not block each other.
+- Persist user preferences and station data in NVS or the supported settings backup.
+- Wi-Fi and stream reconnection must not freeze the UI.
+
+### Main user flows
+
+1. World map with large touch targets for regions.
+2. Regional map with country touch targets.
+3. Scrollable station list.
+4. Player with station, country, track metadata when available, volume and playback controls.
+5. Favourites, recent stations, search and random station.
+6. Settings for language, Wi-Fi, LED, brightness, audio output, location, alarms and sleep.
+7. First-boot Wi-Fi setup from a phone using the on-screen QR code.
+
+## Language and persistence requirements
+
+- Supported locale codes: `en` and `ru` only.
+- First boot offers English and Русский.
+- English strings are the first argument in the firmware translation macro; Russian strings are the second.
+- Existing saved `"es"` values must be interpreted as Russian for backward compatibility.
+- All newly saved language values must be `"en"` or `"ru"`.
+- Do not delete or reset other persisted settings as part of language migration.
+- Remove obsolete Spanish-only UI, web translations, manuals and screenshots once their English/Russian replacements are available.
+
+## Build and verification
+
+- FNK0104 firmware environment: `pio run -e fnk0104`.
+- Filesystem image: `pio run -e fnk0104 -t buildfs`.
+- Web installer packages are generated by `python tools/build_release.py fnk0104`; firmware image names use English terms (`bootloader`, `partitions`, `firmware`, `filesystem`).
+- PC simulator environment: `pio run -e pc` (run the configured simulator target where supported).
+- The test workflow must build only test artifacts and must never publish or overwrite the stable `firmware-ru` release.
+- Verify HTML links, locale selection, persisted language migration, Python syntax and both firmware targets where available.
+
+## Repository layout
 
 ```
 radio-mundial/
 ├── CLAUDE.md
 ├── platformio.ini
-├── partitions.csv
-├── src/          firmware
-├── include/
-├── data/         emisoras y mapas generados (LittleFS)
-├── tools/        scripts de Python del PC
-└── docs/         manual, esquemas y notas
+├── partitions_16mb.csv
+├── src/          shared firmware and hardware abstraction layers
+├── include/      configuration and project metadata
+├── data/         generated station and map data
+├── tools/        Python generators and build scripts
+├── docs/         web installer, manuals and test pages
+├── enclosure/      3D-printable enclosures
+└── dac-kit/      optional external-DAC wiring kit
 ```
 
-## Limitaciones conocidas a tener en cuenta
 
-- El táctil es pequeño (2,8"): zonas grandes, sin zoom libre.
-- No todas las emisoras funcionan aunque vayan en VLC. La base se filtra en el PC y se prueba una muestra.
-- El ESP32-S3 no tiene Bluetooth clásico, así que no puede enviar audio a altavoces Bluetooth (A2DP, Advanced Audio Distribution Profile).
-- Las emisoras cambian de URL con el tiempo: el script del PC debe poder regenerar la base fácilmente, y más adelante se puede añadir una actualización desde la web de ajustes.
+## Naming and compatibility
+
+- Source filenames, build scripts, documentation paths and new identifiers use English names.
+- Keep the on-device filesystem paths `emisoras/`, `regiones/`, `mapas/` and `paises.txt` unchanged until a versioned migration updates the firmware, SD-card layout, generated packages and update protocol together.
+- New firmware uses the English `/stations/` update endpoint. Keep `/emisoras/` published as a legacy alias for radios that still use the old firmware.
+
+## Known constraints
+
+- The 2.8-inch touchscreen requires large, finger-friendly targets; do not assume mouse-like precision or free zoom.
+- Not every stream that works in VLC will work on the ESP32. Filter and test station URLs using the board's actual playback constraints.
+- ESP32-S3 does not support Bluetooth Classic A2DP audio output.
+- Station URLs can change. The database generator must remain reproducible, and the station list can be updated from the settings UI.

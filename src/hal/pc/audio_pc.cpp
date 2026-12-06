@@ -171,6 +171,12 @@ static bool archivo_pc = false;
 static bool pausa_pc = false;
 static uint32_t inicio_pc = 0;
 
+/* The PC simulator does not have a separate file-audio backend state flag. */
+bool audio_modo_archivo(void)
+{
+    return archivo_pc;
+}
+
 void audio_reproducir_archivo(const char *ruta)
 {
     (void)ruta;
@@ -204,4 +210,11 @@ void audio_progreso(int *segundos, int *largo)
 {
     *segundos = pausa_pc ? 0 : (int)((hal_millis() - inicio_pc) / 1000);
     *largo = 180;
+}
+
+void audio_seek(int segundos)
+{
+    if (segundos < 0) segundos = 0;
+    if (segundos > 180) segundos = 180;
+    inicio_pc = hal_millis() - (uint32_t)segundos * 1000;
 }

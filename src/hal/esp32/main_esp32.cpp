@@ -47,8 +47,8 @@ void setup()
     informe_memoria("interfaz");
     red_iniciar();
     informe_memoria("WiFi");
-    audio_iniciar();
-    informe_memoria("audio");
+    /* Audio task starts lazily on the first explicit playback request. */
+    Serial.println("[boot] audio task deferred until playback");
 }
 
 void loop()

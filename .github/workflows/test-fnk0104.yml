@@ -1,0 +1,103 @@
+name: FNK0104 test build (SD MP3)
+
+on:
+  push:
+    branches:
+      - fix/sd-mp3-player
+      - refactor/english-russian
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'tools/**'
+      - 'platformio.ini'
+      - 'partitions_16mb.csv'
+      - '.github/workflows/test-fnk0104.yml'
+      - 'docs/test-sd-mp3/**'
+      - 'docs/install/**'
+      - 'docs/manual/**'
+      - 'docs/my-stations.js'
+      - 'docs/sd-card/**'
+      - 'docs/stations/**'
+      - 'docs/firmware/**'
+      - 'dac-kit/**'
+      - 'enclosure/**'
+      - 'README.md'
+      - 'README.ru.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-installer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check Python tool syntax
+        run: python -m compileall -q tools
+      - name: Install build tools
+        run: pip install platformio esptool
+      - name: Install SDL2 development files
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: Prepare fonts
+        run: python tools/build_fonts.py
+      - name: Generate bilingual DAC guides
+        run: |
+          sudo apt-get install -y fonts-dejavu-core
+          python -m pip install reportlab
+          python dac-kit/generate_dac_wiring.py
+      - name: Upload DAC guides
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnk0104-dac-guides-en-ru
+          path: dac-kit/DAC_WIRING_FNK0104_*.pdf
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build firmware and manifest
+        run: python tools/build_release.py fnk0104
+      - name: Build PC simulator
+        run: pio run -e pc
+      - name: Preserve user settings partition
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("docs/firmware/manifest-fnk0104.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["new_install_prompt_erase"] = False
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+          PY
+      - name: Build station update package
+        run: python tools/build_station_package.py
+      - name: Prepare standalone installer package
+        run: |
+          mkdir -p test-installer/firmware
+          cp .pio/build/fnk0104/firmware.elf test-installer/firmware/radio-mundial-fnk0104-firmware.elf
+          cp docs/test-sd-mp3/index.html test-installer/index.html
+          cp docs/firmware/* test-installer/firmware/
+          cat > test-installer/README.txt <<'EOF'
+          Radio Mundial — тестовая прошивка FNK0104 (SD MP3)
+
+          1. Распакуйте весь архив в одну папку.
+          2. Откройте терминал в этой папке.
+          3. Запустите: python -m http.server 8000
+          4. Откройте в Chrome или Edge: http://localhost:8000
+          5. Нажмите кнопку установки и выберите USB-порт FNK0104.
+
+          Не закрывайте терминал и не отключайте плату во время прошивки.
+          В manifest отключён запрос полного стирания памяти. Настройки NVS не должны стираться;
+          однако тестовую прошивку всё равно используйте на свой риск.
+          EOF
+          ls -lh test-installer test-installer/firmware
+      - name: Upload test installer package
+        uses: actions/upload-artifact@v4
+        with:
+          name: radio-mundial-fnk0104-sd-mp3-test
+          path: test-installer/
+          if-no-files-found: error
+          retention-days: 14

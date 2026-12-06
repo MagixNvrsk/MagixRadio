@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Desktop internet radio with a **touch world map**: tap a region, pick a country, a station… and it plays. Built for the maker community: a cheap board, no servers of its own, no API keys, and easy to install. Interface in English and Spanish.
+Desktop internet radio with a **touch world map**: tap a region, pick a country, a station… and it plays. Built for the maker community: a cheap board, no servers of its own, no API keys, and easy to install. Interface in English and Russian.
 
 > **Status: works on the Freenove FNK0104.** The manual and the 3D case guide are still in progress.
 
@@ -10,9 +10,9 @@ Desktop internet radio with a **touch world map**: tap a region, pick a country,
 
 **👉 https://adriancubasalvarez.github.io/radio-mundial/install/**
 
-**📖 Manual:** https://adriancubasalvarez.github.io/radio-mundial/manual/
+**📖 Manual:** https://magixnvrsk.github.io/radio-mundial/manual/
 
-**🖨️ 3D case:** [MakerWorld](https://makerworld.com/en/models/3568249) · [Printables](https://www.printables.com/model/1905906) (files also in [`carcasa/pequena`](carcasa/pequena))
+**🖨️ 3D case:** [MakerWorld](https://makerworld.com/en/models/3568249) · [Printables](https://www.printables.com/model/1905906) (files also in [`enclosure/compact`](enclosure/compact))
 
 **🛠️ Step-by-step build guide:** [Instructables](https://www.instructables.com/Radio-Mundial-a-Tiny-Cute-Internet-Radio-With-a-To/) · **🎬 Video:** [YouTube](https://youtu.be/h7qwVlGDZos)
 
@@ -27,7 +27,7 @@ The firmware is the same for both: install it once and it adapts to what you con
 | What you need | Only the Freenove kit (and the printed case) | The basic build plus a PCM5102A DAC, 2 × 18650 cells in parallel, a small switch and a deeper back cover |
 | Sound | Built-in speaker | Built-in speaker or line out (3.5 mm jack) to an amplifier, powered speakers or headphones |
 | Power | USB-C | USB-C or battery, with a switch |
-| Guide | [Manual](https://adriancubasalvarez.github.io/radio-mundial/manual/) | [Backpack build](https://adriancubasalvarez.github.io/radio-mundial/manual/backpack.html) · files in [`carcasa/dac`](carcasa/dac) and [`kit_dac`](kit_dac) |
+| Guide | [Manual](https://adriancubasalvarez.github.io/radio-mundial/manual/) | [Backpack build](https://magixnvrsk.github.io/radio-mundial/manual/backpack.html) · files in [`enclosure/dac`](enclosure/dac) and [`dac-kit`](dac-kit) |
 
 ## Where to buy
 
@@ -55,7 +55,7 @@ The firmware is the same for both: install it once and it adapts to what you con
 - Stations that keep failing move to the end of the list, and come back when they play again.
 - **Update the stations from Settings**, without flashing.
 - Remembers the last station and the volume; sleep screen with a clock, the weather and air quality.
-- English or Spanish: chosen the first time it starts.
+- English or Russian: chosen on first boot.
 
 ## Boards
 

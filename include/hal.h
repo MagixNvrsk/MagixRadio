@@ -211,14 +211,32 @@ uint8_t *hal_sd_leer(const char *ruta, size_t *tam);
 /* Escribe (sustituye) un archivo de texto en la SD */
 bool hal_sd_escribir(const char *ruta, const char *texto);
 
-/* Перечень папок и файлов mp3 в каталоге SD: сначала папки, потом файлы,
- * и те и другие по алфавиту. tipo[i]: 0 папка, 1 mp3-файл. Возвращает число
- * записей (<= max); -1, если нет карты или каталога. Скрытые имена (с точкой
- * в начале) пропускаются, без длинных имён FAT. */
+/* Типы записей мультимедиа на SD. */
+typedef enum {
+    HAL_SD_CARPETA = 0,
+    HAL_SD_MP3 = 1,
+    HAL_SD_JPEG = 2,
+    HAL_SD_AVI = 3
+} HalSdTipo;
+
+/* Перечень папок и поддерживаемых медиафайлов (MP3, JPEG, AVI).
+ * Сначала папки, затем файлы; сортировка по алфавиту. */
+int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max);
+
+/* Совместимый список только папок и MP3 для музыкального плеера.
+ * tipo[i]: 0 папка, 1 mp3-файл. */
 int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max);
 
 /* Собирает путь из каталога и имени: «/Папка/файл.mp3» */
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam);
+
+/* Потоковое чтение файла с SD (для больших AVI: без загрузки целиком в RAM). */
+typedef struct HalSdArchivo HalSdArchivo;
+HalSdArchivo *hal_sd_archivo_abrir(const char *ruta);
+size_t hal_sd_archivo_leer(HalSdArchivo *archivo, void *destino, size_t bytes);
+bool hal_sd_archivo_seek(HalSdArchivo *archivo, uint32_t posicion);
+uint32_t hal_sd_archivo_tamano(HalSdArchivo *archivo);
+void hal_sd_archivo_cerrar(HalSdArchivo *archivo);
 
 /* ---------- Audio ---------- */
 
@@ -269,8 +287,14 @@ bool audio_en_pausa(void);
 /* true, если играет mp3 с карты (а не станция) */
 bool audio_archivo_sonando(void);
 
+/* true mientras el reproductor local tiene el control del audio, incluso al conectar o en pausa */
+bool audio_modo_archivo(void);
+
 /* Сколько секунд прошло и длина текущего mp3 (для полосы прогресса) */
 void audio_progreso(int *segundos, int *largo);
+
+/* Перейти к позиции файла MP3 (секунды от начала). */
+void audio_seek(int segundos);
 
 /* Последнее техническое сообщение библиотеки звука; если файл с карты не
  * заиграл, интерфейс показывает его на экране, чтобы было видно, в чём
