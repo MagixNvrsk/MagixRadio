@@ -13,8 +13,14 @@
 #include <FS.h>
 #include <LittleFS.h>
 #include <Preferences.h>
+#ifdef TARJETA_SDMMC
+#include <SD_MMC.h>
+#define TARJETA SD_MMC
+#else
 #include <SD.h>
 #include <SPI.h>
+#define TARJETA SD
+#endif
 
 /* Archivo abierto con un búfer propio: leer de LittleFS byte a byte es muy
  * lento (buscar en buscar.txt tardaba 2 s), por bloques es mucho más rápido */
@@ -43,7 +49,9 @@ static int siguiente_byte(HalArchivo *a)
 static bool sd_montada = false;
 static bool emisoras_nuevas = false;  /* hay una actualización completa en /upd */
 #ifndef SIN_SD
+#ifndef TARJETA_SDMMC
 static SPIClass bus_sd(VSPI);
+#endif
 #endif
 
 /* Monta LittleFS y, si hay tarjeta, la SD. Lo llama main_esp32.cpp. */
@@ -62,6 +70,13 @@ bool archivos_iniciar(void)
 #ifdef SIN_SD
     /* La SD gasta unos 28 KB de RAM: en placas sin PSRAM se reservan para el audio */
     Serial.println("Tarjeta SD: desactivada en esta placa");
+#elif defined(TARJETA_SDMMC)
+    /* Слот платы — шина SDMMC (4 бита), не SPI */
+    SD_MMC.setPins(PIN_SDMMC_CLK, PIN_SDMMC_CMD, PIN_SDMMC_D0, PIN_SDMMC_D1,
+                   PIN_SDMMC_D2, PIN_SDMMC_D3);
+    sd_montada = SD_MMC.begin("/sdcard", false, false, 20000000, 5) &&
+                 SD_MMC.cardType() != CARD_NONE;
+    Serial.printf("Tarjeta SD: %s\n", sd_montada ? "sí" : "no");
 #else
     bus_sd.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
     sd_montada = SD.begin(PIN_SD_CS, bus_sd, 20000000) && SD.cardType() != CARD_NONE;
@@ -81,8 +96,8 @@ static File abrir_datos(const char *ruta)
     String r = String("/") + ruta;
     if (sd_montada) {
         String en_sd = "/radio" + r;
-        if (SD.exists(en_sd)) {
-            return SD.open(en_sd, FILE_READ);
+        if (TARJETA.exists(en_sd)) {
+            return TARJETA.open(en_sd, FILE_READ);
         }
     }
     /* Las emisoras actualizadas tienen preferencia sobre las de fábrica */
@@ -190,7 +205,7 @@ uint8_t *hal_sd_leer(const char *ruta, size_t *tam)
     if (!sd_montada) {
         return NULL;
     }
-    File f = SD.open(String("/") + ruta, FILE_READ);
+    File f = TARJETA.open(String("/") + ruta, FILE_READ);
     return f ? leer_entero(f, tam) : NULL;
 }
 
@@ -199,7 +214,7 @@ bool hal_sd_escribir(const char *ruta, const char *texto)
     if (!sd_montada) {
         return false;
     }
-    File f = SD.open(String("/") + ruta, FILE_WRITE);
+    File f = TARJETA.open(String("/") + ruta, FILE_WRITE);
     if (!f) {
         return false;
     }
@@ -279,7 +294,7 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
     if (ruta[1] == '\0') {
         strcpy(ruta, "/");
     }
-    File carpeta = SD.open(ruta);
+    File carpeta = TARJETA.open(ruta);
     if (!carpeta || !carpeta.isDirectory()) {
         return -1;
     }

@@ -56,6 +56,15 @@
 #define PIN_LED_WS2812 42
 #define LED_MAXIMO     255  /* tope de cada color (0..255) */
 
+/* Слот microSD на задней стороне платы: шина SDMMC на 4 бита. Пины —
+ * «не изменять», из примера Sketch_06.1_SDMMC_Test (Freenove_ESP32_S3_Display) */
+#define PIN_SDMMC_CLK 38
+#define PIN_SDMMC_CMD 40
+#define PIN_SDMMC_D0  39
+#define PIN_SDMMC_D1  41
+#define PIN_SDMMC_D2  48
+#define PIN_SDMMC_D3  47
+
 #else
 #error "Placa no definida: compila con -D PLACA_FNK0104 (ver platformio.ini)"
 #endif
