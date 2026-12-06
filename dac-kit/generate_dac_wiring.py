@@ -7,7 +7,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether\nfrom reportlab.graphics.shapes import Drawing, Rect, String, Line
 
 ROOT=Path(__file__).resolve().parent
 BLUE=colors.HexColor("#1F4E79")
@@ -26,7 +26,7 @@ GUIDES={
 "coltitle":"Typical cable colours — always verify",
 "colours":[["Connector","Red","Black","Yellow","Green"],["I2C (P4)","3.3V","GND","SCL — insulate","SDA — insulate"],["IO (P3)","IO2 → DIN","IO3 — insulate","IO14 → BCK","IO21 → LCK"]],
 "colourwarn":"Important: black on the IO cable is IO3, NOT ground. Red is IO2, NOT power. Never rely on colours alone.",
-"power":"Power and battery","powertext":["Preferred: power DAC 3.3V from P4 3V3. This is regulated and stable on battery. Leave DAC VCC disconnected.","If the DAC has no 3.3V pin, VCC may be powered from P2 UART 5V. On battery alone this pin carries battery voltage (about 3.5–4.2 V), not 5 V.","Use one lithium cell or multiple 18650 cells in parallel (1S) with protection. Never connect cells in series. Charging current is about 300 mA, so large packs take many hours."],
+"diagram_title":"Wiring overview","power":"Power and battery","powertext":["Preferred: power DAC 3.3V from P4 3V3. This is regulated and stable on battery. Leave DAC VCC disconnected.","If the DAC has no 3.3V pin, VCC may be powered from P2 UART 5V. On battery alone this pin carries battery voltage (about 3.5–4.2 V), not 5 V.","Use one lithium cell or multiple 18650 cells in parallel (1S) with protection. Never connect cells in series. Charging current is about 300 mA, so large packs take many hours."],
 "materials":"What you need","items":["Freenove FNK0104 board with 2.8-inch display","PCM5102A DAC module (WCMCU-5102)","Panel-mount 3.5 mm stereo jack","Two 1.25 mm, 4-pin cables (one is included)","Digital multimeter"],
 "steps":"Step-by-step","stepheads":["1. Identify ground and 3.3V on P4","2. Identify audio wires on P3","3. Connect the DAC (power OFF)","4. Test the audio output","5. Use the radio firmware"],
 "stepslist":[["With the board OFF, use continuity mode to find the wire connected to the USB-C metal shell: GND. Mark it.","Power on. Measure DC voltage relative to GND. The wire at about 3.3 V is 3V3. Mark it.","Do not connect P4 SCL or SDA to the DAC. Insulate both; this bus is used by the touchscreen and other devices."],["Connect the second cable to P3, marked IO2 IO3 IO14 IO21.","Flash the identify firmware:","pio run -e identify -t upload","Measure each wire against GND. RED LED = IO2 → DIN; GREEN = IO14 → BCK; BLUE = IO21 → LCK.","IO3 is unused. Insulate it; do not connect it to ground."],["IO2 → DIN; IO14 → BCK; IO21 → LCK; P4 3V3 → DAC 3.3V; P4 GND → DAC GND.","Connect the panel jack: L → tip, R → ring, G → sleeve. The built-in FNK0104 jack remains available.","Confirm SCK → GND and FLT/DMP/FMT/XMT straps. Start with low amplifier or headphone volume."],["Flash the tone firmware:","pio run -e tone -t upload","The test repeats one beep on the left, two on the right, and three on both channels. The LED indicates the active group.","If the channels are correct and clean, the wiring is ready. Start at low volume."],["Install Radio Mundial v0.6.0 or later.","In Settings, select DAC output using the speaker icon.","PCM5102A is line-level, not a headphone amplifier. Begin at low volume."]],
@@ -62,6 +62,39 @@ def register_fonts():
     pdfmetrics.registerFont(TTFont("Guide",str(regular)))
     pdfmetrics.registerFont(TTFont("GuideBold",str(bold)))
 
+
+def wiring_diagram():
+    d=Drawing(500,190)
+    # Main device blocks
+    d.add(Rect(5,48,125,120,rx=5,ry=5,fillColor=colors.HexColor("#E8EEF7"),strokeColor=BLUE,strokeWidth=1.2))
+    d.add(Rect(185,48,145,120,rx=5,ry=5,fillColor=colors.HexColor("#F4F6F8"),strokeColor=BLUE,strokeWidth=1.2))
+    d.add(Rect(390,82,105,52,rx=5,ry=5,fillColor=colors.HexColor("#F8F1E5"),strokeColor=BLUE,strokeWidth=1.2))
+    d.add(String(67,151,"FNK0104",fontName="Helvetica-Bold",fontSize=11,textAnchor="middle",fillColor=BLUE))
+    d.add(String(67,136,"P3 · audio pins",fontSize=8,textAnchor="middle"))
+    d.add(String(67,68,"P4 · power",fontSize=8,textAnchor="middle"))
+    d.add(String(257,151,"PCM5102A DAC",fontName="Helvetica-Bold",fontSize=11,textAnchor="middle",fillColor=BLUE))
+    d.add(String(257,136,"WCMCU-5102",fontSize=8,textAnchor="middle"))
+    d.add(String(442,113,"3.5 mm jack",fontName="Helvetica-Bold",fontSize=9,textAnchor="middle"))
+    d.add(String(442,98,"L · G · R",fontSize=8,textAnchor="middle"))
+    # Signal wiring
+    wires=[(143,"IO2 → DIN", "DIN", "#E67E22",145),
+           (119,"IO14 → BCK","BCK","#2878B5",120),
+           (95,"IO21 → LCK","LCK","#279A58",95)]
+    for y,label,pin,col,dy in wires:
+        d.add(Line(130,y,185,dy,strokeColor=colors.HexColor(col),strokeWidth=2.6))
+        d.add(String(136,y+5,label,fontSize=7,fillColor=colors.HexColor(col)))
+        d.add(String(190,dy-3,pin,fontName="Helvetica-Bold",fontSize=7))
+    # Power and ground
+    d.add(Line(130,72,185,72,strokeColor=colors.red,strokeWidth=2.6))
+    d.add(String(136,77,"3V3 → 3.3V",fontSize=7,fillColor=colors.red))
+    d.add(Line(130,57,185,57,strokeColor=colors.black,strokeWidth=2.6))
+    d.add(String(136,43,"GND → GND",fontSize=7))
+    # Output
+    d.add(Line(330,108,390,108,strokeColor=colors.HexColor("#777777"),strokeWidth=2.8))
+    d.add(String(360,116,"stereo",fontSize=7,textAnchor="middle",fillColor=colors.HexColor("#555555")))
+    d.add(String(250,20,"IO3, SCL and SDA: NOT CONNECTED — INSULATE",fontName="Helvetica-Bold",fontSize=8,textAnchor="middle",fillColor=colors.HexColor("#B42318")))
+    return d
+
 def generate(lang,t):
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="TitleG",fontName="GuideBold",fontSize=19,leading=23,textColor=BLUE,spaceAfter=4*mm))
@@ -81,7 +114,7 @@ def generate(lang,t):
     story += [tab,Spacer(1,2*mm),P(t["coltitle"],"SubHeadG")]
     ctab=Table([[P(x,"HeaderG" if i==0 else "TinyG") for x in r] for i,r in enumerate(t["colours"])],colWidths=[32*mm,32*mm,32*mm,42*mm,42*mm])
     ctab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
-    story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["power"],"HeadG")]
+    story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["diagram_title"],"HeadG"),wiring_diagram(),P(t["power"],"HeadG")]
     story += [P("• "+x) for x in t["powertext"]]+[P(t["materials"],"HeadG")]
     story += [P("• "+x) for x in t["items"]]+[PageBreak(),P(t["steps"],"TitleG")]
     for h,items in zip(t["stepheads"],t["stepslist"]):
