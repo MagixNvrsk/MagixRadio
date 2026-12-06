@@ -425,9 +425,20 @@ const char *alarmas_texto_dias(uint8_t dias)
     static const uint8_t ORDEN[] = {1, 2, 3, 4, 5, 6, 0};
     const char *letras = TR("MTWTFSS", "ПВСЧПС");
     char *p = texto;
+    const char *lp = letras;
     for (int i = 0; i < 7; i++) {
+        const char *l = lp;
+        /* символ может занимать два байта (кириллица): шагаем по нему целиком */
+        if ((unsigned char)*l & 0x80) {
+            lp += 2;
+        } else {
+            lp += 1;
+        }
         if (dias & (1 << ORDEN[i])) {
-            *p++ = letras[i];
+            *p++ = *l;
+            if ((unsigned char)*l & 0x80) {
+                *p++ = *(l + 1);
+            }
             *p++ = ' ';
         }
     }
