@@ -1,1 +1,38 @@
-[{"codigo":"BM","nombre":"Bermudas","en":"Bermuda","indice":3},{"codigo":"CA","nombre":"Canadá","en":"Canada","indice":4},{"codigo":"US","nombre":"Estados Unidos","en":"United States","indice":5},{"codigo":"GL","nombre":"Groenlandia","en":"Greenland","indice":6},{"codigo":"MX","nombre":"México","en":"Mexico","indice":7},{"codigo":"PM","nombre":"San Pedro y Miquelón","en":"Saint Pierre and Miquelon","indice":8}]
+[
+ {
+  "codigo": "BM",
+  "nombre": "Бермуды",
+  "en": "Bermuda",
+  "indice": 3
+ },
+ {
+  "codigo": "CA",
+  "nombre": "Канада",
+  "en": "Canada",
+  "indice": 4
+ },
+ {
+  "codigo": "US",
+  "nombre": "США",
+  "en": "United States",
+  "indice": 5
+ },
+ {
+  "codigo": "GL",
+  "nombre": "Гренландия",
+  "en": "Greenland",
+  "indice": 6
+ },
+ {
+  "codigo": "MX",
+  "nombre": "Мексика",
+  "en": "Mexico",
+  "indice": 7
+ },
+ {
+  "codigo": "PM",
+  "nombre": "Сен-Пьер и Микелон",
+  "en": "Saint Pierre and Miquelon",
+  "indice": 8
+ }
+]

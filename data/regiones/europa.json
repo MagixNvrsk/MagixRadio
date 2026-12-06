@@ -1,1 +1,302 @@
-[{"codigo":"AX","nombre":"Åland","en":"Åland","indice":3},{"codigo":"AL","nombre":"Albania","en":"Albania","indice":4},{"codigo":"DE","nombre":"Alemania","en":"Germany","indice":5},{"codigo":"AD","nombre":"Andorra","en":"Andorra","indice":6},{"codigo":"AT","nombre":"Austria","en":"Austria","indice":7},{"codigo":"BE","nombre":"Bélgica","en":"Belgium","indice":8},{"codigo":"BY","nombre":"Bielorrusia","en":"Belarus","indice":9},{"codigo":"BA","nombre":"Bosnia y Herzegovina","en":"Bosnia and Herzegovina","indice":10},{"codigo":"BG","nombre":"Bulgaria","en":"Bulgaria","indice":11},{"codigo":"VA","nombre":"Ciudad del Vaticano","en":"Vatican City","indice":12},{"codigo":"HR","nombre":"Croacia","en":"Croatia","indice":13},{"codigo":"DK","nombre":"Dinamarca","en":"Denmark","indice":14},{"codigo":"SK","nombre":"Eslovaquia","en":"Slovakia","indice":15},{"codigo":"SI","nombre":"Eslovenia","en":"Slovenia","indice":16},{"codigo":"ES","nombre":"España","en":"Spain","indice":17},{"codigo":"EE","nombre":"Estonia","en":"Estonia","indice":18},{"codigo":"FI","nombre":"Finlandia","en":"Finland","indice":19},{"codigo":"FR","nombre":"Francia","en":"France","indice":20},{"codigo":"GR","nombre":"Grecia","en":"Greece","indice":21},{"codigo":"GG","nombre":"Guernsey","en":"Guernsey","indice":22},{"codigo":"HU","nombre":"Hungría","en":"Hungary","indice":23},{"codigo":"IE","nombre":"Irlanda","en":"Ireland","indice":24},{"codigo":"IM","nombre":"Isla de Man","en":"Isle of Man","indice":25},{"codigo":"IS","nombre":"Islandia","en":"Iceland","indice":26},{"codigo":"FO","nombre":"Islas Feroe","en":"Faroe Islands","indice":27},{"codigo":"IT","nombre":"Italia","en":"Italy","indice":28},{"codigo":"JE","nombre":"Jersey","en":"Jersey","indice":29},{"codigo":"XK","nombre":"Kosovo","en":"Kosovo","indice":30},{"codigo":"LV","nombre":"Letonia","en":"Latvia","indice":31},{"codigo":"LI","nombre":"Liechtenstein","en":"Liechtenstein","indice":32},{"codigo":"LT","nombre":"Lituania","en":"Lithuania","indice":33},{"codigo":"LU","nombre":"Luxemburgo","en":"Luxembourg","indice":34},{"codigo":"MK","nombre":"Macedonia del Norte","en":"North Macedonia","indice":35},{"codigo":"MT","nombre":"Malta","en":"Malta","indice":36},{"codigo":"MD","nombre":"Moldavia","en":"Moldova","indice":37},{"codigo":"MC","nombre":"Mónaco","en":"Monaco","indice":38},{"codigo":"ME","nombre":"Montenegro","en":"Montenegro","indice":39},{"codigo":"NO","nombre":"Noruega","en":"Norway","indice":40},{"codigo":"NL","nombre":"Países Bajos","en":"Netherlands","indice":41},{"codigo":"PL","nombre":"Polonia","en":"Poland","indice":42},{"codigo":"PT","nombre":"Portugal","en":"Portugal","indice":43},{"codigo":"GB","nombre":"Reino Unido","en":"United Kingdom","indice":44},{"codigo":"CZ","nombre":"República Checa","en":"Czech Republic","indice":45},{"codigo":"RO","nombre":"Rumania","en":"Romania","indice":46},{"codigo":"RU","nombre":"Rusia","en":"Russia","indice":47},{"codigo":"SM","nombre":"San Marino","en":"San Marino","indice":48},{"codigo":"RS","nombre":"Serbia","en":"Serbia","indice":49},{"codigo":"SE","nombre":"Suecia","en":"Sweden","indice":50},{"codigo":"CH","nombre":"Suiza","en":"Switzerland","indice":51},{"codigo":"UA","nombre":"Ucrania","en":"Ukraine","indice":52}]
+[
+ {
+  "codigo": "AX",
+  "nombre": "Аландские острова",
+  "en": "Åland",
+  "indice": 3
+ },
+ {
+  "codigo": "AL",
+  "nombre": "Албания",
+  "en": "Albania",
+  "indice": 4
+ },
+ {
+  "codigo": "DE",
+  "nombre": "Германия",
+  "en": "Germany",
+  "indice": 5
+ },
+ {
+  "codigo": "AD",
+  "nombre": "Андорра",
+  "en": "Andorra",
+  "indice": 6
+ },
+ {
+  "codigo": "AT",
+  "nombre": "Австрия",
+  "en": "Austria",
+  "indice": 7
+ },
+ {
+  "codigo": "BE",
+  "nombre": "Бельгия",
+  "en": "Belgium",
+  "indice": 8
+ },
+ {
+  "codigo": "BY",
+  "nombre": "Беларусь",
+  "en": "Belarus",
+  "indice": 9
+ },
+ {
+  "codigo": "BA",
+  "nombre": "Босния и Герцеговина",
+  "en": "Bosnia and Herzegovina",
+  "indice": 10
+ },
+ {
+  "codigo": "BG",
+  "nombre": "Болгария",
+  "en": "Bulgaria",
+  "indice": 11
+ },
+ {
+  "codigo": "VA",
+  "nombre": "Ватикан",
+  "en": "Vatican City",
+  "indice": 12
+ },
+ {
+  "codigo": "HR",
+  "nombre": "Хорватия",
+  "en": "Croatia",
+  "indice": 13
+ },
+ {
+  "codigo": "DK",
+  "nombre": "Дания",
+  "en": "Denmark",
+  "indice": 14
+ },
+ {
+  "codigo": "SK",
+  "nombre": "Словакия",
+  "en": "Slovakia",
+  "indice": 15
+ },
+ {
+  "codigo": "SI",
+  "nombre": "Словения",
+  "en": "Slovenia",
+  "indice": 16
+ },
+ {
+  "codigo": "ES",
+  "nombre": "Испания",
+  "en": "Spain",
+  "indice": 17
+ },
+ {
+  "codigo": "EE",
+  "nombre": "Эстония",
+  "en": "Estonia",
+  "indice": 18
+ },
+ {
+  "codigo": "FI",
+  "nombre": "Финляндия",
+  "en": "Finland",
+  "indice": 19
+ },
+ {
+  "codigo": "FR",
+  "nombre": "Франция",
+  "en": "France",
+  "indice": 20
+ },
+ {
+  "codigo": "GR",
+  "nombre": "Греция",
+  "en": "Greece",
+  "indice": 21
+ },
+ {
+  "codigo": "GG",
+  "nombre": "Гернси",
+  "en": "Guernsey",
+  "indice": 22
+ },
+ {
+  "codigo": "HU",
+  "nombre": "Венгрия",
+  "en": "Hungary",
+  "indice": 23
+ },
+ {
+  "codigo": "IE",
+  "nombre": "Ирландия",
+  "en": "Ireland",
+  "indice": 24
+ },
+ {
+  "codigo": "IM",
+  "nombre": "Остров Мэн",
+  "en": "Isle of Man",
+  "indice": 25
+ },
+ {
+  "codigo": "IS",
+  "nombre": "Исландия",
+  "en": "Iceland",
+  "indice": 26
+ },
+ {
+  "codigo": "FO",
+  "nombre": "Фарерские острова",
+  "en": "Faroe Islands",
+  "indice": 27
+ },
+ {
+  "codigo": "IT",
+  "nombre": "Италия",
+  "en": "Italy",
+  "indice": 28
+ },
+ {
+  "codigo": "JE",
+  "nombre": "Джерси",
+  "en": "Jersey",
+  "indice": 29
+ },
+ {
+  "codigo": "XK",
+  "nombre": "Косово",
+  "en": "Kosovo",
+  "indice": 30
+ },
+ {
+  "codigo": "LV",
+  "nombre": "Латвия",
+  "en": "Latvia",
+  "indice": 31
+ },
+ {
+  "codigo": "LI",
+  "nombre": "Лихтенштейн",
+  "en": "Liechtenstein",
+  "indice": 32
+ },
+ {
+  "codigo": "LT",
+  "nombre": "Литва",
+  "en": "Lithuania",
+  "indice": 33
+ },
+ {
+  "codigo": "LU",
+  "nombre": "Люксембург",
+  "en": "Luxembourg",
+  "indice": 34
+ },
+ {
+  "codigo": "MK",
+  "nombre": "Северная Македония",
+  "en": "North Macedonia",
+  "indice": 35
+ },
+ {
+  "codigo": "MT",
+  "nombre": "Мальта",
+  "en": "Malta",
+  "indice": 36
+ },
+ {
+  "codigo": "MD",
+  "nombre": "Молдова",
+  "en": "Moldova",
+  "indice": 37
+ },
+ {
+  "codigo": "MC",
+  "nombre": "Монако",
+  "en": "Monaco",
+  "indice": 38
+ },
+ {
+  "codigo": "ME",
+  "nombre": "Черногория",
+  "en": "Montenegro",
+  "indice": 39
+ },
+ {
+  "codigo": "NO",
+  "nombre": "Норвегия",
+  "en": "Norway",
+  "indice": 40
+ },
+ {
+  "codigo": "NL",
+  "nombre": "Нидерланды",
+  "en": "Netherlands",
+  "indice": 41
+ },
+ {
+  "codigo": "PL",
+  "nombre": "Польша",
+  "en": "Poland",
+  "indice": 42
+ },
+ {
+  "codigo": "PT",
+  "nombre": "Португалия",
+  "en": "Portugal",
+  "indice": 43
+ },
+ {
+  "codigo": "GB",
+  "nombre": "Великобритания",
+  "en": "United Kingdom",
+  "indice": 44
+ },
+ {
+  "codigo": "CZ",
+  "nombre": "Чехия",
+  "en": "Czech Republic",
+  "indice": 45
+ },
+ {
+  "codigo": "RO",
+  "nombre": "Румыния",
+  "en": "Romania",
+  "indice": 46
+ },
+ {
+  "codigo": "RU",
+  "nombre": "Россия",
+  "en": "Russia",
+  "indice": 47
+ },
+ {
+  "codigo": "SM",
+  "nombre": "Сан-Марино",
+  "en": "San Marino",
+  "indice": 48
+ },
+ {
+  "codigo": "RS",
+  "nombre": "Сербия",
+  "en": "Serbia",
+  "indice": 49
+ },
+ {
+  "codigo": "SE",
+  "nombre": "Швеция",
+  "en": "Sweden",
+  "indice": 50
+ },
+ {
+  "codigo": "CH",
+  "nombre": "Швейцария",
+  "en": "Switzerland",
+  "indice": 51
+ },
+ {
+  "codigo": "UA",
+  "nombre": "Украина",
+  "en": "Ukraine",
+  "indice": 52
+ }
+]

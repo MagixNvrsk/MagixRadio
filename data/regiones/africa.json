@@ -1,1 +1,338 @@
-[{"codigo":"AO","nombre":"Angola","en":"Angola","indice":3},{"codigo":"DZ","nombre":"Argelia","en":"Algeria","indice":4},{"codigo":"BJ","nombre":"Benín","en":"Benin","indice":5},{"codigo":"BW","nombre":"Botsuana","en":"Botswana","indice":6},{"codigo":"BF","nombre":"Burkina Faso","en":"Burkina Faso","indice":7},{"codigo":"BI","nombre":"Burundi","en":"Burundi","indice":8},{"codigo":"CV","nombre":"Cabo Verde","en":"Cape Verde","indice":9},{"codigo":"CM","nombre":"Camerún","en":"Cameroon","indice":10},{"codigo":"TD","nombre":"Chad","en":"Chad","indice":11},{"codigo":"KM","nombre":"Comoras","en":"Comoros","indice":12},{"codigo":"CI","nombre":"Costa de Marfil","en":"Ivory Coast","indice":13},{"codigo":"EG","nombre":"Egipto","en":"Egypt","indice":14},{"codigo":"ER","nombre":"Eritrea","en":"Eritrea","indice":15},{"codigo":"SZ","nombre":"Esuatini","en":"Eswatini","indice":16},{"codigo":"ET","nombre":"Etiopía","en":"Ethiopia","indice":17},{"codigo":"GA","nombre":"Gabón","en":"Gabon","indice":18},{"codigo":"GM","nombre":"Gambia","en":"The Gambia","indice":19},{"codigo":"GH","nombre":"Ghana","en":"Ghana","indice":20},{"codigo":"GN","nombre":"Guinea","en":"Guinea","indice":21},{"codigo":"GQ","nombre":"Guinea Ecuatorial","en":"Equatorial Guinea","indice":22},{"codigo":"GW","nombre":"Guinea-Bisáu","en":"Guinea-Bissau","indice":23},{"codigo":"SH","nombre":"Isla Santa Elena","en":"Saint Helena","indice":24},{"codigo":"KE","nombre":"Kenia","en":"Kenya","indice":25},{"codigo":"LS","nombre":"Lesoto","en":"Lesotho","indice":26},{"codigo":"LR","nombre":"Liberia","en":"Liberia","indice":27},{"codigo":"LY","nombre":"Libia","en":"Libya","indice":28},{"codigo":"MG","nombre":"Madagascar","en":"Madagascar","indice":29},{"codigo":"MW","nombre":"Malaui","en":"Malawi","indice":30},{"codigo":"ML","nombre":"Malí","en":"Mali","indice":31},{"codigo":"MA","nombre":"Marruecos","en":"Morocco","indice":32},{"codigo":"MU","nombre":"Mauricio","en":"Mauritius","indice":33},{"codigo":"MR","nombre":"Mauritania","en":"Mauritania","indice":34},{"codigo":"MZ","nombre":"Mozambique","en":"Mozambique","indice":35},{"codigo":"NA","nombre":"Namibia","en":"Namibia","indice":36},{"codigo":"NE","nombre":"Níger","en":"Niger","indice":37},{"codigo":"NG","nombre":"Nigeria","en":"Nigeria","indice":38},{"codigo":"CF","nombre":"República Centroafricana","en":"Central African Republic","indice":39},{"codigo":"CG","nombre":"República del Congo","en":"Republic of the Congo","indice":40},{"codigo":"CD","nombre":"República Democrática del Congo","en":"Democratic Republic of the Congo","indice":41},{"codigo":"RW","nombre":"Ruanda","en":"Rwanda","indice":42},{"codigo":"EH","nombre":"Sahara Occidental","en":"Western Sahara","indice":43},{"codigo":"ST","nombre":"Santo Tomé y Príncipe","en":"São Tomé and Príncipe","indice":44},{"codigo":"SN","nombre":"Senegal","en":"Senegal","indice":45},{"codigo":"SC","nombre":"Seychelles","en":"Seychelles","indice":46},{"codigo":"SL","nombre":"Sierra Leona","en":"Sierra Leone","indice":47},{"codigo":"SO","nombre":"Somalia","en":"Somalia","indice":48},{"codigo":"ZA","nombre":"Sudáfrica","en":"South Africa","indice":49},{"codigo":"SD","nombre":"Sudán","en":"Sudan","indice":50},{"codigo":"SS","nombre":"Sudán del Sur","en":"South Sudan","indice":51},{"codigo":"TZ","nombre":"Tanzania","en":"Tanzania","indice":52},{"codigo":"TG","nombre":"Togo","en":"Togo","indice":53},{"codigo":"TN","nombre":"Túnez","en":"Tunisia","indice":54},{"codigo":"UG","nombre":"Uganda","en":"Uganda","indice":55},{"codigo":"DJ","nombre":"Yibuti","en":"Djibouti","indice":56},{"codigo":"ZM","nombre":"Zambia","en":"Zambia","indice":57},{"codigo":"ZW","nombre":"Zimbabue","en":"Zimbabwe","indice":58}]
+[
+ {
+  "codigo": "AO",
+  "nombre": "Ангола",
+  "en": "Angola",
+  "indice": 3
+ },
+ {
+  "codigo": "DZ",
+  "nombre": "Алжир",
+  "en": "Algeria",
+  "indice": 4
+ },
+ {
+  "codigo": "BJ",
+  "nombre": "Бенин",
+  "en": "Benin",
+  "indice": 5
+ },
+ {
+  "codigo": "BW",
+  "nombre": "Ботсвана",
+  "en": "Botswana",
+  "indice": 6
+ },
+ {
+  "codigo": "BF",
+  "nombre": "Буркина-Фасо",
+  "en": "Burkina Faso",
+  "indice": 7
+ },
+ {
+  "codigo": "BI",
+  "nombre": "Бурунди",
+  "en": "Burundi",
+  "indice": 8
+ },
+ {
+  "codigo": "CV",
+  "nombre": "Кабо-Верде",
+  "en": "Cape Verde",
+  "indice": 9
+ },
+ {
+  "codigo": "CM",
+  "nombre": "Камерун",
+  "en": "Cameroon",
+  "indice": 10
+ },
+ {
+  "codigo": "TD",
+  "nombre": "Чад",
+  "en": "Chad",
+  "indice": 11
+ },
+ {
+  "codigo": "KM",
+  "nombre": "Коморы",
+  "en": "Comoros",
+  "indice": 12
+ },
+ {
+  "codigo": "CI",
+  "nombre": "Кот-д'Ивуар",
+  "en": "Ivory Coast",
+  "indice": 13
+ },
+ {
+  "codigo": "EG",
+  "nombre": "Египет",
+  "en": "Egypt",
+  "indice": 14
+ },
+ {
+  "codigo": "ER",
+  "nombre": "Эритрея",
+  "en": "Eritrea",
+  "indice": 15
+ },
+ {
+  "codigo": "SZ",
+  "nombre": "Эсватини",
+  "en": "Eswatini",
+  "indice": 16
+ },
+ {
+  "codigo": "ET",
+  "nombre": "Эфиопия",
+  "en": "Ethiopia",
+  "indice": 17
+ },
+ {
+  "codigo": "GA",
+  "nombre": "Габон",
+  "en": "Gabon",
+  "indice": 18
+ },
+ {
+  "codigo": "GM",
+  "nombre": "Гамбия",
+  "en": "The Gambia",
+  "indice": 19
+ },
+ {
+  "codigo": "GH",
+  "nombre": "Гана",
+  "en": "Ghana",
+  "indice": 20
+ },
+ {
+  "codigo": "GN",
+  "nombre": "Гвинея",
+  "en": "Guinea",
+  "indice": 21
+ },
+ {
+  "codigo": "GQ",
+  "nombre": "Экваториальная Гвинея",
+  "en": "Equatorial Guinea",
+  "indice": 22
+ },
+ {
+  "codigo": "GW",
+  "nombre": "Гвинея-Бисау",
+  "en": "Guinea-Bissau",
+  "indice": 23
+ },
+ {
+  "codigo": "SH",
+  "nombre": "Остров Святой Елены",
+  "en": "Saint Helena",
+  "indice": 24
+ },
+ {
+  "codigo": "KE",
+  "nombre": "Кения",
+  "en": "Kenya",
+  "indice": 25
+ },
+ {
+  "codigo": "LS",
+  "nombre": "Лесото",
+  "en": "Lesotho",
+  "indice": 26
+ },
+ {
+  "codigo": "LR",
+  "nombre": "Либерия",
+  "en": "Liberia",
+  "indice": 27
+ },
+ {
+  "codigo": "LY",
+  "nombre": "Либия",
+  "en": "Libya",
+  "indice": 28
+ },
+ {
+  "codigo": "MG",
+  "nombre": "Мадагаскар",
+  "en": "Madagascar",
+  "indice": 29
+ },
+ {
+  "codigo": "MW",
+  "nombre": "Малави",
+  "en": "Malawi",
+  "indice": 30
+ },
+ {
+  "codigo": "ML",
+  "nombre": "Мали",
+  "en": "Mali",
+  "indice": 31
+ },
+ {
+  "codigo": "MA",
+  "nombre": "Марокко",
+  "en": "Morocco",
+  "indice": 32
+ },
+ {
+  "codigo": "MU",
+  "nombre": "Маврикий",
+  "en": "Mauritius",
+  "indice": 33
+ },
+ {
+  "codigo": "MR",
+  "nombre": "Мавритания",
+  "en": "Mauritania",
+  "indice": 34
+ },
+ {
+  "codigo": "MZ",
+  "nombre": "Мозамбик",
+  "en": "Mozambique",
+  "indice": 35
+ },
+ {
+  "codigo": "NA",
+  "nombre": "Намибия",
+  "en": "Namibia",
+  "indice": 36
+ },
+ {
+  "codigo": "NE",
+  "nombre": "Нигер",
+  "en": "Niger",
+  "indice": 37
+ },
+ {
+  "codigo": "NG",
+  "nombre": "Нигерия",
+  "en": "Nigeria",
+  "indice": 38
+ },
+ {
+  "codigo": "CF",
+  "nombre": "ЦАР",
+  "en": "Central African Republic",
+  "indice": 39
+ },
+ {
+  "codigo": "CG",
+  "nombre": "Республика Конго",
+  "en": "Republic of the Congo",
+  "indice": 40
+ },
+ {
+  "codigo": "CD",
+  "nombre": "ДР Конго",
+  "en": "Democratic Republic of the Congo",
+  "indice": 41
+ },
+ {
+  "codigo": "RW",
+  "nombre": "Руанда",
+  "en": "Rwanda",
+  "indice": 42
+ },
+ {
+  "codigo": "EH",
+  "nombre": "Западная Сахара",
+  "en": "Western Sahara",
+  "indice": 43
+ },
+ {
+  "codigo": "ST",
+  "nombre": "Сан-Томе и Принсипи",
+  "en": "São Tomé and Príncipe",
+  "indice": 44
+ },
+ {
+  "codigo": "SN",
+  "nombre": "Сенегал",
+  "en": "Senegal",
+  "indice": 45
+ },
+ {
+  "codigo": "SC",
+  "nombre": "Сейшелы",
+  "en": "Seychelles",
+  "indice": 46
+ },
+ {
+  "codigo": "SL",
+  "nombre": "Сьерра-Леоне",
+  "en": "Sierra Leone",
+  "indice": 47
+ },
+ {
+  "codigo": "SO",
+  "nombre": "Сомали",
+  "en": "Somalia",
+  "indice": 48
+ },
+ {
+  "codigo": "ZA",
+  "nombre": "Южная Африка",
+  "en": "South Africa",
+  "indice": 49
+ },
+ {
+  "codigo": "SD",
+  "nombre": "Судан",
+  "en": "Sudan",
+  "indice": 50
+ },
+ {
+  "codigo": "SS",
+  "nombre": "Южный Судан",
+  "en": "South Sudan",
+  "indice": 51
+ },
+ {
+  "codigo": "TZ",
+  "nombre": "Танзания",
+  "en": "Tanzania",
+  "indice": 52
+ },
+ {
+  "codigo": "TG",
+  "nombre": "Того",
+  "en": "Togo",
+  "indice": 53
+ },
+ {
+  "codigo": "TN",
+  "nombre": "Тунис",
+  "en": "Tunisia",
+  "indice": 54
+ },
+ {
+  "codigo": "UG",
+  "nombre": "Уганда",
+  "en": "Uganda",
+  "indice": 55
+ },
+ {
+  "codigo": "DJ",
+  "nombre": "Джибути",
+  "en": "Djibouti",
+  "indice": 56
+ },
+ {
+  "codigo": "ZM",
+  "nombre": "Замбия",
+  "en": "Zambia",
+  "indice": 57
+ },
+ {
+  "codigo": "ZW",
+  "nombre": "Зимбабве",
+  "en": "Zimbabwe",
+  "indice": 58
+ }
+]

@@ -1,1 +1,146 @@
-[{"codigo":"AU","nombre":"Australia","en":"Australia","indice":3},{"codigo":"FM","nombre":"Estados Federados de Micronesia","en":"Federated States of Micronesia","indice":4},{"codigo":"FJ","nombre":"Fiyi","en":"Fiji","indice":5},{"codigo":"GU","nombre":"Guam","en":"Guam","indice":6},{"codigo":"NF","nombre":"Isla Norfolk","en":"Norfolk Island","indice":7},{"codigo":"CK","nombre":"Islas Cook","en":"Cook Islands","indice":8},{"codigo":"MP","nombre":"Islas Marianas del Norte","en":"Northern Mariana Islands","indice":9},{"codigo":"MH","nombre":"Islas Marshall","en":"Marshall Islands","indice":10},{"codigo":"PN","nombre":"Islas Pitcairn","en":"Pitcairn Islands","indice":11},{"codigo":"SB","nombre":"Islas Salomón","en":"Solomon Islands","indice":12},{"codigo":"KI","nombre":"Kiribati","en":"Kiribati","indice":13},{"codigo":"NR","nombre":"Nauru","en":"Nauru","indice":14},{"codigo":"NU","nombre":"Niue","en":"Niue","indice":15},{"codigo":"NC","nombre":"Nueva Caledonia","en":"New Caledonia","indice":16},{"codigo":"NZ","nombre":"Nueva Zelanda","en":"New Zealand","indice":17},{"codigo":"PW","nombre":"Palaos","en":"Palau","indice":18},{"codigo":"PG","nombre":"Papúa Nueva Guinea","en":"Papua New Guinea","indice":19},{"codigo":"PF","nombre":"Polinesia Francesa","en":"French Polynesia","indice":20},{"codigo":"WS","nombre":"Samoa","en":"Samoa","indice":21},{"codigo":"AS","nombre":"Samoa Estadounidense","en":"American Samoa","indice":22},{"codigo":"TO","nombre":"Tonga","en":"Tonga","indice":23},{"codigo":"TV","nombre":"Tuvalu","en":"Tuvalu","indice":24},{"codigo":"VU","nombre":"Vanuatu","en":"Vanuatu","indice":25},{"codigo":"WF","nombre":"Wallis y Futuna","en":"Wallis and Futuna","indice":26}]
+[
+ {
+  "codigo": "AU",
+  "nombre": "Австралия",
+  "en": "Australia",
+  "indice": 3
+ },
+ {
+  "codigo": "FM",
+  "nombre": "Микронезия",
+  "en": "Federated States of Micronesia",
+  "indice": 4
+ },
+ {
+  "codigo": "FJ",
+  "nombre": "Фиджи",
+  "en": "Fiji",
+  "indice": 5
+ },
+ {
+  "codigo": "GU",
+  "nombre": "Гуам",
+  "en": "Guam",
+  "indice": 6
+ },
+ {
+  "codigo": "NF",
+  "nombre": "Остров Норфолк",
+  "en": "Norfolk Island",
+  "indice": 7
+ },
+ {
+  "codigo": "CK",
+  "nombre": "Острова Кука",
+  "en": "Cook Islands",
+  "indice": 8
+ },
+ {
+  "codigo": "MP",
+  "nombre": "Северные Марианы",
+  "en": "Northern Mariana Islands",
+  "indice": 9
+ },
+ {
+  "codigo": "MH",
+  "nombre": "Маршалловы острова",
+  "en": "Marshall Islands",
+  "indice": 10
+ },
+ {
+  "codigo": "PN",
+  "nombre": "Питкэрн",
+  "en": "Pitcairn Islands",
+  "indice": 11
+ },
+ {
+  "codigo": "SB",
+  "nombre": "Соломоновы острова",
+  "en": "Solomon Islands",
+  "indice": 12
+ },
+ {
+  "codigo": "KI",
+  "nombre": "Кирибати",
+  "en": "Kiribati",
+  "indice": 13
+ },
+ {
+  "codigo": "NR",
+  "nombre": "Науру",
+  "en": "Nauru",
+  "indice": 14
+ },
+ {
+  "codigo": "NU",
+  "nombre": "Ниуэ",
+  "en": "Niue",
+  "indice": 15
+ },
+ {
+  "codigo": "NC",
+  "nombre": "Новая Каледония",
+  "en": "New Caledonia",
+  "indice": 16
+ },
+ {
+  "codigo": "NZ",
+  "nombre": "Новая Зеландия",
+  "en": "New Zealand",
+  "indice": 17
+ },
+ {
+  "codigo": "PW",
+  "nombre": "Палау",
+  "en": "Palau",
+  "indice": 18
+ },
+ {
+  "codigo": "PG",
+  "nombre": "Папуа-Новая Гвинея",
+  "en": "Papua New Guinea",
+  "indice": 19
+ },
+ {
+  "codigo": "PF",
+  "nombre": "Французская Полинезия",
+  "en": "French Polynesia",
+  "indice": 20
+ },
+ {
+  "codigo": "WS",
+  "nombre": "Самоа",
+  "en": "Samoa",
+  "indice": 21
+ },
+ {
+  "codigo": "AS",
+  "nombre": "Американское Самоа",
+  "en": "American Samoa",
+  "indice": 22
+ },
+ {
+  "codigo": "TO",
+  "nombre": "Тонга",
+  "en": "Tonga",
+  "indice": 23
+ },
+ {
+  "codigo": "TV",
+  "nombre": "Тувалу",
+  "en": "Tuvalu",
+  "indice": 24
+ },
+ {
+  "codigo": "VU",
+  "nombre": "Вануату",
+  "en": "Vanuatu",
+  "indice": 25
+ },
+ {
+  "codigo": "WF",
+  "nombre": "Уоллис и Футуна",
+  "en": "Wallis and Futuna",
+  "indice": 26
+ }
+]
