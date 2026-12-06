@@ -1,20 +1,20 @@
 """
-build_release.py — Prepara el firmware para el instalador web.
+build_release.py — Prepare firmware images for the web installer.
 
-Para cada placa:
-  1. compila el firmware y la imagen de datos (mapas y emisoras) con PlatformIO;
+For each board:
+  1. build the firmware and data image (maps and stations) with PlatformIO;
   2. copia por separado el arranque, la tabla de particiones, el
      firmware y los datos, cada uno con su dirección, sin tocar la partición
      «nvs» (así una reinstalación conserva los ajustes del usuario);
-  3. escribe el manifest que lee ESP Web Tools.
+  3. write the manifest consumed by ESP Web Tools.
 
-Salida (la publica GitHub Pages desde la carpeta docs/):
+Output (published by GitHub Pages from docs/):
   docs/firmware/radio-mundial-<placa>-<pieza>.bin
   docs/firmware/manifest-<placa>.json
 
-Requisitos: PlatformIO (pio) y esptool (python -m pip install esptool).
+Requirements: PlatformIO (pio) and esptool (python -m pip install esptool).
 
-Uso:
+Usage:
   python tools/build_release.py            todas las placas
   python tools/build_release.py fnk0104    solo una
 """
@@ -27,11 +27,11 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-SALIDA = RAIZ / "docs" / "firmware"  # la usan /install/ (inglés) e /instalar/ (español)
+SALIDA = RAIZ / "docs" / "firmware"  # used by /install/ (English) and /instalar/ (Russian)
 BOOT_APP0 = Path.home() / ".platformio" / "packages" / "framework-arduinoespressif32" / \
     "tools" / "partitions" / "boot_app0.bin"
 
-# Placas que se publican. «familia» es el nombre de chip que usa ESP Web Tools.
+# Published boards. "family" is the chip-family name used by ESP Web Tools.
 PLACAS = {
     "fnk0104": {
         "nombre": 'Freenove FNK0104 (ESP32-S3, 2,8")',
@@ -47,7 +47,7 @@ PLACAS = {
 
 
 def version():
-    """Versión del firmware, de include/marca.h (p. ej. «v0.1» -> «0.1»)."""
+    """Read the firmware version from include/marca.h (e.g. v0.1 -> 0.1)."""
     texto = (RAIZ / "include" / "marca.h").read_text(encoding="utf-8")
     return re.search(r'MARCA_VERSION\s+"v?([^"]+)"', texto).group(1)
 
@@ -58,7 +58,7 @@ def ejecutar(orden):
 
 
 def particiones(archivo):
-    """{nombre: (posición, tamaño)} de una tabla de particiones .csv"""
+    """Return {name: (offset, size)} entries from a partition-table CSV."""
     resultado = {}
     with open(RAIZ / archivo, encoding="utf-8") as f:
         for fila in csv.reader(l for l in f if l.strip() and not l.startswith("#")):

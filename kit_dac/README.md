@@ -1,6 +1,6 @@
-# FNK0104 → external DAC wiring kit / Kit de conexión FNK0104 → DAC externo
+# FNK0104 → External DAC Wiring Kit
 
-*English first — versión en español más abajo.*
+*English documentation.*
 
 Everything needed to connect the Freenove FNK0104 (2.8") to a PCM5102A I2S DAC
 (WCMCU-5102) with a **3.5 mm line-out jack**, so the radio can play through any
@@ -57,54 +57,5 @@ start with the volume low.
 
 Thanks to Jay (@jsissom) for spotting the SCK and 3.3 V details.
 
----
 
-## En español
-
-Todo lo necesario para conectar la Freenove FNK0104 (2,8") a un DAC I2S
-PCM5102A (WCMCU-5102) con **salida de línea por jack de 3,5 mm**, para que la
-radio suene por cualquier amplificador, altavoces con entrada AUX o
-auriculares, y comprobar los cables **antes** de usar el firmware de la radio.
-Funciona con USB o solo con batería.
-
-| Archivo | Qué hace |
-|---|---|
-| `CONEXIONADO_FNK0104_DAC.pdf` | Esquema, paso a paso y solución de problemas. Lo genera `conexionado_fnk.py`. |
-| `src/identificar.cpp` | Pone a 3,3 V IO2, IO14 e IO21 por turnos (LED rojo, verde, azul) para saber, con el polímetro, qué color de cable es cada uno. |
-| `src/tono.cpp` | Toca 440 Hz por el canal izquierdo, 660 Hz por el derecho y 550 Hz por los dos a través del DAC. Si suenan bien, los cables están bien. |
-
-La tabla de conexiones es la misma de arriba. En la serigrafía de la placa
-los conectores se llaman así:
-
-| Serigrafía | En la guía | Uso en este montaje |
-|---|---|---|
-| **IO2 IO3 IO14 IO21** | P3 | señales de audio al DAC (IO3 sin conectar) |
-| **I2C** | P4 | alimentación del DAC: 3V3 al pin **3.3V** y GND; SCL y SDA aislados |
-| **UART** | P2 | no se usa |
-
-**VCC del DAC sin conectar**, SCK («SCL» en la WCMCU-5102) a GND y el jack de
-panel a los pads L, G y R. **Aísla bien SCL y SDA del I2C**: son el bus del
-táctil y del audio. Hacen falta dos cables de 1,25 mm y 4 pines (el kit trae
-uno).
-
-**Colores habituales del cable del kit** (rojo, negro, amarillo y verde; el pin
-1 lleva un triángulo pequeño a la izquierda del conector). **Compruébalos
-siempre** con el polímetro y el firmware `identificar`:
-
-| Conector | Rojo | Negro | Amarillo | Verde |
-|---|---|---|---|---|
-| I2C | 3.3V | GND | SCL (aislar) | SDA (aislar) |
-| IO2 IO3 IO14 IO21 | IO2 → DIN | **IO3 (aislar: ¡no es masa!)** | IO14 → BCK | IO21 → LCK |
-
-**Si tu DAC no tiene pin 3.3V**, alimenta su VCC desde el 5V del conector
-UART (P2). Solo con batería, ese pin da la tensión de la batería (3,5-4,2 V),
-no 5 V.
-
-**Batería:** una celda de litio, o varias 18650 **en paralelo (1S)** con placa
-de protección, en el conector BAT. Nunca en serie. La placa carga a unos
-300 mA: una batería grande tarda muchas horas en cargarse.
-
-**Auriculares:** el PCM5102A da salida de línea. Funciona con auriculares,
-pero empieza con el volumen bajo.
-
-Gracias a Jay (@jsissom) por avisar de lo del SCK y los 3,3 V.
+License: see [`LICENSE-CONTENIDO.md`](../LICENSE-CONTENIDO.md).

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instalar Radio Mundial</title>
-<meta name="description" content="Instala Radio Mundial en tu placa ESP32 desde el navegador, sin programas.">
-<!-- ESP Web Tools (Apache-2.0): instala el firmware por USB desde el navegador -->
+<title>Установка Radio Mundial</title>
+<meta name="description" content="Установите Radio Mundial на плату ESP32 прямо из браузера, без дополнительных программ.">
+<!-- ESP Web Tools (Apache-2.0): install firmware over USB from the browser -->
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
 <style>
   :root {
@@ -104,42 +104,42 @@
     </div>
     <a class="idioma" href="../install/" hreflang="en" lang="en">English</a>
   </header>
-  <p class="lema">Radio por Internet con mapamundi táctil. Instálala en tu placa desde aquí: sin programas, solo con el navegador y un cable USB.</p>
-  <p class="guia">📖 <strong>¿Es tu primera vez?</strong> El <a href="../manual/es/">manual paso a paso</a> explica qué comprar, cómo imprimir y montar la carcasa, y cómo usar la radio.</p>
+  <p class="lema">Интернет-радио с сенсорной картой мира. Установите его на плату прямо здесь: нужны только браузер и USB-кабель.</p>
+  <p class="guia">📖 <strong>Впервые устанавливаете радио?</strong> Пошаговая инструкция рассказывает, что понадобится, как собрать корпус и пользоваться радио.</p>
 
-  <h2><span class="paso">1</span>Tu placa</h2>
-  <div class="placas" role="group" aria-label="Placa">
+  <h2><span class="paso">1</span>Ваша плата</h2>
+  <div class="placas" role="group" aria-label="Плата">
     <button class="placa" data-placa="fnk0104" aria-pressed="true">
       <strong>Freenove FNK0104</strong>
-      <span>ESP32-S3, táctil capacitivo y audio</span>
+      <span>ESP32-S3, ёмкостный сенсорный экран и аудио</span>
     </button>
   </div>
 
-  <h2><span class="paso">2</span>Conecta e instala</h2>
+  <h2><span class="paso">2</span>Подключение и установка</h2>
   <div class="instalar">
     <ol>
-      <li>Conecta la placa al ordenador con un <strong>cable USB de datos</strong> (algunos cables solo cargan).</li>
-      <li>Pulsa <strong>Instalar</strong>, elige el puerto de la placa en la ventana del navegador y confirma.</li>
-      <li>Espera a que termine (1–2 minutos). No desconectes la placa.</li>
+      <li>Подключите плату к компьютеру <strong>USB-кабелем с передачей данных</strong> (некоторые кабели предназначены только для зарядки).</li>
+      <li>Нажмите <strong>Установить</strong>, выберите порт платы в окне браузера и подтвердите действие.</li>
+      <li>Дождитесь завершения (1–2 минуты). Не отключайте плату.</li>
     </ol>
     <esp-web-install-button id="instalador" manifest="../firmware/manifest-fnk0104.json">
-      <button slot="activate">Instalar Radio Mundial</button>
-      <span slot="unsupported" class="aviso">Tu navegador no puede instalar: usa <strong>Chrome</strong> o <strong>Edge</strong> en un ordenador (no en el móvil).</span>
-      <span slot="not-allowed" class="aviso">La instalación necesita una página segura (https).</span>
+      <button slot="activate">Установить Radio Mundial</button>
+      <span slot="unsupported" class="aviso">Ваш браузер не поддерживает установку. Используйте <strong>Chrome</strong> или <strong>Edge</strong> на компьютере (не на телефоне).</span>
+      <span slot="not-allowed" class="aviso">Для установки требуется защищённая страница (HTTPS).</span>
     </esp-web-install-button>
   </div>
 
-  <h2><span class="paso">3</span>Idioma y WiFi</h2>
+  <h2><span class="paso">3</span>Язык и Wi-Fi</h2>
   <ul>
-    <li><strong>La primera vez que se enciende</strong>, la radio te pregunta el idioma: toca <strong>Español</strong>.</li>
-    <li><strong>Al terminar la instalación</strong>, la misma ventana te ofrecerá conectar la radio a tu WiFi: elige tu red y escribe la contraseña.</li>
-    <li><strong>O desde el móvil</strong>: si la radio no tiene WiFi, en su pantalla verás «Conecta la radio a tu WiFi» y un código QR. Únete con el móvil a la red <code>RadioMundial-XXXX</code>, se abrirá una página para elegir tu WiFi.</li>
-    <li>Para cambiar de WiFi o de idioma más adelante: mantén pulsado <strong>2 segundos</strong> el título «Radio Mundial» en la pantalla.</li>
+    <li><strong>При первом включении</strong> радио предложит выбрать язык: нажмите <strong>Русский</strong>.</li>
+    <li><strong>После установки</strong> в этом же окне можно подключить радио к Wi-Fi: выберите сеть и введите пароль.</li>
+    <li><strong>Или с телефона</strong>: если радио ещё не подключено к Wi-Fi, на экране появится QR-код. Подключите телефон к сети <code>RadioMundial-XXXX</code>, откроется страница выбора домашней сети Wi-Fi.</li>
+    <li>Чтобы позже изменить Wi-Fi или язык, нажмите и удерживайте заголовок «Radio Mundial» на экране <strong>2 секунды</strong>.</li>
   </ul>
-  <p>La WiFi debe ser de <strong>2,4 GHz</strong> (las placas ESP32 no usan 5 GHz).</p>
+  <p>Нужна сеть Wi-Fi <strong>2,4 ГГц</strong> (платы ESP32 не поддерживают 5 ГГц).</p>
 
-  <h2><span class="paso">4</span>Mis emisoras (opcional)</h2>
-  <p>Añade a la radio tus propias emisoras, además de las que trae: búscalas aquí, escúchalas y guárdalas por el mismo cable USB. Aparecen en la radio en <strong>Buscar › Mis emisoras</strong> y se conservan al reinstalar. Hasta 20 emisoras.</p>
+  <h2><span class="paso">4</span>Мои станции (необязательно)</h2>
+  <p>Добавьте собственные станции к встроенному списку: найдите их здесь, прослушайте и сохраните через тот же USB-кабель. На радио они появятся в разделе <strong>Поиск › Мои станции</strong> и сохранятся при переустановке. До 20 станций.</p>
   <div class="me">
     <button type="button" class="me-boton" id="me-conectar"></button>
     <div id="me-editor" hidden>
@@ -148,30 +148,30 @@
         <button type="button" class="me-boton" id="me-guardar"></button>
         <span id="me-contador"></span>
       </div>
-      <h3>Buscar emisoras</h3>
+      <h3>Поиск станций</h3>
       <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off"><button class="me-pequeno" id="me-boton-buscar"></button></form>
       <ul id="me-resultados"></ul>
-      <h3>O pega la URL de un stream</h3>
+      <h3>Или вставьте URL потока</h3>
       <form id="me-manual"><input id="me-nombre" autocomplete="off"><input id="me-url" type="url" autocomplete="off"><button class="me-pequeno" id="me-boton-url"></button></form>
       <p id="me-nota"></p>
     </div>
     <p id="me-estado" role="status"></p>
   </div>
 
-  <h2>¿No aparece la placa en la lista?</h2>
+  <h2>Плата не появилась в списке?</h2>
   <ul>
-    <li>Prueba con otro cable USB o con otro puerto del ordenador.</li>
-    <li>La FNK0104 se conecta por el USB del propio ESP32-S3, así que no hace falta ningún driver. Si no aparece su puerto, mantén pulsado el botón <strong>BOOT</strong> mientras enchufas el cable.</li>
-    <li>Si sigue sin aparecer: mantén pulsado el botón <strong>BOOT</strong> de la placa mientras la conectas.</li>
-    <li><strong>Linux: ¿no sale el puerto o da error al abrirlo?</strong> En Ubuntu, Linux Mint y Debian, abre un terminal y escribe exactamente esto: <code>sudo usermod -aG dialout $USER</code> (con el <code>$</code>; se cambia solo por tu nombre de usuario). Después cierra la sesión y vuelve a entrar, o reinicia, y prueba otra vez en Chrome, Chromium o Edge. En sistemas basados en Arch el grupo suele ser <code>uucp</code> en lugar de <code>dialout</code>.</li>
+    <li>Попробуйте другой USB-кабель или порт компьютера.</li>
+    <li>FNK0104 подключается через встроенный USB ESP32-S3, поэтому драйвер не нужен. Если порт не появился, удерживайте кнопку <strong>BOOT</strong> и подключите кабель.</li>
+    <li>Если плата всё ещё не отображается, удерживайте кнопку <strong>BOOT</strong> во время подключения.</li>
+    <li><strong>Linux: порт не отображается или возникает ошибка при открытии?</strong> В Ubuntu, Linux Mint и Debian откройте терминал и выполните команду: <code>sudo usermod -aG dialout $USER</code> (символ <code>$</code> обязателен; система подставит ваше имя пользователя). Затем выйдите из учётной записи и войдите снова либо перезагрузите компьютер. В системах на базе Arch вместо <code>dialout</code> обычно используется группа <code>uucp</code>.</li>
   </ul>
 
   <footer>
-    Un proyecto de <strong>@Adriancubas1980</strong> ·
-    <a href="../manual/es/">Manual</a> ·
+    Проект <strong>@Adriancubas1980</strong> ·
+    <a href="../manual/">Руководство (английский)</a> ·
     <a href="https://www.youtube.com/@Adriancubas1980" rel="noopener">YouTube</a> ·
-    <a href="https://github.com/adriancubasalvarez/radio-mundial" rel="noopener">Código en GitHub</a><br>
-    Código GPL-3.0 · Contenido CC BY-NC-SA 4.0 · Emisoras de <a href="https://www.radio-browser.info/" rel="noopener">radio-browser.info</a> · Mapas de Natural Earth · Tiempo de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    <a href="https://github.com/adriancubasalvarez/radio-mundial" rel="noopener">Исходный код на GitHub</a><br>
+    Código GPL-3.0 · Contenido CC BY-NC-SA 4.0 · Станции: <a href="https://www.radio-browser.info/" rel="noopener">radio-browser.info</a> · Карты Natural Earth · Погода: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
   </footer>
 </main>
 <script>
@@ -185,6 +185,6 @@
     });
   });
 </script>
-<script type="module" src="../mis-emisoras.js"></script>
+<script type="module" src="../mis-станций.js"></script>
 </body>
 </html>

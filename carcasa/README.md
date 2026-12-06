@@ -1,6 +1,6 @@
 # Radio Mundial — 3D printed cases
 
-**English** · [Español](#español)
+**English** · [Русский](README.ru.md)
 
 | Folder | What it is | Status |
 |---|---|---|
@@ -11,13 +11,13 @@ The small case is also on [MakerWorld](https://makerworld.com/en/models/3568249)
 
 ---
 
-## Español
+## Русский
 
-| Carpeta | Qué es | Estado |
+| Папка | Описание | Статус |
 |---|---|---|
-| [`pequena/`](pequena/) | **Carcasa pequeña** para la Freenove FNK0104, con el altavoz que trae la placa. Es la que sale en el vídeo y en la guía de montaje. | Lista para imprimir |
-| [`boombox/`](boombox/) | Piezas de referencia para diseñar una versión boombox más grande, con dos altavoces de 4". | En desarrollo |
+| [`pequena/`](pequena/) | **Компактный корпус** для Freenove FNK0104 со штатным динамиком платы. Он показан в видео и инструкции по сборке. | Готов к печати |
+| [`boombox/`](boombox/) | Эталонные детали для разработки увеличенной версии boombox с двумя динамиками 4 дюйма. | В разработке |
 
-La carcasa pequeña también está en [MakerWorld](https://makerworld.com/es/models/3568249) y [Printables](https://www.printables.com/model/1905906).
+Компактный корпус также доступен на [MakerWorld](https://makerworld.com/es/models/3568249) y [Printables](https://www.printables.com/model/1905906).
 
-Licencia / License: CC BY-NC-SA 4.0 — see [`LICENSE-CONTENIDO.md`](../LICENSE-CONTENIDO.md).
+Лицензия: CC BY-NC-SA 4.0 — see [`LICENSE-CONTENIDO.md`](../LICENSE-CONTENIDO.md).
