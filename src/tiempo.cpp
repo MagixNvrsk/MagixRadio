@@ -61,7 +61,7 @@ static bool ubicar(void)
     }
     char url_ip[96];
     snprintf(url_ip, sizeof(url_ip), "http://ip-api.com/json/?fields=status,city,lat,lon&lang=%s",
-             idioma_es ? "ru" : "en");
+             language_ru ? "ru" : "en");
     JsonDocument doc;
     if (!pedir_json(url_ip, doc) ||
         strcmp(doc["status"] | "", "success") != 0) {
