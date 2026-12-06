@@ -1,22 +1,4 @@
 {
-  "_ayuda": [
-    "Configuración de las regiones del mapamundi para build_maps.py.",
-    "encuadre: [lon_min, lat_min, lon_max, lat_max] en grados; lon_max puede pasar de 180 para cruzar el antimeridiano.",
-    "subregiones: subregiones de Natural Earth (campo SUBREGION) que pertenecen a la región.",
-    "incluir: códigos ISO de países que van a esta región aunque su subregión diga otra cosa.",
-    "color: color base de la región (formato #RRGGBB).",
-    "nombre_en: nombre de la región en inglés.",
-    "nombres: corrige el nombre en español que trae Natural Earth para algunos códigos ISO.",
-    "nombres_en: lo mismo para los nombres en inglés."
-  ],
-  "nombres": {
-    "SX": "Sint Maarten",
-    "SZ": "Esuatini",
-    "TW": "Taiwán"
-  },
-  "nombres_en": {
-    "US": "United States"
-  },
   "colores": {
     "oceano": "#0B1D33",
     "borde": "#06111F",
@@ -35,84 +17,173 @@
   "regiones": [
     {
       "id": "norteamerica",
-      "nombre": "Norteamérica",
+      "nombre": "Северная Америка",
       "nombre_en": "North America",
       "color": "#E07A5F",
-      "encuadre": [-170, 14, -50, 72],
-      "subregiones": ["Northern America"],
-      "incluir": ["MX"]
+      "encuadre": [
+        -170,
+        14,
+        -50,
+        72
+      ],
+      "subregiones": [
+        "Northern America"
+      ],
+      "incluir": [
+        "MX"
+      ]
     },
     {
       "id": "centroamerica",
-      "nombre": "Centroamérica y Caribe",
+      "nombre": "Центральная Америка и Карибы",
       "nombre_en": "Central America & Caribbean",
       "color": "#F2CC8F",
-      "encuadre": [-95, 6, -59, 27],
-      "subregiones": ["Central America", "Caribbean"],
+      "encuadre": [
+        -95,
+        6,
+        -59,
+        27
+      ],
+      "subregiones": [
+        "Central America",
+        "Caribbean"
+      ],
       "incluir": []
     },
     {
       "id": "sudamerica",
-      "nombre": "Sudamérica",
+      "nombre": "Южная Америка",
       "nombre_en": "South America",
       "color": "#81B29A",
-      "encuadre": [-84, -56, -33, 13],
-      "subregiones": ["South America"],
+      "encuadre": [
+        -84,
+        -56,
+        -33,
+        13
+      ],
+      "subregiones": [
+        "South America"
+      ],
       "incluir": []
     },
     {
       "id": "europa",
-      "nombre": "Europa",
+      "nombre": "Европа",
       "nombre_en": "Europe",
       "color": "#6C8EBF",
-      "encuadre": [-25, 34, 45, 71],
-      "subregiones": ["Northern Europe", "Western Europe", "Southern Europe", "Eastern Europe"],
+      "encuadre": [
+        -25,
+        34,
+        45,
+        71
+      ],
+      "subregiones": [
+        "Northern Europe",
+        "Western Europe",
+        "Southern Europe",
+        "Eastern Europe"
+      ],
       "incluir": []
     },
     {
       "id": "africa",
-      "nombre": "África",
+      "nombre": "Африка",
       "nombre_en": "Africa",
       "color": "#E9A23B",
-      "encuadre": [-20, -36, 55, 38],
-      "subregiones": ["Northern Africa", "Western Africa", "Middle Africa", "Eastern Africa", "Southern Africa"],
+      "encuadre": [
+        -20,
+        -36,
+        55,
+        38
+      ],
+      "subregiones": [
+        "Northern Africa",
+        "Western Africa",
+        "Middle Africa",
+        "Eastern Africa",
+        "Southern Africa"
+      ],
       "incluir": []
     },
     {
       "id": "oriente_medio",
-      "nombre": "Oriente Medio",
+      "nombre": "Ближний Восток",
       "nombre_en": "Middle East",
       "color": "#D4A373",
-      "encuadre": [25, 12, 64, 43],
-      "subregiones": ["Western Asia"],
-      "incluir": ["IR"]
+      "encuadre": [
+        25,
+        12,
+        64,
+        43
+      ],
+      "subregiones": [
+        "Western Asia"
+      ],
+      "incluir": [
+        "IR"
+      ]
     },
     {
       "id": "asia_sur",
-      "nombre": "Asia central y del sur",
+      "nombre": "Центральная и Южная Азия",
       "nombre_en": "Central & South Asia",
       "color": "#B5838D",
-      "encuadre": [45, -1, 98, 56],
-      "subregiones": ["Central Asia", "Southern Asia"],
+      "encuadre": [
+        45,
+        -1,
+        98,
+        56
+      ],
+      "subregiones": [
+        "Central Asia",
+        "Southern Asia"
+      ],
       "incluir": []
     },
     {
       "id": "asia_este",
-      "nombre": "Asia oriental y sudeste asiático",
+      "nombre": "Восточная и Юго-Восточная Азия",
       "nombre_en": "East & Southeast Asia",
       "color": "#59A5D8",
-      "encuadre": [73, -11, 150, 54],
-      "subregiones": ["Eastern Asia", "South-Eastern Asia"],
+      "encuadre": [
+        73,
+        -11,
+        150,
+        54
+      ],
+      "subregiones": [
+        "Eastern Asia",
+        "South-Eastern Asia"
+      ],
       "incluir": []
     },
     {
       "id": "oceania",
-      "nombre": "Oceanía",
+      "nombre": "Океания",
       "nombre_en": "Oceania",
       "color": "#9C89B8",
-      "encuadre": [110, -50, 190, 15],
-      "subregiones": ["Australia and New Zealand", "Melanesia", "Micronesia", "Polynesia"],
+      "encuadre": [
+        110,
+        -50,
+        190,
+        15
+      ],
+      "subregiones": [
+        "Australia and New Zealand",
+        "Melanesia",
+        "Micronesia",
+        "Polynesia"
+      ],
       "incluir": []
     }
+  ],
+  "_help": [
+    "World map region configuration for build_maps.py.",
+    "encuadre: [lon_min, lat_min, lon_max, lat_max] in degrees; lon_max may exceed 180 to cross the antimeridian.",
+    "subregiones: Natural Earth subregions (SUBREGION field) assigned to this region.",
+    "incluir: ISO country codes assigned here even when their Natural Earth subregion differs.",
+    "color: base region colour in #RRGGBB format.",
+    "nombre_en: region name in English.",
+    "Country names in Russian and English are loaded from data/paises.txt."
   ]
 }
