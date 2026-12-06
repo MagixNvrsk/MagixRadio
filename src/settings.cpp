@@ -62,6 +62,8 @@ void ajustes_cargar(void)
     ajustes.reposo_s = 120;
     ajustes.reanudar = true;
     ajustes.sonaba = true;
+    ajustes.modo_ultimo = 1;
+    ajustes.ultimo_mp3[0] = '\0';
     ajustes.luz = LUZ_RITMO;
     ajustes.luz_brillo = 0;
 
@@ -87,6 +89,11 @@ void ajustes_cargar(void)
     ajustes.reposo_s = doc["reposo"] | ajustes.reposo_s;
     ajustes.reanudar = doc["reanudar"] | ajustes.reanudar;
     ajustes.sonaba = doc["sonaba"] | ajustes.sonaba;
+    ajustes.modo_ultimo = doc["modo_ultimo"] | (uint8_t)1;
+    if (ajustes.modo_ultimo > 2) ajustes.modo_ultimo = 1;
+    const char *ultimo_mp3 = doc["ultimo_mp3"] | "";
+    strncpy(ajustes.ultimo_mp3, ultimo_mp3, sizeof(ajustes.ultimo_mp3) - 1);
+    ajustes.ultimo_mp3[sizeof(ajustes.ultimo_mp3) - 1] = '\0';
     ajustes.luz = doc["luz"] | ajustes.luz;
     if (ajustes.luz >= NUM_MODOS_LUZ) {
         ajustes.luz = LUZ_RITMO;
@@ -163,6 +170,8 @@ void ajustes_guardar(void)
     doc["reposo"] = ajustes.reposo_s;
     doc["reanudar"] = ajustes.reanudar;
     doc["sonaba"] = ajustes.sonaba;
+    doc["modo_ultimo"] = ajustes.modo_ultimo;
+    if (ajustes.ultimo_mp3[0] != '\0') doc["ultimo_mp3"] = ajustes.ultimo_mp3;
     doc["luz"] = ajustes.luz;
     doc["luz_brillo"] = ajustes.luz_brillo;
     doc["salida_externa"] = ajustes.salida_externa;
@@ -264,6 +273,24 @@ void ajustes_recordar_parada(void)
         ajustes.sonaba = false;
         ajustes_guardar();
     }
+}
+
+void ajustes_recordar_modo(uint8_t modo)
+{
+    if (modo > 2) return;
+    ajustes.modo_ultimo = modo;
+    ajustes.sonaba = true;
+    ajustes_guardar();
+}
+
+void ajustes_recordar_mp3(const char *ruta)
+{
+    if (ruta == NULL || ruta[0] == '\0') return;
+    strncpy(ajustes.ultimo_mp3, ruta, sizeof(ajustes.ultimo_mp3) - 1);
+    ajustes.ultimo_mp3[sizeof(ajustes.ultimo_mp3) - 1] = '\0';
+    ajustes.modo_ultimo = 2;
+    ajustes.sonaba = true;
+    ajustes_guardar();
 }
 
 #define FALLOS_PARA_BAJAR 2
