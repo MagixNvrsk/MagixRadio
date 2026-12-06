@@ -116,7 +116,7 @@ static void preparar_salida(void)
     esp_err_t resultado = codec == NULL ? ESP_ERR_NO_MEM :
         es8311_init(codec, &reloj, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16);
     if (resultado != ESP_OK) {
-        Serial.printf("[audio] ES8311 init FALLÓ: 0x%x\\n", (unsigned)resultado);
+        Serial.printf("[audio] ES8311 init FALLÓ: 0x%x\n", (unsigned)resultado);
         return;
     }
     frecuencia_codec = 44100;
@@ -145,7 +145,7 @@ static bool pines_salida(Audio *a)
     if (salida_externa) {
         Serial.println("[audio] salida: DAC externo (conector P3)");
         pines_ok = a->setPinout(PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT);  // sin MCLK
-        Serial.printf("[audio] I2S pinout externo BCK=%d WS=%d DOUT=%d: %s\\n",
+        Serial.printf("[audio] I2S pinout externo BCK=%d WS=%d DOUT=%d: %s\n",
                       PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT, pines_ok ? "OK" : "FALLO");
     } else {
         // Al cambiar de externa a salida, ambas interfaces emiten sonido. Esto lo evita.
@@ -155,7 +155,7 @@ static bool pines_salida(Audio *a)
 
         Serial.println("[audio] salida: códec ES8311 (altavoz integrado)");
         pines_ok = a->setPinout(PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, I2S_PIN_NO_CHANGE, PIN_I2S_MCK);
-        Serial.printf("[audio] I2S pinout ES8311 BCK=%d WS=%d DOUT=%d MCK=%d: %s\\n",
+        Serial.printf("[audio] I2S pinout ES8311 BCK=%d WS=%d DOUT=%d MCK=%d: %s\n",
                       PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, PIN_I2S_MCK, pines_ok ? "OK" : "FALLO");
     }
     a->setVolume(21);  // la librería al máximo: el volumen lo ponemos nosotros
@@ -268,7 +268,7 @@ static void diagnostico_audio(Audio *a)
     diagnostico_muestras_previas = total;
     uint16_t pico_muestra = pico_diagnostico;
     pico_diagnostico = 0;
-    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u estado=%u\\n",
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u estado=%u\n",
                   (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
                   (unsigned)(a != NULL ? a->getSampleRate() : 0), (unsigned)estado);
 }
