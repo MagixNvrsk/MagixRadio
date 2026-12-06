@@ -290,8 +290,11 @@ static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_even
 {
     lv_obj_t *b = lv_btn_create(padre);
     lv_obj_set_size(b, ancho, 40);
-    lv_obj_set_style_radius(b, 10, 0);
-    lv_obj_set_style_bg_color(b, lv_color_hex(marcado ? COLOR_ACENTO : COLOR_LINEA), 0);
+    lv_obj_set_style_radius(b, 13, 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(marcado ? COLOR_ACENTO : 0x111F2D), 0);
+    lv_obj_set_style_border_width(b, marcado ? 0 : 1, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(b, marcado ? LV_OPA_COVER : LV_OPA_30, 0);
     lv_obj_add_event_cb(b, accion, LV_EVENT_CLICKED, dato);
     lv_obj_t *etiqueta = lv_label_create(b);
     lv_label_set_text(etiqueta, texto);
