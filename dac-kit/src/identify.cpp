@@ -13,7 +13,7 @@
 // cable del conector «IO2 IO3 IO14 IO21». El que marca ~3,3 V es el del
 // color del LED.
 // =====================================================================
-#include "comun.h"
+#include "common.h"
 
 struct Paso {
   int pin;

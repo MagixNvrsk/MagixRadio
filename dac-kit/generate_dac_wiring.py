@@ -1,10 +1,10 @@
-"""Genera CONEXIONADO_FNK0104_DAC.pdf: cómo conectar la Freenove FNK0104
+"""Genera DAC_WIRING_FNK0104_ES.pdf: cómo conectar la Freenove FNK0104
 (2,8") al DAC PCM5102A (WCMCU-5102) con salida de línea por jack (para un
 amplificador, altavoces con AUX o auriculares), alimentado desde el 3V3 del
 conector I2C (P4) para que funcione igual con batería, y cómo comprobar los
 cables con los firmwares del kit.
 
-Uso:  python conexionado_fnk.py      (necesita matplotlib)
+Uso:  python generate_dac_wiring.py      (necesita matplotlib)
 """
 import pathlib
 
@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
-SALIDA = pathlib.Path(__file__).with_name("CONEXIONADO_FNK0104_DAC.pdf")
+SALIDA = pathlib.Path(__file__).with_name("DAC_WIRING_FNK0104_ES.pdf")
 A4_H = (11.69, 8.27)
 A4_V = (8.27, 11.69)
 ROJO, NEGRO, NARANJA, VERDE, AZUL, GRIS = ("#d62728", "#222222", "#ff7f0e", "#2ca02c",

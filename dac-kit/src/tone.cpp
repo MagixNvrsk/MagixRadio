@@ -14,7 +14,7 @@
 #include <driver/i2s.h>
 #include <math.h>
 
-#include "comun.h"
+#include "common.h"
 
 constexpr i2s_port_t PUERTO = I2S_NUM_0;
 constexpr int FS = 44100;
