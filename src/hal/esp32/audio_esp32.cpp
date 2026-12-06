@@ -56,6 +56,8 @@ static int salida_pedida = -1;  /* 0 integrado, 1 externo, -1 nada pedido */
 static char ruta_pedida[256];   /* mp3 с карты памяти */
 static bool hay_ruta_pedida = false;
 static bool pausa_pedida = false;
+static bool seek_pedido = false;
+static uint16_t seek_segundo_pedido = 0;
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
 static volatile EstadoAudio estado = AUDIO_PARADO;
@@ -291,7 +293,8 @@ static void tarea_audio(void *parametro)
     char url[256] = "";
     for (;;) {
         bool conectar = false, parar = false, tono = false;
-        bool conectar_archivo = false, pausa = false;
+        bool conectar_archivo = false, pausa = false, buscar_posicion = false;
+        uint16_t segundo_busqueda = 0;
         char ruta[256];
         ruta[0] = '\0';
         int volumen = -1;
@@ -318,6 +321,9 @@ static void tarea_audio(void *parametro)
         }
         pausa = pausa_pedida;
         pausa_pedida = false;
+        buscar_posicion = seek_pedido;
+        segundo_busqueda = seek_segundo_pedido;
+        seek_pedido = false;
         xSemaphoreGive(cerrojo);
 
         if (salida >= 0 && (salida == 1) != salida_externa) {
@@ -414,9 +420,22 @@ static void tarea_audio(void *parametro)
                 }
             }
         }
-        if (pausa && audio != NULL && modo_archivo && estado == AUDIO_SONANDO) {
-            audio->pauseResume();
-            en_pausa = !en_pausa;
+        if (pausa && audio != NULL && modo_archivo) {
+            if (estado == AUDIO_SONANDO) {
+                audio->pauseResume();
+                en_pausa = !en_pausa;
+            } else if (estado == AUDIO_CONECTANDO) {
+                /* Preserve a pause tap made while the decoder is opening the file. */
+                xSemaphoreTake(cerrojo, portMAX_DELAY);
+                pausa_pedida = true;
+                xSemaphoreGive(cerrojo);
+            }
+        }
+        if (buscar_posicion && audio != NULL && modo_archivo &&
+            estado == AUDIO_SONANDO && !en_pausa) {
+            if (audio->setAudioPlayPosition(segundo_busqueda)) {
+                pos_seg = segundo_busqueda;
+            }
         }
         if (conectar && !crear_libreria()) {
             estado = AUDIO_ERROR;  /* no hay memoria para el audio */
@@ -633,4 +652,15 @@ void audio_progreso(int *segundos, int *largo)
     /* Los métodos de la biblioteca ya devuelven segundos. */
     *segundos = (int)pos_seg;
     *largo = (int)len_seg;
+}
+
+void audio_seek(int segundos)
+{
+    if (segundos < 0) segundos = 0;
+    if (segundos > 65535) segundos = 65535;
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    seek_segundo_pedido = (uint16_t)segundos;
+    seek_pedido = true;
+    xSemaphoreGive(cerrojo);
 }
