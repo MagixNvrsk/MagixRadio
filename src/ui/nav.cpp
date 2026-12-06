@@ -136,9 +136,13 @@ void nav_reiniciar(void)
 
 void nav_atras(void)
 {
-    if (tope <= 0 || cambiando()) {
+    if (cambiando()) return;
+    /* Radio restaurada: es la primera pantalla de la pila. Volver al menú. */
+    if (tope == 0 && pila[0] == PANT_SONANDO) {
+        nav_reiniciar();
         return;
     }
+    if (tope <= 0) return;
     tope--;
     mostrar(pila[tope], LV_SCR_LOAD_ANIM_MOVE_RIGHT);
 }
