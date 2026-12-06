@@ -43,7 +43,7 @@ static void actualizar_reloj(lv_timer_t *t)
     int anio, mes, dia, dia_semana, hora, minuto;
     char texto[24];
     if (hal_fecha(&anio, &mes, &dia, &dia_semana) && hal_hora(&hora, &minuto)) {
-        snprintf(texto, sizeof(texto), "%02d.%02d %02d:%02d", dia, mes, hora, minuto);
+        snprintf(texto, sizeof(texto), "%02d.%02d.%02d %02d:%02d", dia, mes, anio % 100, hora, minuto);
     } else {
         snprintf(texto, sizeof(texto), "%s", TR("--.-- --:--", "--.-- --:--"));
     }
@@ -53,7 +53,7 @@ static void actualizar_reloj(lv_timer_t *t)
 static void crear_reloj(lv_obj_t *padre)
 {
     etiqueta_reloj = lv_label_create(padre);
-    lv_obj_set_width(etiqueta_reloj, 112);
+    lv_obj_set_width(etiqueta_reloj, 140);
     lv_label_set_long_mode(etiqueta_reloj, LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_font(etiqueta_reloj, &radio_14, 0);
     lv_obj_set_style_text_align(etiqueta_reloj, LV_TEXT_ALIGN_RIGHT, 0);
