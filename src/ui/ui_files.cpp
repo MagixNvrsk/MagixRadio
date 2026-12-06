@@ -75,6 +75,11 @@ static lv_obj_t *slider_volumen;
 static lv_obj_t *etiqueta_volumen;
 static lv_obj_t *icono_volumen;
 static lv_coord_t reserva_volumen;
+static lv_timer_t *temporizador_espectro_pleer;
+#define BARRAS_ESPECTRO_PLEER 31
+static lv_obj_t *barras_espectro_pleer[BARRAS_ESPECTRO_PLEER];
+static uint8_t niveles_espectro_pleer[BARRAS_ESPECTRO_PLEER];
+static uint8_t envolvente_espectro_pleer;
 
 #ifdef RADIO_ESP32
 #define PORTADA_LADO 112
@@ -264,6 +269,10 @@ static void al_borrar_pantalla(lv_event_t *e)
     if (vigilante != NULL) {
         lv_timer_del(vigilante);
         vigilante = NULL;
+    }
+    if (temporizador_espectro_pleer != NULL) {
+        lv_timer_del(temporizador_espectro_pleer);
+        temporizador_espectro_pleer = NULL;
     }
     bateria_al_cambiar_quitar(colocar_volumen);
     lista = NULL;
@@ -493,16 +502,65 @@ static void crear_panel(void)
 static void colocar_volumen(void)
 {
     lv_coord_t reserva = bateria_hay() ? bateria_reserva_ancho() : 0;
-    if (reserva == reserva_volumen) {
-        return;
-    }
     reserva_volumen = reserva;
+    lv_coord_t x = reserva + 8;
+    lv_coord_t ancho = PANTALLA_ANCHO - x - 68;
+    if (ancho > 220) ancho = 220;
+    if (ancho < 130) ancho = 130;
+    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, x, 211);
     if (slider_volumen != NULL) {
-        lv_obj_align(slider_volumen, LV_ALIGN_BOTTOM_MID, reserva / 2, -18);
+        lv_obj_set_pos(slider_volumen, x + 28, 219);
+        lv_obj_set_size(slider_volumen, ancho, 8);
     }
-    if (icono_volumen != NULL) {
-        lv_obj_align_to(icono_volumen, slider_volumen, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, x + 32 + ancho, 211);
+}
+
+/* Анализатор MP3: сглаженная огибающая без резкого мигания столбцов. */
+static void actualizar_espectro_pleer(lv_timer_t *t)
+{
+    (void)t;
+    uint8_t muestra = audio_nivel();
+    if (muestra < 3) muestra = 0;
+    if (muestra > envolvente_espectro_pleer)
+        envolvente_espectro_pleer = (uint8_t)((envolvente_espectro_pleer * 4 + muestra * 6) / 10);
+    else
+        envolvente_espectro_pleer = (uint8_t)((envolvente_espectro_pleer * 9 + muestra) / 10);
+
+    for (int i = 0; i < BARRAS_ESPECTRO_PLEER; i++) {
+        int perfil = 70 + ((i * 17 + 11) % 29);
+        int objetivo = envolvente_espectro_pleer * perfil / 100;
+        uint8_t anterior = niveles_espectro_pleer[i];
+        niveles_espectro_pleer[i] = objetivo > anterior
+            ? (uint8_t)((anterior * 3 + objetivo * 7) / 10)
+            : (uint8_t)((anterior * 9 + objetivo) / 10);
+        int alto = 2 + niveles_espectro_pleer[i] * 18 / 255;
+        int y = 144 - alto;
+        if (lv_obj_get_height(barras_espectro_pleer[i]) != alto) {
+            lv_obj_set_height(barras_espectro_pleer[i], alto);
+            lv_obj_set_y(barras_espectro_pleer[i], y);
+        }
     }
+}
+
+static void crear_espectro_pleer(void)
+{
+    const int paso = 9, ancho = 5;
+    const int x0 = (PANTALLA_ANCHO - BARRAS_ESPECTRO_PLEER * paso) / 2;
+    for (int i = 0; i < BARRAS_ESPECTRO_PLEER; i++) {
+        barras_espectro_pleer[i] = lv_obj_create(pantalla_actual);
+        lv_obj_remove_style_all(barras_espectro_pleer[i]);
+        lv_obj_set_size(barras_espectro_pleer[i], ancho, 2);
+        lv_obj_set_pos(barras_espectro_pleer[i], x0 + i * paso, 142);
+        lv_obj_set_style_radius(barras_espectro_pleer[i], 2, 0);
+        lv_obj_set_style_bg_opa(barras_espectro_pleer[i], LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(barras_espectro_pleer[i],
+            lv_color_hex(i < 3 || i > BARRAS_ESPECTRO_PLEER - 4 ? 0x087AAB : COLOR_ACENTO), 0);
+        lv_obj_clear_flag(barras_espectro_pleer[i], LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+        niveles_espectro_pleer[i] = 0;
+    }
+    envolvente_espectro_pleer = 0;
+    if (temporizador_espectro_pleer != NULL) lv_timer_del(temporizador_espectro_pleer);
+    temporizador_espectro_pleer = lv_timer_create(actualizar_espectro_pleer, 60, NULL);
 }
 
 /* Окно плеера: имя файла, время, полоса прогресса и управление */
@@ -551,6 +609,8 @@ static void crear_pleer(void)
     lv_obj_set_style_text_color(et_pleer_estado, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_set_pos(et_pleer_estado, 122, ALTO_CABECERA + 68);
 
+    crear_espectro_pleer();
+
     barra_pleer = lv_slider_create(pantalla_actual);
     lv_obj_set_size(barra_pleer, 296, 10);
     lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 120);
@@ -571,7 +631,7 @@ static void crear_pleer(void)
     btn_play_pleer = boton_redondo(pantalla_actual, 72, 60, COLOR_ACENTO, &radio_28,
                                    LV_SYMBOL_PAUSE, al_pausa_btn);
     lv_obj_set_size(btn_play_pleer, 54, 42);
-    lv_obj_align(btn_play_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 140);
+    lv_obj_align(btn_play_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 136);
     icono_pausa_pleer = lv_obj_get_child(btn_play_pleer, 0);
 
     lv_obj_t *prev = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
@@ -597,6 +657,7 @@ static void crear_pleer(void)
     lv_slider_set_range(slider_volumen, 0, 100);
     lv_slider_set_value(slider_volumen, ajustes.volumen, LV_ANIM_OFF);
     lv_obj_set_width(slider_volumen, 190);
+    lv_obj_set_height(slider_volumen, 8);
     lv_obj_set_ext_click_area(slider_volumen, 12);
     lv_obj_add_event_cb(slider_volumen, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(slider_volumen, al_mover_volumen, LV_EVENT_RELEASED, NULL);
@@ -604,7 +665,7 @@ static void crear_pleer(void)
     etiqueta_volumen = lv_label_create(pantalla_actual);
     lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
     lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_align(etiqueta_volumen, LV_ALIGN_BOTTOM_RIGHT, -14, -16);
+    lv_obj_set_style_text_font(etiqueta_volumen, &radio_14, 0);
 
     reserva_volumen = -1;   /* пересчитать место, даже если размер не менялся */
     colocar_volumen();
