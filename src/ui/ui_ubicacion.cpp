@@ -1,11 +1,11 @@
 /**
- * «Ubicación»: elegir la ciudad del tiempo y de la hora del reposo.
+ * "Location": choose the city used for weather and the sleep-screen clock.
  *
- * Por defecto la radio se ubica sola por la IP de la conexión, pero algunos
- * proveedores de Internet dan una ciudad muy lejana. Aquí se escribe el
- * nombre de la ciudad con el teclado en pantalla, se busca con el
- * geocodificador de Open-Meteo (gratis, sin clave) y se elige de la lista.
- * La primera fila vuelve a la ubicación automática.
+ * By default, the radio locates itself using the connection's IP address,
+ * but some Internet providers report a city that is far away. Enter a city
+ * name with the on-screen keyboard, search using the Open-Meteo geocoder
+ * (free, no API key required), and select a result from the list.
+ * The first row switches back to automatic location.
  */
 #include "nav.h"
 #include "comun.h"
@@ -26,18 +26,18 @@
 #define ANCHO_TEXTO_FILA 230             /* px de texto que caben en una línea de la lista */
 
 typedef struct {
-    char nombre[40];   /* lo que se guarda y sale en el reposo: «Lima, Perú» */
-    char fila[64];     /* lo que se ve en la lista, con la región para distinguir
-                        * homónimos: «Lima, Provincia de Lima» */
-    char corta[40];    /* solo la ciudad, si la fila no cabe en una línea */
-    char pais[3];      /* código del país, a la derecha de la fila: «PE» */
+    char nombre[40];   /* Stored and shown on the sleep screen: "Lima, Peru" */
+    char fila[64];     /* Displayed in the list, with region to distinguish
+                        * cities with the same name: "Lima, Lima Province" */
+    char corta[40];    /* City name only, if the full row does not fit on one line. */
+    char pais[3];      /* Country code, displayed to the right of the row: "PE" */
     float latitud, longitud;
 } Ciudad;
 
 enum { BUSQUEDA_NADA, BUSQUEDA_EN_CURSO, BUSQUEDA_LISTA, BUSQUEDA_FALLO };
 
-/* Lo comparten la interfaz y la tarea de fondo: la tarea solo escribe
- * mientras estado es BUSQUEDA_EN_CURSO, y la interfaz solo lee después */
+/* Shared by the UI and background task: the task writes only while state
+ * is BUSQUEDA_EN_CURSO, and the UI reads only after that. */
 static char url_busqueda[200];
 static Ciudad ciudades[MAX_CIUDADES];
 static int num_ciudades;
@@ -49,9 +49,9 @@ static lv_obj_t *teclado;
 static lv_obj_t *lista;
 static lv_timer_t *vigilante;
 static bool teclado_visible;
-static bool con_actual;  /* la segunda fila es la ciudad elegida ahora */
+static bool con_actual;  /* The second row is the currently selected city. */
 
-/* Copia un texto de la respuesta pasándolo a lo que sabe pintar la fuente */
+/* Copy response text while replacing characters unsupported by the font. */
 static void copiar_seguro(char *destino, size_t tam, const char *origen)
 {
     comun_texto_seguro(origen ? origen : "", destino, tam);
@@ -105,7 +105,7 @@ static void buscar_en_fondo(void)
 
 static void ajustar_alto_lista(void)
 {
-    /* El teclado sube sobre el icono de batería, si lo hay */
+    /* Move the keyboard above the battery icon, if present. */
     lv_obj_set_height(lista, PANTALLA_ALTO - ALTO_CABECERA - bateria_reserva() - (teclado_visible ? ALTO_TECLADO : 0));
 }
 
