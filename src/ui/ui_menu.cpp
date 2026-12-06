@@ -95,9 +95,12 @@ static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *icono, lv_
     lv_obj_t *b = lv_btn_create(pantalla_actual);
     lv_obj_set_size(b, 148, ALTO_BOTON);
     lv_obj_set_pos(b, x, y);
-    lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_LINEA), 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(0x111F2D), 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_CABECERA), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(b, 10, 0);
+    lv_obj_set_style_radius(b, 16, 0);
+    lv_obj_set_style_border_width(b, 1, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(b, LV_OPA_30, 0);
     lv_obj_set_style_shadow_width(b, 0, 0);
     lv_obj_add_event_cb(b, accion, LV_EVENT_CLICKED, NULL);
     lv_obj_t *etiqueta = lv_label_create(b);
