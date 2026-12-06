@@ -143,3 +143,23 @@ bool hal_sd_escribir(const char *ruta, const char *texto)
     fclose(f);
     return true;
 }
+
+/* ---------- Перечень папок и mp3 (имитация для интерфейса) ---------- */
+
+int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max)
+{
+    (void)dir;
+    (void)entradas;
+    (void)tipo;
+    (void)max;
+    return -1;  /* в симуляторе карты нет: экран покажет подсказку */
+}
+
+void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
+{
+    if (dir == NULL || dir[0] == '\0') {
+        snprintf(destino, tam, "/%s", nombre);
+    } else {
+        snprintf(destino, tam, "/%s/%s", dir, nombre);
+    }
+}

@@ -20,6 +20,7 @@
 #include <Arduino.h>
 #include <Audio.h>
 #include <LittleFS.h>
+#include <SD.h>
 #include <WiFi.h>
 
 #include "es8311.h"
@@ -46,12 +47,19 @@ static bool tono_pedido = false;
 static bool preparar_pedido = false;
 static int volumen_pedido = -1;
 static int salida_pedida = -1;  /* 0 integrado, 1 externo, -1 nada pedido */
+static char ruta_pedida[144];   /* mp3 с карты памяти */
+static bool hay_ruta_pedida = false;
+static bool pausa_pedida = false;
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
 static volatile EstadoAudio estado = AUDIO_PARADO;
 static volatile bool sonido_detectado = false;
 static volatile bool fin_de_stream = false;
 static bool en_tono = false;  /* suena el tono de emergencia (solo en la tarea) */
+static bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
+static volatile bool en_pausa = false; /* mp3 с карты на паузе */
+static volatile uint32_t pos_ms;       /* позиция и длина текущего mp3 */
+static volatile uint32_t len_ms;
 static uint32_t inicio_conexion;
 static char titulo[160];
 
@@ -264,6 +272,9 @@ static void tarea_audio(void *parametro)
     char url[256] = "";
     for (;;) {
         bool conectar = false, parar = false, tono = false;
+        bool conectar_archivo = false, pausa = false;
+        char ruta[144];
+        ruta[0] = '\0';
         int volumen = -1;
         xSemaphoreTake(cerrojo, portMAX_DELAY);
         if (hay_url_pedida) {
@@ -281,6 +292,13 @@ static void tarea_audio(void *parametro)
         preparar_pedido = false;
         int salida = salida_pedida;
         salida_pedida = -1;
+        if (hay_ruta_pedida) {
+            strcpy(ruta, ruta_pedida);
+            hay_ruta_pedida = false;
+            conectar_archivo = true;
+        }
+        pausa = pausa_pedida;
+        pausa_pedida = false;
         xSemaphoreGive(cerrojo);
 
         if (salida >= 0 && (salida == 1) != salida_externa) {
@@ -323,6 +341,8 @@ static void tarea_audio(void *parametro)
             amplificador(false);
             estado = AUDIO_PARADO;
             en_tono = false;
+            modo_archivo = false;
+            en_pausa = false;
         }
         if (tono && !crear_libreria()) {
             estado = AUDIO_ERROR;
@@ -336,12 +356,48 @@ static void tarea_audio(void *parametro)
             amplificador(true);
             estado = audio->connecttoFS(LittleFS, "/alarma.mp3") ? AUDIO_SONANDO : AUDIO_ERROR;
         }
+        if (conectar_archivo && !tono) {
+            if (!crear_libreria()) {
+                estado = AUDIO_ERROR;
+                modo_archivo = false;
+            } else {
+                en_tono = false;
+                audio->stopSong();
+                modo_archivo = true;
+                en_pausa = false;
+                sonido_detectado = false;
+                fin_de_stream = false;
+                const char *nombre = ruta;
+                for (const char *q = ruta; *q != '\0'; q++) {
+                    if (*q == '/') nombre = q + 1;
+                }
+                strncpy(titulo, nombre, sizeof(titulo) - 1);
+                titulo[sizeof(titulo) - 1] = '\0';
+                if (!hal_sd_presente()) {
+                    estado = AUDIO_ERROR;
+                    modo_archivo = false;
+                } else {
+                    estado = audio->connecttoFS(SD, ruta) ? AUDIO_SONANDO : AUDIO_ERROR;
+                    if (estado == AUDIO_SONANDO) {
+                        amplificador(true);
+                    } else {
+                        modo_archivo = false;
+                    }
+                }
+            }
+        }
+        if (pausa && audio != NULL && modo_archivo && estado == AUDIO_SONANDO) {
+            audio->pauseResume();
+            en_pausa = !en_pausa;
+        }
         if (conectar && !crear_libreria()) {
             estado = AUDIO_ERROR;  /* no hay memoria para el audio */
             conectar = false;
         }
         if (conectar) {
             en_tono = false;
+            modo_archivo = false;
+            en_pausa = false;
             audio->stopSong();
             sonido_detectado = false;
             fin_de_stream = false;
@@ -390,6 +446,19 @@ static void tarea_audio(void *parametro)
         } else if (estado == AUDIO_CONECTANDO || estado == AUDIO_SONANDO) {
             audio->loop();
             seguir_frecuencia(audio);
+            if (modo_archivo && estado == AUDIO_SONANDO) {
+                if (!en_pausa) {
+                    pos_ms = audio->getAudioCurrentTime();
+                    len_ms = audio->getAudioFileDuration();
+                }
+                if (!audio->isRunning() && !en_pausa) {
+                    /* файл доиграл до конца: не ошибка, интерфейс возьмёт следующий */
+                    estado = AUDIO_PARADO;
+                    modo_archivo = false;
+                    amplificador(false);
+                    continue;
+                }
+            }
             if (fin_de_stream || (!audio->isRunning() && millis() - inicio_conexion > 2000)) {
                 estado = AUDIO_ERROR;  // se cortó o no llegó a arrancar
                 amplificador(false);
@@ -425,6 +494,7 @@ void audio_reproducir(const char *url)
     strncpy(url_pedida, url, sizeof(url_pedida) - 1);
     url_pedida[sizeof(url_pedida) - 1] = '\0';
     hay_url_pedida = true;
+    hay_ruta_pedida = false;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
     estado = AUDIO_CONECTANDO;  // la interfaz lo ve al instante
@@ -445,6 +515,7 @@ void audio_tono(void)
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     tono_pedido = true;
     hay_url_pedida = false;
+    hay_ruta_pedida = false;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
 }
@@ -491,3 +562,44 @@ const char *audio_titulo(void)
     return copia;
 }
 
+
+/* ---------- MP3 с карты памяти ---------- */
+
+void audio_reproducir_archivo(const char *ruta)
+{
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    strncpy(ruta_pedida, ruta, sizeof(ruta_pedida) - 1);
+    ruta_pedida[sizeof(ruta_pedida) - 1] = '\0';
+    hay_ruta_pedida = true;
+    parar_pedido = false;
+    xSemaphoreGive(cerrojo);
+    estado = AUDIO_CONECTANDO;
+}
+
+bool audio_pausa(void)
+{
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    pausa_pedida = true;
+    hay_url_pedida = false;
+    hay_ruta_pedida = false;
+    xSemaphoreGive(cerrojo);
+    return en_pausa;  /* что станется после переключения */
+}
+
+bool audio_en_pausa(void)
+{
+    return en_pausa && modo_archivo;
+}
+
+bool audio_archivo_sonando(void)
+{
+    return modo_archivo && estado == AUDIO_SONANDO;
+}
+
+void audio_progreso(int *segundos, int *largo)
+{
+    *segundos = (int)(pos_ms / 1000);
+    *largo = (int)(len_ms / 1000);
+}

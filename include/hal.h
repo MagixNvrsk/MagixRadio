@@ -210,6 +210,15 @@ uint8_t *hal_sd_leer(const char *ruta, size_t *tam);
 /* Escribe (sustituye) un archivo de texto en la SD */
 bool hal_sd_escribir(const char *ruta, const char *texto);
 
+/* Перечень папок и файлов mp3 в каталоге SD: сначала папки, потом файлы,
+ * и те и другие по алфавиту. tipo[i]: 0 папка, 1 mp3-файл. Возвращает число
+ * записей (<= max); -1, если нет карты или каталога. Скрытые имена (с точкой
+ * в начале) пропускаются, без длинных имён FAT. */
+int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max);
+
+/* Собирает путь из каталога и имени: «/Папка/файл.mp3» */
+void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam);
+
 /* ---------- Audio ---------- */
 
 /* Empieza a reproducir una emisora; si ya sonaba otra, la para antes */
@@ -243,6 +252,24 @@ void audio_salida(bool externa);
 
 /* Nivel de la música desde la última llamada (pico), de 0 a 255 */
 uint8_t audio_nivel(void);
+
+/* ---------- MP3 с карты памяти ---------- */
+
+/* Воспроизвести mp3 с карты вместо станции (текущий звук остановится).
+ * Результат — audio_estado(); конец файла для интерфейса — AUDIO_PARADO. */
+void audio_reproducir_archivo(const char *ruta);
+
+/* Пауза или продолжение mp3 с карты */
+bool audio_pausa(void);
+
+/* true, если mp3 с карты сейчас на паузе */
+bool audio_en_pausa(void);
+
+/* true, если играет mp3 с карты (а не станция) */
+bool audio_archivo_sonando(void);
+
+/* Сколько секунд прошло и длина текущего mp3 (для полосы прогресса) */
+void audio_progreso(int *segundos, int *largo);
 
 /* Título de lo que suena (metadatos ICY), en UTF-8; "" si la emisora no
  * lo envía o aún no ha llegado */
