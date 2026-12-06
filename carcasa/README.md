@@ -18,6 +18,6 @@ The small case is also on [MakerWorld](https://makerworld.com/en/models/3568249)
 | [`pequena/`](pequena/) | **Компактный корпус** для Freenove FNK0104 со штатным динамиком платы. Он показан в видео и инструкции по сборке. | Готов к печати |
 | [`boombox/`](boombox/) | Эталонные детали для разработки увеличенной версии boombox с двумя динамиками 4 дюйма. | В разработке |
 
-Компактный корпус также доступен на [MakerWorld](https://makerworld.com/es/models/3568249) y [Printables](https://www.printables.com/model/1905906).
+Компактный корпус также доступен на [MakerWorld](https://makerworld.com/en/models/3568249) и [Printables](https://www.printables.com/model/1905906).
 
-Лицензия: CC BY-NC-SA 4.0 — see [`LICENSE-CONTENIDO.md`](../LICENSE-CONTENIDO.md).
+Лицензия: CC BY-NC-SA 4.0 — см. [`LICENSE-CONTENIDO.md`](../LICENSE-CONTENIDO.md).

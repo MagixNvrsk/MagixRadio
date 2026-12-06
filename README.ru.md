@@ -10,7 +10,7 @@
 
 **👉 https://magixnvrsk.github.io/radio-mundial/install/** — веб-установщик с русской прошивкой
 
-**📖 Руководство:** https://magixnvrsk.github.io/radio-mundial/manual/ (на английском) · [русское руководство](https://magixnvrsk.github.io/radio-mundial/manual/ru/) · [на русском](https://magixnvrsk.github.io/radio-mundial/manual/ru/)
+**📖 Руководство:** [English](https://magixnvrsk.github.io/radio-mundial/manual/) · [Русский](https://magixnvrsk.github.io/radio-mundial/manual/ru/)
 
 **🖨️ Корпус 3D:** [MakerWorld](https://makerworld.com/es/models/3568249) · [Printables](https://www.printables.com/model/1905906) (файлы также в [`carcasa/pequena`](carcasa/pequena))
 
