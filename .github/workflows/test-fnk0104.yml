@@ -13,6 +13,12 @@ on:
       - 'partitions_16mb.csv'
       - '.github/workflows/test-fnk0104.yml'
       - 'docs/test-sd-mp3/**'
+      - 'docs/install/**'
+      - 'docs/instalar/**'
+      - 'docs/manual/**'
+      - 'docs/mis-emisoras.js'
+      - 'README.md'
+      - 'README.ru.md'
   workflow_dispatch:
 
 permissions:
