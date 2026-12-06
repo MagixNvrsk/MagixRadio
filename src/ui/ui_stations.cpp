@@ -68,7 +68,8 @@ lv_obj_t *pantalla_emisoras(void)
         bool suena = nav.hay_sonando && strcmp(nav.sonando.url, em->url) == 0;
         const char *icono = suena ? LV_SYMBOL_VOLUME_MAX
                           : ajustes_es_favorito(em->url) ? SIMBOLO_ESTRELLA : LV_SYMBOL_AUDIO;
-        comun_lista_agregar(lista, icono, em->nombre, NULL, false);
+        const char *nota = suena ? TR("Playing", "Играет") : NULL;
+        comun_lista_agregar(lista, icono, em->nombre, nota, false);
         if (i >= buenas) {
             comun_lista_gris(lista);
         }
