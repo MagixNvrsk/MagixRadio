@@ -1,21 +1,21 @@
-"""Piezas de REFERENCIA para diseñar la carcasa del Radio Mundial Boombox.
+"""Reference solids for designing the Radio Mundial Boombox enclosure.
 
-No es la carcasa: son sólidos de ayuda para importarlos en SolidWorks (u otro
-CAD) y modelar alrededor.
-  1. huevo_cavidad       volumen interior de una cápsula (restarlo al exterior)
-  2. altavoz_maniqui     altavoz de 4" simplificado (comprobar choques)
-  3. amplificador_bloque placa TPA3116D2 como bloque (unidad central)
+These are not enclosure parts. Import them into SolidWorks or another CAD
+application and design the enclosure around them:
+  1. egg_cavity       inner volume of one speaker pod (subtract from the shell)
+  2. speaker_mockup   simplified 4-inch speaker (for clearance checks)
+  3. amplifier_block  TPA3116D2 board bounding box (centre unit)
 
-Sistema de coordenadas común a las piezas 1 y 2 (encajan solas):
-  origen = centro de la cara EXTERIOR del frontal (donde apoya el aro)
-  eje Z  = eje del altavoz, positivo hacia ATRÁS (hacia dentro de la caja)
-  Imprimiendo con el frontal sobre la cama, Z coincide con la altura de impresión.
+The egg and speaker share a coordinate system:
+  origin = centre of the baffle's OUTER face (where the rim rests)
+  Z axis  = speaker axis, positive towards the BACK of the enclosure
+  With the baffle on the print bed, Z is the print height.
 
-Uso:  python referencia.py        (necesita: pip install cadquery-ocp)
-Salida: carpeta referencia/ con un .step (sólido exacto) y un .stl de cada pieza.
+Usage: python reference.py (requires: pip install cadquery-ocp)
+Output: one exact STEP solid and one STL mesh per part in reference/.
 
-Cotas marcadas (*) son de la ficha de Amazon o estimadas: confírmalas con el
-calibre, cambia el valor aquí y vuelve a ejecutar.
+Dimensions marked (*) are unverified estimates. Measure them, edit the values
+below and run the script again.
 """
 import math
 import pathlib
@@ -40,8 +40,8 @@ from OCP.collections import HArray1_gp_Pnt
 ESPESOR_FRONTAL = 8.0      # mm, frontal macizo (8–10 recomendado)
 
 # Cavidad en huevo (sólido de revolución alrededor de Z)
-HUEVO_RADIO = 90.0         # semieje transversal: Ø180 en la parte más ancha
-HUEVO_SEMIEJE = 120.0      # semieje a lo largo de Z del elipsoide base
+EGG_RADIUS = 90.0         # semieje transversal: Ø180 en la parte más ancha
+EGG_SEMI_AXIS = 120.0      # semieje a lo largo de Z del elipsoide base
 HUEVO_CENTRO = 45.0        # distancia del centro del elipsoide a la cara INTERIOR del frontal
 HUEVO_ANGULO = 45.0        # grados respecto a la vertical a partir de los cuales
                            # la trasera pasa de elipse a cono en punta (imprimible sin soportes)
@@ -53,7 +53,7 @@ AGUJEROS_CIRCULO = 115.0   # (*) distancia entre centros de agujeros opuestos
 AGUJERO_DIAMETRO = 5.0     # (*) estimado
 OREJA_ANCHO = 14.0         # (*) estimado
 OREJAS_ANGULO = 0.0        # giro de las 4 orejas alrededor de Z (0 = arriba/abajo/lados)
-MONTAJE_DIAMETRO = 93.0    # (*) PENDIENTE DE MEDIR: Ø del cuerpo bajo el aro (= agujero del frontal - 1 mm)
+MOUNTING_DIAMETER = 93.0    # (*) PENDIENTE DE MEDIR: Ø del cuerpo bajo el aro (= agujero del frontal - 1 mm)
 PROFUNDIDAD = 38.0         # (*) del frente del aro al final del imán
 IMAN_DIAMETRO = 54.0       # (*)
 IMAN_ALTO = 12.0           # (*) estimado de la foto de Amazon
@@ -112,7 +112,7 @@ def guardar(forma, nombre):
 
 # ---------------------------------------------------------------- 1. huevo
 def huevo():
-    a, c = HUEVO_RADIO, HUEVO_SEMIEJE
+    a, c = EGG_RADIUS, EGG_SEMI_AXIS
     z0 = ESPESOR_FRONTAL + HUEVO_CENTRO          # centro del elipsoide (Z global)
     # punto donde la pared del elipsoide alcanza el ángulo límite:
     # |dr/dz| = (a/c)·u/√(1-u²) = tan(ángulo)  →  u = t/√((a/c)² + t²)
@@ -140,7 +140,7 @@ def huevo():
 
 # ---------------------------------------------------------------- 2. altavoz
 def altavoz():
-    ra, rm, ri = ARO_DIAMETRO / 2, MONTAJE_DIAMETRO / 2, IMAN_DIAMETRO / 2
+    ra, rm, ri = ARO_DIAMETRO / 2, MOUNTING_DIAMETER / 2, IMAN_DIAMETRO / 2
     z_iman = PROFUNDIDAD - IMAN_ALTO
     perfil = [
         (0, 0), (ra, 0), (ra, ARO_ESPESOR), (rm, ARO_ESPESOR),
