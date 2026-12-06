@@ -107,15 +107,20 @@ static void soltar_pines(void)
 
 void hal_pantalla_init(void)
 {
+    Serial.println("[boot] display: releasing held pins");
     soltar_pines();  // por si venimos de hal_apagar()
 
+    Serial.println("[boot] display: LCD init start");
     lcd.init();
+    Serial.println("[boot] display: LCD init complete");
     lcd.setRotation(TFT_ROTACION);  // horizontal, con el USB a la izquierda
     /* Si despierta para una alarma, a oscuras hasta que suene */
     lcd.setBrightness(hal_despertado_por_alarma() ? 0 : 255);
     lcd.fillScreen(TFT_BLACK);
 
+    Serial.println("[boot] display: touch init start");
     tactil_iniciar();
+    Serial.println("[boot] display: touch init complete");
 
     static lv_disp_draw_buf_t bufer_dibujo;
     lv_disp_draw_buf_init(&bufer_dibujo, bufer, NULL, PANTALLA_ANCHO * LINEAS_BUFER);
@@ -135,6 +140,7 @@ void hal_pantalla_init(void)
     lv_indev_drv_register(&drv_tactil);
 
     ultimo_tick = millis();
+    Serial.println("[boot] display: LVGL drivers registered");
 }
 
 bool hal_atender(void)
