@@ -264,10 +264,13 @@ static void actualizar_reloj(void)
     }
 
     EstadoAudio estado = audio_estado();
+    bool archivo = audio_archivo_sonando() || audio_en_pausa();
     bool suena = nav.hay_sonando && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO);
-    lv_label_set_text(emisora, suena ? nav.sonando.nombre : "");
     char titulo[140];
-    comun_texto_seguro(suena ? audio_titulo() : "", titulo, sizeof(titulo));
+    comun_texto_seguro((archivo || suena) ? audio_titulo() : "", titulo, sizeof(titulo));
+    /* In SD-player mode, put the filename in the main line instead of the
+     * last radio station name. Radio metadata remains on the second line. */
+    lv_label_set_text(emisora, archivo ? titulo : (suena ? nav.sonando.nombre : ""));
     if (strcmp(titulo, ultimo_titulo) != 0) {
         strcpy(ultimo_titulo, titulo);
         lv_label_set_text(cancion, titulo);
