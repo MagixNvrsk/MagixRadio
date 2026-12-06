@@ -269,6 +269,9 @@ bool audio_en_pausa(void);
 /* true, если играет mp3 с карты (а не станция) */
 bool audio_archivo_sonando(void);
 
+/* true mientras el reproductor local tiene el control del audio, incluso al conectar o en pausa */
+bool audio_modo_archivo(void);
+
 /* Сколько секунд прошло и длина текущего mp3 (для полосы прогресса) */
 void audio_progreso(int *segundos, int *largo);
 
