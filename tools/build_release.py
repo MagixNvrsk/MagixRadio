@@ -42,7 +42,7 @@ BOARDS = {
         "name": 'Freenove FNK0104 (ESP32-S3, 2.8")',
         "chip": "esp32s3",
         "chip_family": "ESP32-S3",
-        "partition_table": "particiones_16mb.csv",
+        "partition_table": "partitions_16mb.csv",
         "flash_size": "16MB",
         "flash_mode": "dio",
         "flash_frequency": "80m",
