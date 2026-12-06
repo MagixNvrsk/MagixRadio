@@ -14,8 +14,12 @@
 #include <string.h>
 #include <string>
 #include <sys/stat.h>
+#include <ctype.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <dirent.h>
-#include <strings.h>
+#endif
 
 struct HalArchivo {
     FILE *f;
@@ -148,10 +152,25 @@ bool hal_sd_escribir(const char *ruta, const char *texto)
 
 /* ---------- SD media listing for the desktop simulator ---------- */
 
+static int compare_nocase_pc(const char *a, const char *b)
+{
+    while (*a && *b) {
+        int ca = tolower((unsigned char)*a++);
+        int cb = tolower((unsigned char)*b++);
+        if (ca != cb) return ca - cb;
+    }
+    return (unsigned char)*a - (unsigned char)*b;
+}
+
 static bool extension_is_pc(const char *name, const char *ext)
 {
     size_t n = strlen(name), e = strlen(ext);
-    return n > e && strcasecmp(name + n - e, ext) == 0;
+    if (n <= e) return false;
+    const char *a = name + n - e;
+    for (size_t i = 0; i < e; i++) {
+        if (tolower((unsigned char)a[i]) != tolower((unsigned char)ext[i])) return false;
+    }
+    return true;
 }
 
 int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
@@ -162,12 +181,32 @@ int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
         base += "/";
         base += dir[0] == '/' ? dir + 1 : dir;
     }
-    DIR *d = opendir(base.c_str());
-    if (d == NULL) return -1;
-
     char nombres[96][72];
     uint8_t tipos[96];
     int n = 0;
+#ifdef _WIN32
+    WIN32_FIND_DATAA entry;
+    HANDLE search = FindFirstFileA((base + "\\\\*").c_str(), &entry);
+    if (search == INVALID_HANDLE_VALUE) return -1;
+    do {
+        const char *name = entry.cFileName;
+        if (!name[0] || name[0] == '.') continue;
+        bool folder = (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        uint8_t type;
+        if (folder) type = HAL_SD_CARPETA;
+        else if (extension_is_pc(name, ".mp3")) type = HAL_SD_MP3;
+        else if (extension_is_pc(name, ".jpg") || extension_is_pc(name, ".jpeg")) type = HAL_SD_JPEG;
+        else if (extension_is_pc(name, ".avi")) type = HAL_SD_AVI;
+        else continue;
+        if (n >= 96) break;
+        strncpy(nombres[n], name, sizeof(nombres[n]) - 1);
+        nombres[n][sizeof(nombres[n]) - 1] = '\0';
+        tipos[n++] = type;
+    } while (FindNextFileA(search, &entry));
+    FindClose(search);
+#else
+    DIR *d = opendir(base.c_str());
+    if (d == NULL) return -1;
     struct dirent *entry;
     while ((entry = readdir(d)) != NULL && n < 96) {
         const char *name = entry->d_name;
@@ -186,6 +225,7 @@ int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
         tipos[n++] = type;
     }
     closedir(d);
+#endif
 
     for (int i = 1; i < n; i++) {
         char name[72];
@@ -193,7 +233,7 @@ int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
         uint8_t type = tipos[i];
         int j = i - 1;
         while (j >= 0 && (tipos[j] > type ||
-               (tipos[j] == type && strcasecmp(nombres[j], name) > 0))) {
+               (tipos[j] == type && compare_nocase_pc(nombres[j], name) > 0))) {
             strcpy(nombres[j + 1], nombres[j]);
             tipos[j + 1] = tipos[j];
             --j;
