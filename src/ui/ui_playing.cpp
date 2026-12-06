@@ -26,6 +26,7 @@
 
 static lv_obj_t *titulo_cabecera;
 static lv_obj_t *etiqueta_nombre;
+static lv_obj_t *marco_radio;
 static lv_obj_t *etiqueta_detalle;
 static lv_obj_t *etiqueta_estado;
 static lv_obj_t *icono_boton;
@@ -386,9 +387,9 @@ static void actualizar_espectro(lv_timer_t *t)
         uint8_t objetivo = (uint8_t)((pico * forma) / 100);
         if (objetivo > nivel_espectro[i]) nivel_espectro[i] = objetivo;
         else nivel_espectro[i] = nivel_espectro[i] > 5 ? nivel_espectro[i] - 5 : 0;
-        int alto = 3 + (nivel_espectro[i] * 22) / 255;
+        int alto = 3 + (nivel_espectro[i] * 10) / 255;
         lv_obj_set_height(barras_espectro[i], alto);
-        lv_obj_set_y(barras_espectro[i], 145 - alto);
+        lv_obj_set_y(barras_espectro[i], 132 - alto);
         lv_obj_set_style_bg_opa(barras_espectro[i], pico ? LV_OPA_COVER : LV_OPA_40, 0);
     }
 }
@@ -401,7 +402,7 @@ static void crear_espectro(lv_obj_t *pantalla)
         barras_espectro[i] = lv_obj_create(pantalla);
         lv_obj_remove_style_all(barras_espectro[i]);
         lv_obj_set_size(barras_espectro[i], ancho, 3);
-        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 142);
+        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 129);
         lv_obj_set_style_radius(barras_espectro[i], 2, 0);
         lv_obj_set_style_bg_opa(barras_espectro[i], LV_OPA_40, 0);
         lv_obj_set_style_bg_color(barras_espectro[i], lv_color_hex(COLOR_ACENTO), 0);
@@ -451,17 +452,43 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_align(favorito, LV_ALIGN_RIGHT_MID, -44, 0);
     icono_favorito = lv_obj_get_child(favorito, 0);
 
-    etiqueta_nombre = crear_texto(pantalla, &radio_28, COLOR_TEXTO, ALTO_CABECERA + 10);
-    etiqueta_detalle = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 43);
-    etiqueta_estado = crear_texto(pantalla, &radio_14, COLOR_ACENTO, ALTO_CABECERA + 63);
+    /* Radio artwork tile: match the rounded teal frame used by MP3 covers. */
+    marco_radio = lv_obj_create(pantalla);
+    lv_obj_remove_style_all(marco_radio);
+    lv_obj_set_size(marco_radio, 58, 58);
+    lv_obj_set_pos(marco_radio, 12, ALTO_CABECERA + 12);
+    lv_obj_set_style_radius(marco_radio, 12, 0);
+    lv_obj_set_style_bg_color(marco_radio, lv_color_hex(COLOR_LINEA), 0);
+    lv_obj_set_style_bg_opa(marco_radio, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(marco_radio, 2, 0);
+    lv_obj_set_style_border_color(marco_radio, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(marco_radio, LV_OPA_70, 0);
+    lv_obj_clear_flag(marco_radio, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *icono_radio = lv_label_create(marco_radio);
+    lv_label_set_text(icono_radio, LV_SYMBOL_AUDIO);
+    lv_obj_set_style_text_font(icono_radio, &radio_28, 0);
+    lv_obj_set_style_text_color(icono_radio, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_center(icono_radio);
+
+    etiqueta_nombre = crear_texto(pantalla, &radio_20, COLOR_TEXTO, ALTO_CABECERA + 10);
+    lv_obj_set_width(etiqueta_nombre, 226);
+    lv_obj_align(etiqueta_nombre, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 10);
+    lv_obj_set_style_text_align(etiqueta_nombre, LV_TEXT_ALIGN_LEFT, 0);
+    etiqueta_detalle = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 39);
+    lv_obj_set_width(etiqueta_detalle, 226);
+    lv_obj_align(etiqueta_detalle, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 39);
+    lv_obj_set_style_text_align(etiqueta_detalle, LV_TEXT_ALIGN_LEFT, 0);
+    etiqueta_estado = crear_texto(pantalla, &radio_14, COLOR_ACENTO, ALTO_CABECERA + 59);
+    lv_obj_set_width(etiqueta_estado, 226);
+    lv_obj_align(etiqueta_estado, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 59);
+    lv_obj_set_style_text_align(etiqueta_estado, LV_TEXT_ALIGN_LEFT, 0);
     ultimo_estado[0] = '\0';
 
-    /* Espectro de audio real, integrado en el estilo Dark Hi-Fi. */
+    /* Live spectrum sits in its own strip above the transport controls. */
     crear_espectro(pantalla);
 
-    /* Control principal: botón turquesa, controles laterales discretos. */
-    lv_obj_t *boton = crear_boton_redondo(pantalla, 58, 52, COLOR_ACENTO, &radio_28, al_pulsar_boton, &icono_boton);
-    lv_obj_align(boton, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 91);
+    lv_obj_t *boton = crear_boton_redondo(pantalla, 58, 48, COLOR_ACENTO, &radio_28, al_pulsar_boton, &icono_boton);
+    lv_obj_align(boton, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 106);
     lv_obj_t *dormir = crear_boton_redondo(pantalla, 48, 42, COLOR_LINEA, &radio_14, al_pulsar_dormir, &icono_dormir);
     lv_obj_align_to(dormir, boton, LV_ALIGN_OUT_LEFT_MID, -18, 0);
     pintar_dormir();
