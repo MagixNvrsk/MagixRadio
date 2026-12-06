@@ -267,9 +267,12 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
 
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
 {
-    if (dir == NULL || dir[0] == '\0') {
+    const char *directorio = dir == NULL ? "" : dir;
+    if (directorio[0] == '\0') {
         snprintf(destino, tam, "/%s", nombre);
+    } else if (directorio[0] == '/') {
+        snprintf(destino, tam, "%s/%s", directorio, nombre);
     } else {
-        snprintf(destino, tam, "/%s/%s", dir, nombre);
+        snprintf(destino, tam, "/%s/%s", directorio, nombre);
     }
 }
