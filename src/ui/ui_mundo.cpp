@@ -66,9 +66,9 @@ static void pie_por_defecto(void)
         nav.hay_sonando = false;
         if (hal_red_estado() == RED_CONECTANDO) {
             /* sin icono: ya está el rojo de la esquina (bateria.cpp) */
-            poner_pie(TR("Connecting to Wi-Fi...", "Conectando a la WiFi..."), COLOR_SECUNDARIO);
+            poner_pie(TR("Connecting to Wi-Fi...", "Подключение к Wi-Fi..."), COLOR_SECUNDARIO);
         } else {
-            poner_pie(TR("Tap a region", "Toca una región"), COLOR_SECUNDARIO);
+            poner_pie(TR("Tap a region", "Выберите регион"), COLOR_SECUNDARIO);
         }
     }
 }
@@ -286,4 +286,3 @@ void ui_inicio(void)
     red_ui_iniciar();
     ui_arranque();
 }
-
