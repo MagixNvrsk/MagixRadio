@@ -391,8 +391,8 @@ static void actualizar_espectro(lv_timer_t *t)
         } else {
             nivel_espectro[i] = (uint8_t)((nivel_espectro[i] * 9 + objetivo) / 10);
         }
-        int alto = 3 + (nivel_espectro[i] * 27) / 255;
-        int y = 153 - alto;
+        int alto = 3 + (nivel_espectro[i] * 20) / 255;
+        int y = 156 - alto;
         if (lv_obj_get_height(barras_espectro[i]) != alto) {
             lv_obj_set_height(barras_espectro[i], alto);
             lv_obj_set_y(barras_espectro[i], y);
@@ -409,7 +409,7 @@ static void crear_espectro(lv_obj_t *pantalla)
     base_espectro = lv_obj_create(pantalla);
     lv_obj_remove_style_all(base_espectro);
     lv_obj_set_size(base_espectro, PANTALLA_ANCHO - 32, 1);
-    lv_obj_set_pos(base_espectro, 16, 153);
+    lv_obj_set_pos(base_espectro, 16, 156);
     lv_obj_set_style_bg_color(base_espectro, lv_color_hex(COLOR_LINEA), 0);
     lv_obj_set_style_bg_opa(base_espectro, LV_OPA_COVER, 0);
     lv_obj_clear_flag(base_espectro, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
@@ -418,7 +418,7 @@ static void crear_espectro(lv_obj_t *pantalla)
         barras_espectro[i] = lv_obj_create(pantalla);
         lv_obj_remove_style_all(barras_espectro[i]);
         lv_obj_set_size(barras_espectro[i], ancho, 3);
-        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 150);
+        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 153);
         lv_obj_set_style_radius(barras_espectro[i], 2, 0);
         lv_obj_set_style_bg_opa(barras_espectro[i], LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(barras_espectro[i],
@@ -505,7 +505,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_width(etiqueta_estado, PANTALLA_ANCHO - 24);
     lv_obj_set_style_text_font(etiqueta_estado, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_estado, lv_color_hex(COLOR_ACENTO), 0);
-    lv_obj_set_pos(etiqueta_estado, 12, 119);
+    lv_obj_set_pos(etiqueta_estado, 12, 111);
     ultimo_estado[0] = '\0';
 
     /* Широкий анализатор располагается между информацией и кнопками. */
