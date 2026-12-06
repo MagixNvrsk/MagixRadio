@@ -21,16 +21,42 @@
 static Imagen logo;
 static lv_timer_t *temporizador;
 
-/* Resume the last playback mode directly after the startup logo. */
+/* Restore the last playback mode after the startup logo. */
 static void empezar(void)
 {
-    /* Do not initialise the I2S decoder during boot. It reserves DMA
-     * buffers and configures the ES8311 on the audio task's core; doing so
-     * while LVGL is building the first screen can trigger a reset on FNK0104.
-     * Playback creates the audio engine lazily when the user starts a stream. */
-    printf("[boot] startup complete; opening main menu without audio init\n");
+    /* A deliberate stop, or disabled resume, always leads to Home. */
+    if (!ajustes.reanudar || !ajustes.sonaba) {
+        printf("[boot] playback resume disabled/stopped; opening Home\n");
+        nav_ir(PANT_MENU);
+        return;
+    }
+
+    if (ajustes.modo_ultimo == 1 && ajustes.hay_ultima) {
+        nav.emisora = ajustes.ultima.emisora;
+        memset(&nav.pais, 0, sizeof(nav.pais));
+        strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
+        strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
+        nav.aleatoria = false;
+
+        printf("[boot] restoring radio: %s\n", nav.emisora.nombre);
+        nav_ir(PANT_SONANDO);
+        nav_reproducir();
+        return;
+    }
+
+    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\\0') {
+        printf("[boot] restoring MP3: %s\n", ajustes.ultimo_mp3);
+        nav_ir(PANT_ARCHIVOS);
+        if (ui_archivos_reanudar(ajustes.ultimo_mp3)) {
+            return;
+        }
+        printf("[boot] saved MP3 is unavailable; returning to Home\n");
+        nav_reiniciar();
+        return;
+    }
+
+    printf("[boot] no valid saved playback mode; opening Home\n");
     nav_ir(PANT_MENU);
-    printf("[boot] main menu requested\n");
 }
 
 /* ---------- First boot: language selection ---------- */
