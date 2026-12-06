@@ -26,7 +26,7 @@ void guion_iniciar(void)
     }
     script_file = fopen(path, "r");
     if (script_file == NULL) {
-        fprintf(stderr, "Cannot open script %s\\n", path);
+        fprintf(stderr, "Cannot open script %s\n", path);
     }
 }
 
@@ -54,7 +54,7 @@ bool guion_atender(uint32_t now, int *x, int *y, bool *pressed, bool *quit)
         touch_y = end_y;
     }
 
-    if (now >= wait_until && screenshot_name[0] == '\\0') {
+    if (now >= wait_until && screenshot_name[0] == '\0') {
         char line[300];
         if (fgets(line, sizeof(line), script_file) == NULL) {
             fclose(script_file);
@@ -73,14 +73,14 @@ bool guion_atender(uint32_t now, int *x, int *y, bool *pressed, bool *quit)
             touch_until = now + duration;
             dragging = true;
             wait_until = touch_until + 50;
-            printf("[script] drag %d %d -> %d %d in %d ms\\n", a, b, c, d, duration);
+            printf("[script] drag %d %d -> %d %d in %d ms\n", a, b, c, d, duration);
         } else if (sscanf(line, "hold %d %d %d", &a, &b, &duration) == 3 ||
                    sscanf(line, "mantener %d %d %d", &a, &b, &duration) == 3) {
             touch_x = a;
             touch_y = b;
             touch_until = now + duration;
             wait_until = touch_until + 50;
-            printf("[script] hold %d %d for %d ms\\n", a, b, duration);
+            printf("[script] hold %d %d for %d ms\n", a, b, duration);
         } else if (sscanf(line, "wait %d", &a) == 1 ||
                    sscanf(line, "espera %d", &a) == 1) {
             wait_until = now + a;
@@ -90,7 +90,7 @@ bool guion_atender(uint32_t now, int *x, int *y, bool *pressed, bool *quit)
             touch_y = b;
             touch_until = now + TOUCH_DURATION;
             wait_until = touch_until + 50;
-            printf("[script] tap %d %d\\n", a, b);
+            printf("[script] tap %d %d\n", a, b);
         } else if (sscanf(line, "capture %255s", name) == 1 ||
                    sscanf(line, "captura %255s", name) == 1) {
             strcpy(screenshot_name, name);
@@ -112,6 +112,6 @@ const char *guion_captura_pendiente(void)
 
 void guion_captura_hecha(void)
 {
-    printf("[script] capture %s\\n", screenshot_name);
-    screenshot_name[0] = '\\0';
+    printf("[script] capture %s\n", screenshot_name);
+    screenshot_name[0] = '\0';
 }
