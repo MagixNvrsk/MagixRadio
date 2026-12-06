@@ -32,7 +32,9 @@ typedef enum {
     PANT_UBICACION,
     PANT_RED,
     PANT_ARCHIVOS,
-} Pantalla;
+    PANT_FOTOS,
+    PANT_VIDEOS,
+}
 
 /* Lo elegido hasta ahora en el recorrido */
 typedef struct {
@@ -79,6 +81,8 @@ lv_obj_t *pantalla_ubicacion(void);
 lv_obj_t *pantalla_red(void);
 /* MP3 с карты памяти */
 lv_obj_t *pantalla_archivos(void);
+lv_obj_t *pantalla_fotos(void);
+lv_obj_t *pantalla_videos(void);
 lv_obj_t *pantalla_buscar(void);
 lv_obj_t *pantalla_genero(void);
 lv_obj_t *pantalla_mis_emisoras(void);
