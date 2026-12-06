@@ -184,7 +184,14 @@ static uint32_t cuando_motivo = 0;
 
 static void al_evento_red(WiFiEvent_t evento, WiFiEventInfo_t info)
 {
-    if (evento == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+    if (evento == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+        /* Start a fresh NTP sync only after the station has a working route.
+         * Keep the POSIX zone here; the weather service may later refine it
+         * to the actual location selected by the user. */
+        configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+        Serial.printf("NTP: WiFi connected, sync requested (IP %s)\n",
+                      WiFi.localIP().toString().c_str());
+    } else if (evento == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
         motivo_fallo = info.wifi_sta_disconnected.reason;
         cuando_motivo = millis();
         Serial.printf("WiFi: разрыв, motivo %d\n", motivo_fallo);
@@ -224,7 +231,9 @@ void red_iniciar(void)
     WiFi.setSleep(false);  // sin ahorro de energía: el audio no se corta
     WiFi.setAutoReconnect(true);  // связь восстанавливается сама без циклов
     WiFi.setHostname("radio-mundial");
-    configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com");
+    /* Configure SNTP before connecting; the GOT_IP event below also restarts
+     * the request so a long Wi-Fi association cannot leave the clock stale. */
+    configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
 
     if (hay_wifi_guardada()) {
         conectar_guardada(false);
