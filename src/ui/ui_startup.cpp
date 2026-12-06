@@ -7,7 +7,7 @@
 #include "common.h"
 #include "hal.h"
 #include "image.h"
-#include "marca.h"
+#include "brand.h"
 #include "settings.h"
 #include "language.h"
 
@@ -136,14 +136,14 @@ void ui_arranque(void)
     }
 
     lv_obj_t *nombre = lv_label_create(pantalla);
-    lv_label_set_text(nombre, MARCA_NOMBRE);
+    lv_label_set_text(nombre, BRAND_NAME);
     lv_obj_set_style_text_font(nombre, &radio_28, 0);
     lv_obj_set_style_text_color(nombre, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_align(nombre, LV_ALIGN_TOP_MID, 0, y);
     lv_obj_fade_in(nombre, TIEMPO_FUNDIDO, TIEMPO_FUNDIDO / 2);
 
     lv_obj_t *firma = lv_label_create(pantalla);
-    lv_label_set_text(firma, TR("by " MARCA_AUTOR, "от " MARCA_AUTOR));
+    lv_label_set_text(firma, TR("by " BRAND_AUTHOR, "от " BRAND_AUTHOR));
     lv_obj_set_style_text_font(firma, &radio_20, 0);
     lv_obj_set_style_text_color(firma, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_align(firma, LV_ALIGN_TOP_MID, 0, y + 38);
@@ -151,14 +151,14 @@ void ui_arranque(void)
 
     /* Russian fork attribution appears below the original author's credit. */
     lv_obj_t *fork = lv_label_create(pantalla);
-    lv_label_set_text(fork, MARCA_FORK);
+    lv_label_set_text(fork, BRAND_FORK);
     lv_obj_set_style_text_font(fork, &radio_14, 0);
     lv_obj_set_style_text_color(fork, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_align(fork, LV_ALIGN_TOP_MID, 0, y + 64);
     lv_obj_fade_in(fork, TIEMPO_FUNDIDO, TIEMPO_FUNDIDO);
 
     lv_obj_t *version = lv_label_create(pantalla);
-    lv_label_set_text(version, MARCA_VERSION);
+    lv_label_set_text(version, BRAND_VERSION);
     lv_obj_set_style_text_color(version, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_align(version, LV_ALIGN_BOTTOM_RIGHT, -8, -6);
 

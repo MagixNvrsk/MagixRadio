@@ -11,7 +11,7 @@
  * únicamente las rutas de esas listas.
  */
 #include "hal.h"
-#include "marca.h"
+#include "brand.h"
 
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -52,7 +52,7 @@ static bool empezar(HTTPClient &http, WiFiClientSecure &cliente, const char *arc
     if (WiFi.status() != WL_CONNECTED) {
         return false;
     }
-    String url = String(MARCA_URL_EMISORAS) + archivo;
+    String url = String(BRAND_URL_STATIONS) + archivo;
     cliente.setInsecure();
     http.setTimeout(TIEMPO_RED);
     http.setUserAgent("RadioMundial/1.0");

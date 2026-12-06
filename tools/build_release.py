@@ -52,9 +52,9 @@ BOARDS = {
 
 
 def firmware_version():
-    """Read the firmware version from include/marca.h (for example, v0.1 -> 0.1)."""
-    text = (ROOT / "include" / "marca.h").read_text(encoding="utf-8")
-    return re.search(r'MARCA_VERSION\s+"v?([^"]+)"', text).group(1)
+    """Read the firmware version from include/brand.h (for example, v0.1 -> 0.1)."""
+    text = (ROOT / "include" / "brand.h").read_text(encoding="utf-8")
+    return re.search(r'BRAND_VERSION\s+"v?([^"]+)"', text).group(1)
 
 
 def run_command(command):
