@@ -77,6 +77,7 @@ jobs:
       - name: Prepare standalone installer package
         run: |
           mkdir -p test-installer/firmware
+          cp .pio/build/fnk0104/firmware.elf test-installer/firmware/radio-mundial-fnk0104-firmware.elf
           cp docs/test-sd-mp3/index.html test-installer/index.html
           cp docs/firmware/* test-installer/firmware/
           cat > test-installer/README.txt <<'EOF'
