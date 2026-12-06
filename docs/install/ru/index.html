@@ -85,20 +85,49 @@
   #me-contador, #me-nota { color: var(--suave); font-size: .85rem; }
   #me-estado { margin: 10px 0 0; min-height: 1.5em; }
   @media (max-width: 560px) {
-    main { padding: 20px 14px calc(36px + env(safe-area-inset-bottom)); }
-    header { gap: 10px; }
-    .idioma { min-height: 44px; display: inline-flex; align-items: center; }
-    h2 { margin-top: 26px; }
-    .instalar, .me { padding: 16px; }
+    main { padding: 18px 14px calc(32px + env(safe-area-inset-bottom)); }
+    header { gap: 10px; align-items: center; }
+    header svg { width: 42px; height: 42px; }
+    h1 { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+    .idioma { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 10px; }
+    .lema { margin-bottom: 22px; }
+    .guia { margin: -8px 0 22px; padding: 12px; }
+    h2 { margin-top: 24px; }
+    .paso { width: 26px; height: 26px; margin-right: 6px; }
+    .placas { grid-template-columns: minmax(0, 1fr); }
+    .placa { min-height: 64px; padding: 12px 14px; }
+    .instalar, .me { padding: 14px; }
+    .instalar ol { padding-left: 1.15em; }
+    esp-web-install-button { display: block; }
     esp-web-install-button button[slot="activate"] { width: 100%; min-height: 48px; padding: 12px 16px; }
     .me form { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .me form button { width: 100%; }
-    .me li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 10px 0; }
+    .me input { width: 100%; min-height: 48px; font-size: 16px; }
+    .me form button { width: 100%; min-height: 48px; }
+    .me li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 0; }
     .me li > div { grid-column: 1 / -1; }
-    .me li > button { width: 100%; min-width: 0; white-space: normal; }
+    .me li strong { white-space: normal; overflow-wrap: anywhere; }
+    .me li span { white-space: normal; overflow-wrap: anywhere; }
+    .me li > button { width: 100%; min-width: 0; min-height: 44px; white-space: normal; }
     .me-pie { align-items: stretch; flex-direction: column; gap: 8px; }
-    .me-pie .me-boton { width: 100%; }
+    .me-pie .me-boton { width: 100%; min-height: 48px; }
     #me-contador { text-align: center; }
+    #me-estado { overflow-wrap: anywhere; }
+    footer { margin-top: 32px; overflow-wrap: anywhere; }
+  }
+
+  /* Small-screen layout: keep controls readable without horizontal scrolling. */
+  .mobile-note { display: none; }
+  @media (max-width: 760px) {
+    main { width: 100%; }
+    .mobile-note {
+      display: block;
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border: 1px solid var(--linea);
+      border-radius: 10px;
+      color: var(--suave);
+      font-size: .92rem;
+    }
   }
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--linea); color: var(--suave); font-size: .9rem; }
 </style>
@@ -144,6 +173,7 @@
       <span slot="unsupported" class="aviso">Ваш браузер не поддерживает установку. Используйте <strong>Chrome</strong> или <strong>Edge</strong> на компьютере (не на телефоне).</span>
       <span slot="not-allowed" class="aviso">Для установки требуется защищённая страница (HTTPS).</span>
     </esp-web-install-button>
+    <p class="mobile-note">Установка прошивки через USB требует компьютера с Chrome или Edge. На телефоне можно открыть эту страницу, чтобы прочитать инструкцию и подключить радио к Wi-Fi; для записи собственных станций через USB используйте компьютер.</p>
   </div>
 
   <h2><span class="paso">3</span>Язык и Wi-Fi</h2>
@@ -166,10 +196,10 @@
         <span id="me-contador"></span>
       </div>
       <h3>Поиск станций</h3>
-      <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off"><button class="me-pequeno" id="me-boton-buscar"></button></form>
+      <form id="me-buscar"><input id="me-texto" type="search" autocomplete="off" aria-label="Поиск радиостанций"><button class="me-pequeno" id="me-boton-buscar"></button></form>
       <ul id="me-resultados"></ul>
       <h3>Или вставьте URL потока</h3>
-      <form id="me-manual"><input id="me-nombre" autocomplete="off"><input id="me-url" type="url" autocomplete="off"><button class="me-pequeno" id="me-boton-url"></button></form>
+      <form id="me-manual"><input id="me-nombre" autocomplete="off" aria-label="Название станции"><input id="me-url" type="url" autocomplete="off" aria-label="URL аудиопотока"><button class="me-pequeno" id="me-boton-url"></button></form>
       <p id="me-nota"></p>
     </div>
     <p id="me-estado" role="status"></p>
