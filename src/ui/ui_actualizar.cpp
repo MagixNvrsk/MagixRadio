@@ -46,7 +46,7 @@ static void mostrar_barra(bool si)
     }
 }
 
-/* Cambia los textos y botones при переходе между состояниями */
+/* Cambia los textos y botones al pasar de un estado a otro */
 static void pintar_estado(EstadoActualizar estado)
 {
     switch (estado) {
@@ -154,7 +154,7 @@ lv_obj_t *pantalla_actualizar(void)
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
     lv_obj_t *titulo;
     comun_cabecera(pantalla, TR("Update stations", "Обновить станции"), false, &titulo);
-    lv_obj_set_width(titulo, LV_SIZE_CONTENT);  /* здесь нет кнопок справа */
+    lv_obj_set_width(titulo, LV_SIZE_CONTENT);  /* aquí no hay botones a la derecha */
 
     texto = lv_label_create(pantalla);
     lv_label_set_long_mode(texto, LV_LABEL_LONG_WRAP);
@@ -174,7 +174,7 @@ lv_obj_t *pantalla_actualizar(void)
 
     lv_obj_t *texto_volver;
     boton_accion = crear_boton(pantalla, COLOR_ACENTO, LV_ALIGN_BOTTOM_RIGHT, -12, al_pulsar_accion, &texto_accion);
-    /* Ряд с краю, где иконка батареи, если она есть */
+    /* Apartado de la esquina, donde está el icono de batería, si lo hay */
     boton_volver = crear_boton(pantalla, COLOR_LINEA, LV_ALIGN_BOTTOM_LEFT, 12 + bateria_reserva_ancho(), al_pulsar_volver,
                                &texto_volver);
     lv_obj_set_width(boton_volver, 140 - bateria_reserva_ancho());
