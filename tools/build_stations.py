@@ -18,7 +18,7 @@ characters from other alphabets are transliterated ("Радио Рекорд" ->
 
 Usage:
   python tools/build_stations.py              generate the database
-  python tools/build_stations.py --probar     also test each station with
+  python tools/build_stations.py --verify     also test each station with
                                               ffprobe and as requested by the
                                               device, discarding failures
                                               (10-20 minutes)
