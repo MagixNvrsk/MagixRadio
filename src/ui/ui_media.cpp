@@ -463,7 +463,12 @@ static bool video_decode(const uint8_t *jpeg, size_t jpeg_size)
     video_desc.header.h = PHOTO_H;
     video_desc.data_size = PHOTO_W * PHOTO_H * sizeof(uint16_t);
     video_desc.data = (const uint8_t *)video_pixels;
-    if (video_image != NULL) lv_img_set_src(video_image, &video_desc);
+    if (video_image != NULL) {
+        lv_img_set_src(video_image, &video_desc);
+        /* The same RGB565 buffer is reused for every frame. Force LVGL to
+         * redraw it even though the image descriptor address is unchanged. */
+        lv_obj_invalidate(video_image);
+    }
     return true;
 #else
     (void)jpeg;
