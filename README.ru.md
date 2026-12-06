@@ -8,9 +8,9 @@
 
 ## Установка
 
-**👉 https://magixnvrsk.github.io/radio-mundial/install/** — веб-установщик с русской прошивкой
+**👉 https://magixnvrsk.github.io/MagixRadio/install/** — веб-установщик с русской прошивкой
 
-**📖 Руководство:** [English](https://magixnvrsk.github.io/radio-mundial/manual/) · [Русский](https://magixnvrsk.github.io/radio-mundial/manual/ru/)
+**📖 Руководство:** [English](https://magixnvrsk.github.io/MagixRadio/manual/) · [Русский](https://magixnvrsk.github.io/MagixRadio/manual/ru/)
 
 **🖨️ Корпус 3D:** [MakerWorld](https://makerworld.com/es/models/3568249) · [Printables](https://www.printables.com/model/1905906) (файлы также в [`enclosure/compact`](enclosure/compact))
 
@@ -28,7 +28,7 @@
 
 ### Прошивка по USB через esptool (альтернатива)
 
-Скачайте [релиз firmware-ru](https://github.com/MagixNvrsk/radio-mundial/releases/tag/firmware-ru) — в нём 5 частей прошивки, `manifest-fnk0104.json` для веб-установщика и полный образ:
+Скачайте [релиз firmware-ru](https://github.com/MagixNvrsk/MagixRadio/releases/tag/firmware-ru) — в нём 5 частей прошивки, `manifest-fnk0104.json` для веб-установщика и полный образ:
 
 ```
 python -m esptool --chip esp32s3 --port COM_ПОРТ --baud 921600 --before default_reset --after hard_reset write_flash ^
@@ -52,7 +52,7 @@ python -m esptool --chip esp32s3 --port COM_ПОРТ --baud 921600 --before defa
 | Что нужно | Только комплект Freenove (и напечатанный корпус) | Базовая плюс DAC PCM5102A, 2 банки 18650 параллельно, маленький выключатель и более глубокая задняя крышка |
 | Звук | Встроенный динамик | Встроенный динамик или линейный выход (джек 3,5 мм) на усилитель, активные колонки или наушники |
 | Питание | USB-C | USB-C или аккумулятор с выключателем |
-| Инструкция | [Руководство](https://magixnvrsk.github.io/radio-mundial/manual/ru/) | [Сборка с «рюкзаком»](https://magixnvrsk.github.io/radio-mundial/manual/ru/backpack.html) · файлы в [`enclosure/dac`](enclosure/dac) и [`dac-kit`](dac-kit) |
+| Инструкция | [Руководство](https://magixnvrsk.github.io/MagixRadio/manual/ru/) | [Сборка с «рюкзаком»](https://magixnvrsk.github.io/MagixRadio/manual/ru/backpack.html) · файлы в [`enclosure/dac`](enclosure/dac) и [`dac-kit`](dac-kit) |
 
 ## Где купить
 
