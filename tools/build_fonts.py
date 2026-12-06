@@ -46,8 +46,8 @@ RANGO_SIMBOLOS = (
     # y para el reposo: el tiempo, la hoja (calidad del aire), flechas y ubicación
     ",0xF185,0xF186,0xF0C2,0xF6C4,0xF6C3,0xF73D,0xF740,0xF2DC,0xF0E7,0xF75F"
     ",0xF06C,0xF062,0xF063,0xF3C5"
-    # замок для закрытых сетей Wi-Fi
-    ",0xF023"
+    # замок для закрытых сетей Wi-Fi, папка для плеера с карты
+    ",0xF023,0xF07B"
 )
 
 # Iconos grandes del tiempo para el reposo

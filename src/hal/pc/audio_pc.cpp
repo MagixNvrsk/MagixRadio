@@ -164,3 +164,39 @@ void audio_salida(bool externa)
 {
     (void)externa;
 }
+
+/* ---------- MP3 с карты памяти (имитация) ---------- */
+
+static bool archivo_pc = false;
+static bool pausa_pc = false;
+static uint32_t inicio_pc = 0;
+
+void audio_reproducir_archivo(const char *ruta)
+{
+    (void)ruta;
+    archivo_pc = true;
+    pausa_pc = false;
+    inicio_pc = hal_millis();
+}
+
+bool audio_pausa(void)
+{
+    pausa_pc = !pausa_pc;
+    return !pausa_pc;
+}
+
+bool audio_en_pausa(void)
+{
+    return archivo_pc && pausa_pc;
+}
+
+bool audio_archivo_sonando(void)
+{
+    return archivo_pc && !pausa_pc;
+}
+
+void audio_progreso(int *segundos, int *largo)
+{
+    *segundos = pausa_pc ? 0 : (int)((hal_millis() - inicio_pc) / 1000);
+    *largo = 180;
+}

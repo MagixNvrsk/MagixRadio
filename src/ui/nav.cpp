@@ -26,6 +26,7 @@ static lv_obj_t *construir(Pantalla pantalla)
     case PANT_ACTUALIZAR: return pantalla_actualizar();
     case PANT_UBICACION: return pantalla_ubicacion();
     case PANT_RED: return pantalla_red();
+    case PANT_ARCHIVOS: return pantalla_archivos();
     case PANT_BUSCAR:   return pantalla_buscar();
     case PANT_GENERO:   return pantalla_genero();
     case PANT_MIS_EMISORAS: return pantalla_mis_emisoras();
