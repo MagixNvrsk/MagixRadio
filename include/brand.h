@@ -10,5 +10,5 @@
 #define BRAND_VERSION "v0.6.1"
 #define BRAND_FORK    "Russian fork by MagixNvrsk"
 
-/* The radio downloads station updates from this endpoint (published from docs/stations). */
-#define BRAND_URL_STATIONS "https://adriancubasalvarez.github.io/radio-mundial/stations/"
+/* Keep the published upstream endpoint until this repository has its own public Pages deployment. */
+#define BRAND_URL_STATIONS "https://adriancubasalvarez.github.io/radio-mundial/emisoras/"
