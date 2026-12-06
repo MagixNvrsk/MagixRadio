@@ -1,12 +1,13 @@
 /**
- * Utilidades del sistema en el simulador: hora, azar y ajustes.
+ * System utilities for the simulator: time, random numbers, and settings.
  *
- * Los ajustes se guardan en ajustes.json en la carpeta desde la que se
- * ejecuta el simulador (se puede cambiar con la variable RADIO_AJUSTES).
- * En la placa irán a la NVS (Non-Volatile Storage).
+ * Settings are stored in ajustes.json in the directory from which the
+ * simulator is launched (override with the RADIO_AJUSTES environment variable).
+ * On the device, settings are stored in NVS (Non-Volatile Storage).
  */
 #include "hal.h"
 
+#include <cstring>
 #include <random>
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,11 +47,11 @@ bool hal_fecha(int *anio, int *mes, int *dia, int *dia_semana)
 
 void hal_zona_horaria(int segundos)
 {
-    (void)segundos;  /* el simulador usa la hora del PC */
+    (void)segundos;  /* The simulator uses the PC's local time. */
 }
 
-/* Aproximada: usa la diferencia con la hora universal de la regla («CET-1...»,
- * «JST-9»...) y no tiene en cuenta el horario de verano */
+/* Approximation: uses the offset from UTC in the rule ("CET-1...", "JST-9"...)
+ * and does not account for daylight saving time. */
 bool hal_hora_en(const char *regla, int *hora, int *minuto)
 {
     const char *p = regla;
@@ -70,7 +71,7 @@ bool hal_hora_en(const char *regla, int *hora, int *minuto)
     return true;
 }
 
-/* En el simulador las emisoras se regeneran con las herramientas del PC */
+/* In the simulator, station data is regenerated with the PC tools. */
 static EstadoActualizar estado_actualizar = ACT_NADA;
 
 void hal_actualizar_comprobar(void)
@@ -122,7 +123,7 @@ char *hal_ajustes_leer(void)
     return texto;
 }
 
-/* «Mis emisoras»: mis_emisoras.json junto a ajustes.json */
+/* "My Stations": mis_emisoras.json next to ajustes.json. */
 char *hal_mis_emisoras_leer(void)
 {
     FILE *f = fopen("mis_emisoras.json", "rb");
