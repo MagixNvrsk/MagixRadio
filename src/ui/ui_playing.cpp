@@ -534,7 +534,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_style_text_font(etiqueta_estado, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_estado, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_pos(etiqueta_estado, 116, 131);
-    ultimo_estado[0] = '\\0';
+    ultimo_estado[0] = '\0';
 
     /* Широкий спектр — отдельная полоса под карточкой станции. */
     crear_espectro(pantalla);
@@ -564,7 +564,7 @@ lv_obj_t *pantalla_sonando(void)
 
     lv_obj_t *favorito = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20,
         al_pulsar_favorito, &ico_fav);
-    lv_label_set_text(ico_fav, SIMBOLO_ESTRELLА);
+    lv_label_set_text(ico_fav, SIMBOLO_ESTRELLA);
     icono_favorito = ico_fav;
     lv_obj_set_pos(favorito, 188, 211);
     pintar_favorito();
