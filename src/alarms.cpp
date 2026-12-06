@@ -1,5 +1,5 @@
-#include "alarmas.h"
-#include "ajustes.h"
+#include "alarms.h"
+#include "settings.h"
 #include "hal.h"
 #include "idioma.h"
 #include "ui/nav.h"

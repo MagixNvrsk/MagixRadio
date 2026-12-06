@@ -1,6 +1,6 @@
-#include "luz.h"
-#include "ajustes.h"
-#include "alarmas.h"
+#include "light.h"
+#include "settings.h"
+#include "alarms.h"
 #include "hal.h"
 #include "ui/nav.h"
 

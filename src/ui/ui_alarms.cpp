@@ -4,10 +4,10 @@
  */
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
+#include "battery.h"
 #include "ui.h"
-#include "ajustes.h"
-#include "alarmas.h"
+#include "settings.h"
+#include "alarms.h"
 #include "hal.h"
 #include "idioma.h"
 

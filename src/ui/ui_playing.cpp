@@ -7,11 +7,11 @@
  * aleatorio, salta a otra emisora al azar.
  */
 #include "nav.h"
-#include "datos.h"
+#include "data.h"
 #include "comun.h"
-#include "bateria.h"
-#include "ajustes.h"
-#include "alarmas.h"
+#include "battery.h"
+#include "settings.h"
+#include "alarms.h"
 #include "hal.h"
 #include "idioma.h"
 

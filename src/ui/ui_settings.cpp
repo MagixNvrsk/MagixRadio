@@ -10,12 +10,12 @@
 #include "ui.h"
 #include "nav.h"
 #include "comun.h"
-#include "ajustes.h"
-#include "bateria.h"
-#include "alarmas.h"
+#include "settings.h"
+#include "battery.h"
+#include "alarms.h"
 #include "hal.h"
 #include "idioma.h"
-#include "luz.h"
+#include "light.h"
 
 #include <lvgl.h>
 #include <stdio.h>

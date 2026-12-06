@@ -8,7 +8,7 @@
 #include "hal.h"
 #include "imagen.h"
 #include "marca.h"
-#include "ajustes.h"
+#include "settings.h"
 #include "idioma.h"
 
 #include <lvgl.h>

@@ -10,7 +10,7 @@
  */
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
+#include "battery.h"
 #include "hal.h"
 #include "idioma.h"
 

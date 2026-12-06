@@ -1,7 +1,7 @@
-#include "tiempo.h"
+#include "time.h"
 #include "hal.h"
 #include "idioma.h"
-#include "ajustes.h"
+#include "settings.h"
 
 #include <ArduinoJson.h>
 #include <math.h>

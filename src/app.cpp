@@ -2,10 +2,10 @@
  * Bucle principal común al PC y a la placa.
  */
 #include "app.h"
-#include "alarmas.h"
+#include "alarms.h"
 #include "hal.h"
-#include "luz.h"
-#include "tiempo.h"
+#include "light.h"
+#include "time.h"
 #include "ui/nav.h"
 #include "ui/ui.h"
 

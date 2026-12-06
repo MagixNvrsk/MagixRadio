@@ -1,6 +1,6 @@
-#include "ajustes.h"
+#include "settings.h"
 #include "hal.h"
-#include "luz.h"
+#include "light.h"
 #include "idioma.h"
 
 #include <ArduinoJson.h>

@@ -14,8 +14,8 @@
  */
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
-#include "ajustes.h"
+#include "battery.h"
+#include "settings.h"
 #include "hal.h"
 #include "idioma.h"
 

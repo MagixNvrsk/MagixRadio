@@ -12,9 +12,9 @@
 #include "ui.h"
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
+#include "battery.h"
 #include "mapa.h"
-#include "ajustes.h"
+#include "settings.h"
 #include "hal.h"
 #include "idioma.h"
 

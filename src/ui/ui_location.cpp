@@ -9,9 +9,9 @@
  */
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
-#include "ajustes.h"
-#include "tiempo.h"
+#include "battery.h"
+#include "settings.h"
+#include "time.h"
 #include "hal.h"
 #include "idioma.h"
 

@@ -17,12 +17,12 @@
 #include "ui.h"
 #include "nav.h"
 #include "comun.h"
-#include "bateria.h"
-#include "ajustes.h"
-#include "alarmas.h"
+#include "battery.h"
+#include "settings.h"
+#include "alarms.h"
 #include "hal.h"
 #include "idioma.h"
-#include "tiempo.h"
+#include "time.h"
 
 #include <lvgl.h>
 #include <stdio.h>

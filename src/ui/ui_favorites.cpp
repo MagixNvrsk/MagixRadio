@@ -5,7 +5,7 @@
  */
 #include "nav.h"
 #include "comun.h"
-#include "ajustes.h"
+#include "settings.h"
 #include "hal.h"
 #include "idioma.h"
 

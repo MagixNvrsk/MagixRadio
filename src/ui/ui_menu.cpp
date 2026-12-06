@@ -14,8 +14,8 @@
 #include "comun.h"
 #include "ui.h"
 #include "hal.h"
-#include "alarmas.h"
-#include "ajustes.h"
+#include "alarms.h"
+#include "settings.h"
 #include "idioma.h"
 
 #include <lvgl.h>

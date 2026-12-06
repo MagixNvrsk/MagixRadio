@@ -1,6 +1,6 @@
-#include "datos.h"
-#include "zonas.h"
-#include "ajustes.h"
+#include "data.h"
+#include "time_zones.h"
+#include "settings.h"
 
 #include <time.h>
 #include "hal.h"

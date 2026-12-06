@@ -29,10 +29,10 @@
  * bateria_reserva_ancho() (ancho) para no poner nada debajo de los iconos
  * (listas, teclado, pie del mapamundi...).
  */
-#include "bateria.h"
+#include "battery.h"
 #include "comun.h"
 #include "hal.h"
-#include "ajustes.h"
+#include "settings.h"
 
 #include <lvgl.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
 #include "comun.h"
-#include "bateria.h"
+#include "battery.h"
 #include "nav.h"
 #include "hal.h"
 #include "ui.h"
