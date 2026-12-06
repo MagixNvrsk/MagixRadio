@@ -78,12 +78,11 @@ def preparar(placa, cfg, ver):
     pos_datos = tabla["spiffs"][0]
     pos_otadata = tabla["otadata"][0]
 
-    # Cada pieza va en su sitio y por separado. NO se junta todo en un solo
-    # archivo desde la dirección 0: ese archivo pasaría por encima de la
-    # partición «nvs» (rellena de 0xFF) y una reinstalación borraría los
-    # ajustes del usuario (favoritos, alarmas, idioma y la WiFi).
+    # Write each image at its own offset. Do NOT merge everything into one file
+    # starting at address 0: that would overwrite the NVS partition (filled
+    # with 0xFF) and erase user settings (favourites, alarms, language and Wi-Fi).
     SALIDA.mkdir(parents=True, exist_ok=True)
-    viejo = SALIDA / f"radio-mundial-{placa}.bin"  # formato antiguo, de un solo archivo
+    viejo = SALIDA / f"radio-mundial-{placa}.bin"  # legacy single-file format
     if viejo.exists():
         viejo.unlink()
     piezas = [
@@ -97,9 +96,8 @@ def preparar(placa, cfg, ver):
     for nombre, posicion, origen in piezas:
         destino = SALIDA / f"radio-mundial-{placa}-{nombre}.bin"
         if nombre == "arranque":
-            # merge-bin con una sola pieza escribe en la cabecera del arranque
-            # el modo, la velocidad y el tamaño de la flash (y su resumen SHA),
-            # lo mismo que hace pio al flashear
+            # With a single image, merge-bin writes flash mode, frequency and size
+            # (and its SHA digest) into the boot header, just as PlatformIO does.
             ejecutar([sys.executable, "-m", "esptool", "--chip", cfg["chip"], "merge-bin", "-o", destino,
                       "--flash-mode", cfg["modo_flash"], "--flash-freq", cfg["frec_flash"],
                       "--flash-size", cfg["tam_flash"], hex(posicion), origen])
@@ -112,8 +110,8 @@ def preparar(placa, cfg, ver):
     assert all(not (p["offset"] < fin_nvs and p["offset"] + (SALIDA / p["path"]).stat().st_size > tabla["nvs"][0])
                for p in partes), "una pieza pisa la partición nvs"
 
-    # ESP Web Tools detecta Improv solo: tras instalar, si la radio responde,
-    # ofrece configurar la WiFi. La radio tarda unos segundos en arrancar.
+    # ESP Web Tools detects Improv automatically. After installation, if the
+    # radio responds, it offers Wi-Fi setup. The radio needs a few seconds to boot.
     manifest = {
         "name": "Radio Mundial",
         "version": ver,
@@ -134,7 +132,7 @@ def main():
     print(f"Radio Mundial {ver}")
     for placa in elegidas:
         if placa not in PLACAS:
-            sys.exit(f"Placa desconocida: {placa} (hay: {', '.join(PLACAS)})")
+            sys.exit(f"Unknown board: {placa} (hay: {', '.join(PLACAS)})")
         preparar(placa, PLACAS[placa], ver)
 
 

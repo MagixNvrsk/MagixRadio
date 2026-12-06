@@ -1,6 +1,6 @@
 /**
- * Pantalla de arranque: logo del creador, nombre, firma y versión.
- * Dura TIEMPO_ARRANQUE ms o hasta que se toca la pantalla.
+ * Startup screen: creator logo, project name, signature and version.
+ * Displayed for TIEMPO_ARRANQUE ms or until the screen is touched.
  */
 #include "ui.h"
 #include "nav.h"
@@ -20,14 +20,14 @@
 static Imagen logo;
 static lv_timer_t *temporizador;
 
-/* Como una radio de verdad: al encender vuelve a sonar la última emisora,
- * pero solo si sonaba. Si el usuario la había parado, se queda callada:
- * si no, un reinicio inesperado de noche la ponía a sonar sola. */
+/* Behave like a real radio: resume the last station at power-up,
+ * but only if it was playing. If the user stopped it, stay silent;
+ * otherwise an unexpected overnight reboot could start playback. */
 static void reanudar(void)
 {
     if (!ajustes.reanudar || !ajustes.hay_ultima || !ajustes.sonaba || hal_despertado_por_alarma()) {
-        /* Si despertó para una alarma, callada hasta que suene; pero el audio
-         * se prepara aquí igual: creado más tarde, la alarma no se oía */
+        /* If waking for an alarm, stay silent until it rings. Prepare audio now,
+         * though, or the alarm would be inaudible when playback is created later. */
         audio_preparar();
         return;
     }
@@ -38,14 +38,14 @@ static void reanudar(void)
     nav_reproducir();
 }
 
-/* Después del logo: el menú principal y, si había una emisora, que vuelva a sonar */
+/* After the logo, show the main menu and resume the previous station if needed. */
 static void empezar(void)
 {
     nav_ir(PANT_MENU);
     reanudar();
 }
 
-/* ---------- Primer arranque: elegir idioma ---------- */
+/* ---------- First boot: language selection ---------- */
 
 static void al_elegir_idioma(lv_event_t *e)
 {
@@ -72,7 +72,7 @@ static lv_obj_t *boton_idioma(lv_obj_t *pantalla, const char *texto, bool ruso, 
     return boton;
 }
 
-/* Pantalla con dos botones grandes; el inglés, primero */
+/* Two large language buttons, with English first. */
 static void elegir_idioma(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
@@ -149,7 +149,7 @@ void ui_arranque(void)
     lv_obj_align(firma, LV_ALIGN_TOP_MID, 0, y + 38);
     lv_obj_fade_in(firma, TIEMPO_FUNDIDO, TIEMPO_FUNDIDO);
 
-    /* Подпись русской версии — под автором оригинала */
+    /* Russian fork attribution appears below the original author's credit. */
     lv_obj_t *fork = lv_label_create(pantalla);
     lv_label_set_text(fork, MARCA_FORK);
     lv_obj_set_style_text_font(fork, &radio_14, 0);

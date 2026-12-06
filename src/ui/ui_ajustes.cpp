@@ -1,13 +1,11 @@
 /**
- * Menú de ajustes rápido: se abre manteniendo pulsado el título del
- * mapamundi. Permite cambiar el idioma, la red WiFi, la luz y la ubicación
- * del tiempo, y apagar la radio.
- * Se dibuja en la capa superior de LVGL, encima del mapamundi.
+ * Quick settings menu: open it by holding the world-map title.
+ * It lets the user change the language, Wi-Fi, LED and weather location,
+ * and power off the radio. It is drawn on the LVGL top layer.
  *
- * Distribución (320x240): título arriba; botones grandes en dos columnas a
- * la izquierda (cuatro filas: idioma y alarmas, WiFi y luz, deslizador de
- * apagado, brillo y Cerrar) y una columna de iconos a la derecha, uno por
- * fila (ubicación, actualizar emisoras, salida de audio).
+ * Layout (320x240): title at the top; large buttons in two columns on the
+ * left (language and alarms, Wi-Fi and light, power-off slider, brightness
+ * and Close), plus a right-hand icon column (location, station update, audio output).
  */
 #include "ui.h"
 #include "nav.h"
@@ -33,7 +31,7 @@
 
 static lv_obj_t *capa;
 
-/* Texto de diagnóstico (reinicios y cortes) y el plazo para confirmar su borrado */
+/* Diagnostic text (reboots and Wi-Fi drops) and its clear-confirmation timeout. */
 static lv_obj_t *etiqueta_diag;
 static char texto_diag[96];
 static lv_timer_t *temporizador_borrar;
@@ -46,7 +44,7 @@ static void quitar_temporizador_borrar(void)
     }
 }
 
-/* Aviso breve arriba (p. ej. al pasar al DAC): tapa el título unos segundos */
+/* Brief notice at the top (e.g. when switching to the DAC); temporarily covers the title. */
 #define TIEMPO_AVISO_DAC 3500  /* ms */
 static lv_obj_t *aviso;
 static lv_timer_t *temporizador_aviso;
@@ -153,7 +151,7 @@ static void al_wifi(lv_event_t *e)
     nav_ir(PANT_RED);  /* скан сетей на самой радио; портал по QR — из его шапки */
 }
 
-/* Texto del botón de la luz según el modo elegido */
+/* Light button label for the selected mode. */
 static const char *texto_luz(void)
 {
     switch (ajustes.luz) {
@@ -163,7 +161,7 @@ static const char *texto_luz(void)
     }
 }
 
-/* Cada toque pasa al siguiente modo: ritmo -> apagada -> fija -> ritmo */
+/* Each tap cycles through beat -> off -> steady -> beat. */
 static void al_luz(lv_event_t *e)
 {
     ajustes.luz = (uint8_t)((ajustes.luz + 1) % NUM_MODOS_LUZ);
@@ -180,7 +178,7 @@ static const char *texto_brillo(void)
     }
 }
 
-/* Cada toque pasa a la siguiente intensidad: baja -> media -> alta */
+/* Each tap advances brightness: low -> medium -> high. */
 static void al_brillo(lv_event_t *e)
 {
     ajustes.luz_brillo = (uint8_t)((ajustes.luz_brillo + 1) % NUM_BRILLOS_LUZ);
@@ -188,8 +186,8 @@ static void al_brillo(lv_event_t *e)
     lv_label_set_text(lv_obj_get_child(lv_event_get_target(e), 0), texto_brillo());
 }
 
-/* Salida de audio: altavoz integrado o DAC externo (I2S) hacia un
- * amplificador. Si suena una emisora, sigue sonando por la nueva salida. */
+/* Audio output: built-in speaker or external I2S DAC connected to an
+ * amplifier. If a station is playing, playback continues through the new output. */
 static const char *texto_salida(void)
 {
     return ajustes.salida_externa ? "DAC" : LV_SYMBOL_VOLUME_MAX;
@@ -200,7 +198,7 @@ static void al_salida(lv_event_t *e)
     ajustes.salida_externa = !ajustes.salida_externa;
     ajustes_guardar();
     audio_salida(ajustes.salida_externa);
-    /* resaltado (como un botón marcado) mientras se usa el DAC externo */
+    /* Highlight the button while the external DAC is selected. */
     lv_obj_t *b = lv_event_get_target(e);
     lv_obj_t *etiqueta = lv_obj_get_child(b, 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(ajustes.salida_externa ? COLOR_ACENTO : COLOR_LINEA), 0);
@@ -215,8 +213,8 @@ static void al_salida(lv_event_t *e)
     }
 }
 
-/* El deslizador vale si el dedo empieza en su mitad izquierda y llega cerca
- * del final: así cuesta poco apagar, pero un toque suelto no apaga */
+/* The slider only powers off when the finger starts on its left half and
+ * reaches near the end: intentional to use, but a stray tap cannot shut down. */
 static bool empezo_a_la_izquierda;
 
 static void al_pulsar_deslizador(lv_event_t *e)
@@ -227,7 +225,7 @@ static void al_pulsar_deslizador(lv_event_t *e)
     empezo_a_la_izquierda = punto.x < deslizador->coords.x1 + lv_obj_get_width(deslizador) / 2;
 }
 
-/* Al soltar: si llegó casi al final se apaga; si no, vuelve atrás */
+/* On release, power off if the slider reached the end; otherwise reset it. */
 static void al_deslizar(lv_event_t *e)
 {
     lv_obj_t *deslizador = lv_event_get_target(e);
@@ -240,8 +238,8 @@ static void al_deslizar(lv_event_t *e)
     hal_apagar(alarmas_segundos_para_despertar());
 }
 
-/* «Desliza para apagar»: hay que arrastrar el botón redondo hacia el final,
- * así no se apaga con un toque sin querer */
+/* "Slide to power off": drag the round knob to the end to prevent
+ * accidental shutdowns from a tap. */
 static void deslizador_apagar(lv_obj_t *padre)
 {
     lv_obj_t *d = lv_slider_create(padre);
@@ -265,21 +263,17 @@ static void deslizador_apagar(lv_obj_t *padre)
     lv_obj_center(etiqueta);
 }
 
-/* Arriba a la derecha, en pequeño, lo que ayuda a saber si algo va mal (solo
- * si lo hay):
- *   - reinicios inesperados: cuántos, por qué el último y a qué hora más o
- *     menos (por ejemplo, si la radio se reinicia sola de noche);
- *   - cortes de la WiFi desde que se encendió (si está lejos del router).
- * Para borrarlos, se toca el texto: pide confirmación («¿Borrar? Toca otra
- * vez») y, si se vuelve a tocar antes de TIEMPO_BORRAR, se borran; si no,
- * vuelve a como estaba. Así no se borran por un toque sin querer. */
+/* Small diagnostics at the top right, shown only when there is something to report:
+ * unexpected reboots (count, last reason and approximate time) and Wi-Fi drops
+ * since startup. Tap the text once to request confirmation, then tap again
+ * within TIEMPO_BORRAR to clear the counters. A single accidental tap does nothing. */
 #define TIEMPO_BORRAR 3000  /* ms para confirmar */
 
 static void mostrar_diag(const char *texto, uint32_t color)
 {
     lv_label_set_text(etiqueta_diag, texto);
     lv_obj_set_style_text_color(etiqueta_diag, lv_color_hex(color), 0);
-    /* una línea, a la altura del título; dos, una encima y otra debajo */
+    /* One line sits level with the title; two lines are placed above and below it. */
     lv_obj_align(etiqueta_diag, LV_ALIGN_TOP_RIGHT, -8, strchr(texto, '\n') != NULL ? 6 : 16);
 }
 
@@ -304,11 +298,11 @@ static void al_tocar_diag(lv_event_t *e)
     quitar_temporizador_borrar();
     hal_reinicios_borrar();
     hal_red_cortes_borrar();
-    /* y se olvida la batería: si sigue conectada, se vuelve a ver en 5 s;
-     * si se quitó para siempre, ya no sale la batería con la ✕ */
+    /* Also reset battery detection: if still connected, it reappears in 5 s;
+     * if permanently removed, the crossed-out battery icon stays hidden. */
     ajustes.bateria_vista = false;
     ajustes_guardar();
-    /* se oculta en vez de borrarlo: estamos dentro de su propio evento */
+    /* Hide rather than delete the label while handling its own event. */
     lv_obj_add_flag(etiqueta_diag, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -333,8 +327,8 @@ static void diagnostico(lv_obj_t *padre)
         snprintf(texto + usado, tam - usado, "%s%s %u", usado > 0 ? "\n" : "",
                  TR("Wi-Fi drops:", "Обрывы Wi-Fi:"), (unsigned)cortes);
     }
-    /* Interruptor de la batería, si la radio ha tenido batería alguna vez:
-     * en la misma línea que los cortes (o en una nueva) */
+    /* Battery switch status, if a battery has ever been connected:
+     * show it on the Wi-Fi-drop line or on a separate line. */
     if (ajustes.bateria_vista) {
         size_t usado = strlen(texto);
         const char *separador = cortes > 0 ? " · " : (usado > 0 ? "\n" : "");
@@ -365,7 +359,7 @@ static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_even
     lv_label_set_text(etiqueta, texto);
     lv_obj_set_style_text_font(etiqueta, &radio_20, 0);
     lv_obj_set_style_text_color(etiqueta, lv_color_hex(marcado ? COLOR_FONDO : COLOR_TEXTO), 0);
-    /* Si el texto no cabe (p. ej. «Light: beat» en un botón estrecho), letra pequeña */
+    /* Use a smaller font if the label does not fit (e.g. "Light: beat"). */
     if (lv_txt_get_width(texto, strlen(texto), &radio_20, 0, LV_TEXT_FLAG_NONE) > ancho - 12) {
         lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
     }
@@ -373,7 +367,7 @@ static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_even
     return b;
 }
 
-/* Botón en una posición fija de la pantalla */
+/* Button at a fixed screen position. */
 static lv_obj_t *boton_en(lv_coord_t x, lv_coord_t y, lv_coord_t ancho, const char *texto, bool marcado,
                           lv_event_cb_t accion, void *dato = NULL)
 {
@@ -395,7 +389,7 @@ void ui_ajustes_abrir(void)
     lv_obj_add_flag(capa, LV_OBJ_FLAG_CLICKABLE);  /* que no pasen toques debajo */
     lv_obj_clear_flag(capa, LV_OBJ_FLAG_SCROLLABLE);  /* que nada lo desplace */
 
-    /* Título arriba, solo, sobre los botones grandes */
+    /* Title above the large buttons. */
     lv_obj_t *titulo = lv_label_create(capa);
     lv_label_set_text(titulo, TR(LV_SYMBOL_SETTINGS "  Settings", LV_SYMBOL_SETTINGS "  Настройки"));
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
@@ -403,13 +397,13 @@ void ui_ajustes_abrir(void)
     lv_obj_set_pos(titulo, X_IZQUIERDA + 4, 12);
     diagnostico(capa);
 
-    /* Botones grandes, a la izquierda, en dos columnas */
+    /* Large buttons in two columns on the left. */
     const lv_coord_t x1 = X_IZQUIERDA, x2 = X_IZQUIERDA + ANCHO_BOTON + SEPARACION;
     boton_en(x1, Y_FILA(0), ANCHO_BOTON, ajustes.ruso ? "Русский" : "English", false, al_elegir_idioma,
              (void *)(uintptr_t)!ajustes.ruso);
     boton_en(x2, Y_FILA(0), ANCHO_BOTON, TR(LV_SYMBOL_BELL " Alarms", LV_SYMBOL_BELL " Будильники"), false,
              al_alarmas);
-    /* El botón de la WiFi dice la señal (dBm) si está conectada */
+    /* Show the Wi-Fi signal strength (dBm) when connected. */
     char texto_wifi[24];
     int senal = hal_red_senal();
     if (senal != 0) {
@@ -423,9 +417,8 @@ void ui_ajustes_abrir(void)
     boton_en(x1, Y_FILA(3), ANCHO_BOTON, texto_brillo(), false, al_brillo);
     boton_en(x2, Y_FILA(3), ANCHO_BOTON, TR("Close", "Закрыть"), false, al_cerrar);
 
-    /* Columna de iconos a la derecha, uno por fila: ubicación del tiempo y la
-     * hora, actualizar emisoras y salida de audio. Amarillos si están activos
-     * (ciudad elegida a mano, DAC externo). */
+    /* Right-hand icon column: weather/time location, station updates and audio
+     * output. Active options (manual location or external DAC) are highlighted. */
     boton_en(X_ICONOS, Y_FILA(0), ANCHO_ICONO, "\xEF\x8F\x85", ajustes.ubicacion_fija, al_ubicacion);
     boton_en(X_ICONOS, Y_FILA(1), ANCHO_ICONO, LV_SYMBOL_DOWNLOAD, false, al_actualizar);
     lv_obj_t *salida = boton_en(X_ICONOS, Y_FILA(2), ANCHO_ICONO, texto_salida(), ajustes.salida_externa,

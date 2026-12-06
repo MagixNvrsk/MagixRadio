@@ -13,9 +13,9 @@ Ajustes ajustes;
 /* Interface language; English is the default. */
 bool language_ru = false;
 
-/* Copia de seguridad en la raíz de la tarjeta SD (si hay tarjeta). Sirve
- * para no perder favoritos al reflashear la placa o para pasarlos a otra
- * radio: si la memoria interna está vacía, se recupera de aquí. */
+/* Backup in the SD card root (when a card is present). This preserves
+ * favourites across reflashing or lets users move them to another radio.
+ * If internal storage is empty, settings are restored from this copy. */
 #define COPIA_SD "radio_mundial_ajustes.json"
 
 static void copiar(char *destino, size_t tam, JsonVariantConst origen)
@@ -56,7 +56,7 @@ static void guardada(EmisoraGuardada *destino, const Emisora *emisora, const Pai
 
 void ajustes_cargar(void)
 {
-    /* Valores de fábrica */
+    /* Factory defaults */
     memset(&ajustes, 0, sizeof(ajustes));
     ajustes.volumen = 70;
     ajustes.reposo_s = 120;
@@ -79,7 +79,7 @@ void ajustes_cargar(void)
     DeserializationError error = deserializeJson(doc, texto);
     free(texto);
     if (error) {
-        fprintf(stderr, "Ajustes dañados (%s): se usan los de fábrica\n", error.c_str());
+        fprintf(stderr, "Settings are corrupted (%s); using factory defaults\n", error.c_str());
         return;
     }
 
@@ -151,7 +151,7 @@ void ajustes_cargar(void)
     }
 
     if (de_la_sd) {
-        printf("Ajustes recuperados de la tarjeta SD (%d favoritos)\n", ajustes.num_favoritos);
+        printf("Settings restored from SD card (%d favourites)\n", ajustes.num_favoritos);
         ajustes_guardar(); /* pasarlos también a la memoria interna */
     }
 }
@@ -215,7 +215,7 @@ void ajustes_guardar(void)
     }
     serializeJsonPretty(doc, texto, tam);
     if (!hal_ajustes_guardar(texto)) {
-        fprintf(stderr, "No se pudieron guardar los ajustes\n");
+        fprintf(stderr, "Could not save settings\n");
     }
     hal_sd_escribir(COPIA_SD, texto); /* copia en la SD; si no hay tarjeta no hace nada */
     free(texto);
@@ -229,7 +229,7 @@ void ajustes_poner_idioma(bool ruso)
     ajustes_guardar();
 }
 
-/* La pone la primera de Recientes; si ya estaba, no se repite */
+/* Move it to the top of Recent; do not duplicate an existing entry. */
 static void recordar_reciente(const EmisoraGuardada *e)
 {
     int pos = -1;
@@ -268,8 +268,8 @@ void ajustes_recordar_parada(void)
 
 #define FALLOS_PARA_BAJAR 2
 
-/* Resumen de la URL (hash FNV-1a, Fowler-Noll-Vo): con 40 emisoras en la
- * lista, dos URL distintas casi nunca darán el mismo */
+/* URL fingerprint (FNV-1a hash): with at most 40 stations in the list,
+ * collisions between different URLs are extremely unlikely. */
 static uint32_t resumen_url(const char *url)
 {
     uint32_t h = 2166136261u;
@@ -348,7 +348,7 @@ bool ajustes_alternar_favorito(const Emisora *emisora, const Pais *pais)
 {
     int i = buscar_favorito(emisora->url);
     if (i >= 0) {
-        /* Quitar: se corre el resto de la lista una posición */
+        /* Remove: shift the remaining entries up by one position. */
         memmove(&ajustes.favoritos[i], &ajustes.favoritos[i + 1],
                 (ajustes.num_favoritos - i - 1) * sizeof(EmisoraGuardada));
         ajustes.num_favoritos--;

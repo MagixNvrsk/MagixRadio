@@ -59,9 +59,8 @@ typedef struct {
     uint8_t num_fallos;
     Alarma alarmas[MAX_ALARMAS];
     uint8_t num_alarmas;
-    /* Ubicación para el tiempo y la hora. false: automática, por la IP de la
-     * conexión (algunos proveedores dan una ciudad lejana); true: la ciudad
-     * que eligió el usuario en Ajustes */
+    /* Location for weather and time. false: automatic, based on the connection IP
+     * (some providers return a distant city); true: the city selected by the user. */
     bool ubicacion_fija;
     char ciudad[40];
     float latitud, longitud;
@@ -69,33 +68,33 @@ typedef struct {
 
 extern Ajustes ajustes;
 
-/* Lee los ajustes guardados (o pone los de fábrica si no hay) */
+/* Load saved settings, or use factory defaults if none exist. */
 void ajustes_cargar(void);
 
-/* Guarda los ajustes */
+/* Save settings. */
 void ajustes_guardar(void);
 
-/* Cambia el idioma de la interfaz y guarda */
+/* Change the interface language and save it. */
 void ajustes_poner_idioma(bool ruso);
 
-/* Recuerda la emisora que está sonando y guarda */
+/* Remember the currently playing station and save settings. */
 void ajustes_recordar_ultima(const Emisora *emisora, const Pais *pais);
 
-/* El usuario ha parado la radio: al arrancar no vuelve a sonar sola */
+/* The user stopped playback: do not resume automatically at startup. */
 void ajustes_recordar_parada(void);
 
-/* Una emisora no llegó a sonar (con la WiFi bien): se anota y se guarda */
+/* A station failed despite a working Wi-Fi connection: record and save it. */
 void ajustes_anotar_fallo(const char *url);
 
-/* Una emisora volvió a sonar: se olvidan sus fallos */
+/* A station played successfully again: clear its failure history. */
 void ajustes_olvidar_fallo(const char *url);
 
-/* true si falló varias veces seguidas: va al final de la lista, en gris */
+/* true if it failed repeatedly; move it to the bottom and dim it. */
 bool ajustes_emisora_floja(const char *url);
 
-/* true si la URL está en favoritos */
+/* true if the URL is in the favourites list. */
 bool ajustes_es_favorito(const char *url);
 
-/* Añade o quita una emisora de favoritos y guarda.
- * Devuelve true si ahora es favorita. Si la lista está llena no la añade. */
+/* Add or remove a station from favourites and save.
+ * Return true if it is now a favourite. Do not add if the list is full. */
 bool ajustes_alternar_favorito(const Emisora *emisora, const Pais *pais);
