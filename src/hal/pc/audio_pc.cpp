@@ -159,6 +159,12 @@ void audio_volumen(uint8_t volumen)
     }
 }
 
+/* The PC simulator does not have a separate file-audio backend state flag. */
+bool audio_modo_archivo(void)
+{
+    return archivo_pc;
+}
+
 /* En el PC el sonido sale siempre por los altavoces del ordenador */
 void audio_salida(bool externa)
 {
