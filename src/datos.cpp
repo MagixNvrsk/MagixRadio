@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Copia un texto JSON a un char[] fijo sin pasarse del tamaño */
+/* Copy JSON text into a fixed-size char[] without exceeding its capacity. */
 static void copiar(char *destino, size_t tam, JsonVariantConst origen)
 {
     const char *texto = origen | "";
@@ -19,7 +19,7 @@ static void copiar(char *destino, size_t tam, JsonVariantConst origen)
     destino[tam - 1] = '\0';
 }
 
-/* Adaptador para que ArduinoJson lea directamente de un archivo de la HAL */
+/* Adapter that lets ArduinoJson read directly from a HAL file. */
 struct LectorArchivo {
     HalArchivo *archivo;
     int read()
@@ -33,9 +33,9 @@ struct LectorArchivo {
     }
 };
 
-/* Analiza un JSON leyéndolo del archivo poco a poco, sin cargarlo entero en
- * RAM (en la placa, con el audio sonando, no hay 30 KB seguidos libres).
- * El filtro, si se da, guarda solo los campos que interesan. */
+/* Parse JSON incrementally from a file instead of loading it all into RAM
+ * (on the board, with audio playing, there is no contiguous 30 KB free).
+ * If provided, the filter keeps only the fields we need. */
 static bool leer_json(const char *ruta, JsonDocument &doc, JsonDocument *filtro = NULL)
 {
     HalArchivo *archivo = hal_archivo_abrir(ruta);
@@ -59,7 +59,7 @@ bool datos_cargar_indice(IndiceMundo *indice)
 {
     memset(indice, 0, sizeof(IndiceMundo));
 
-    /* Solo nos interesan los campos de las regiones, no la lista de países */
+    /* We only need the region fields, not the list of countries. */
     JsonDocument filtro;
     filtro["mundo"] = true;
     JsonObject f = filtro["regiones"][0].to<JsonObject>();
@@ -136,8 +136,8 @@ static void anotar_cuenta(const char *codigo, int numero, void *dato)
     }
 }
 
-/* Rellena cuántas emisoras tiene cada país. Si no existe el índice, se
- * supone que todos tienen alguna para no bloquear la navegación. */
+/* Fill in the station count for each country. If the index is missing,
+ * assume every country has at least one station so navigation remains usable. */
 static void contar_emisoras(ListaPaises *lista)
 {
     if (!recorrer_indice(anotar_cuenta, lista)) {
