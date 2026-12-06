@@ -1,7 +1,7 @@
-# Mis emisoras - Radio Mundial
-# Copia este archivo a la raíz de la tarjeta microSD de la radio.
-# Una emisora por línea:  nombre;url
-# La URL debe ser un stream directo MP3 o AAC (no listas .m3u/.pls ni HLS .m3u8).
-# Las líneas que empiezan por # se ignoran.
+# Мои станции - Radio Mundial
+# Скопируйте этот файл в корень карты microSD радио.
+# Одна станция в строке:  название;url
+# URL должен быть прямым потоком MP3 или AAC (не списками .m3u/.pls и не HLS .m3u8).
+# Строки, начинающиеся с #, игнорируются.
 Radio Paradise;http://stream.radioparadise.com/mp3-128
 Cadena SER España;http://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3
