@@ -34,7 +34,7 @@ typedef enum {
     PANT_ARCHIVOS,
     PANT_FOTOS,
     PANT_VIDEOS,
-}
+} Pantalla;
 
 /* Lo elegido hasta ahora en el recorrido */
 typedef struct {
