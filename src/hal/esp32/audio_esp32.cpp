@@ -528,19 +528,39 @@ static void tarea_audio(void *parametro)
     }
 }
 
-/* Crea la librería y la tarea. Lo llama main_esp32.cpp. */
+/* La tarea de audio se crea de forma diferida: no debe competir con LVGL
+ * durante el arranque. Se inicia al pedir la primera reproducción/tono. */
+static bool tarea_audio_iniciada = false;
+
 void audio_iniciar(void)
 {
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    if (tarea_audio_iniciada) {
+        xSemaphoreGive(cerrojo);
+        return;
+    }
+    tarea_audio_iniciada = true;
+    xSemaphoreGive(cerrojo);
+
     pinMode(PIN_AUDIO_EN, OUTPUT);
     amplificador(false);
-    preparar_cerrojo();
-    xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    if (resultado != pdPASS) {
+        xSemaphoreTake(cerrojo, portMAX_DELAY);
+        tarea_audio_iniciada = false;
+        xSemaphoreGive(cerrojo);
+        Serial.println("[audio] no se pudo crear la tarea de audio");
+    } else {
+        Serial.println("[audio] tarea iniciada bajo demanda");
+    }
 }
 
 /* ---------- HAL (llamadas desde la interfaz, núcleo 1) ---------- */
 
 void audio_reproducir(const char *url)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     strncpy(url_pedida, url, sizeof(url_pedida) - 1);
@@ -555,6 +575,7 @@ void audio_reproducir(const char *url)
 
 void audio_preparar(void)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     preparar_pedido = true;
@@ -563,6 +584,7 @@ void audio_preparar(void)
 
 void audio_tono(void)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     tono_pedido = true;
@@ -620,6 +642,7 @@ const char *audio_titulo(void)
 
 void audio_reproducir_archivo(const char *ruta)
 {
+    audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     strncpy(ruta_pedida, ruta, sizeof(ruta_pedida) - 1);
