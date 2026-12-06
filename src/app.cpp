@@ -13,9 +13,13 @@
 
 void app_inicio(void)
 {
+    printf("[boot] app: lv_init start\\n");
     lv_init();
+    printf("[boot] app: display init start\\n");
     hal_pantalla_init();
+    printf("[boot] app: display init complete; UI init start\\n");
     ui_inicio();
+    printf("[boot] app: UI init complete\\n");
 }
 
 bool app_bucle(void)
