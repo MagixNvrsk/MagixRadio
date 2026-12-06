@@ -481,7 +481,11 @@ lv_obj_t *pantalla_sonando(void)
 
     /* Si ya sonaba esta misma emisora no se reinicia; si no, se pone */
     EstadoAudio estado = audio_estado();
-    bool misma = nav.hay_sonando && strcmp(nav.sonando.url, nav.emisora.url) == 0;
+    /* nav.hay_sonando remembers the last radio station even while an SD MP3
+     * is playing. Do not mistake the local decoder state for a live station:
+     * returning from the file player must explicitly reconnect the radio. */
+    bool misma = nav.hay_sonando && !audio_modo_archivo() &&
+                 strcmp(nav.sonando.url, nav.emisora.url) == 0;
     if (misma && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO)) {
         lv_label_set_text(icono_boton, LV_SYMBOL_STOP);
         llego_a_sonar = (estado == AUDIO_SONANDO);
