@@ -124,6 +124,11 @@ static void media_load(void)
 static lv_obj_t *media_screen(bool videos)
 {
     video_mode = videos;
+    list = NULL;
+    title = NULL;
+    hint = NULL;
+    count = 0;
+    display_count = 0;
     directory[0] = '\0';
     screen = comun_pantalla();
     lv_obj_t *header = comun_cabecera(screen,
