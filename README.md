@@ -12,6 +12,8 @@ Desktop internet radio with a **touch world map**: tap a region, pick a country,
 
 **📖 Manual:** https://magixnvrsk.github.io/MagixRadio/manual/
 
+**🎞️ Media converter:** https://magixnvrsk.github.io/MagixRadio/media-converter-local/
+
 **🖨️ 3D case:** [MakerWorld](https://makerworld.com/en/models/3568249) · [Printables](https://www.printables.com/model/1905906) (files also in [`enclosure/compact`](enclosure/compact))
 
 **🛠️ Step-by-step build guide:** [Instructables](https://www.instructables.com/Radio-Mundial-a-Tiny-Cute-Internet-Radio-With-a-To/) · **🎬 Video:** [YouTube](https://youtu.be/h7qwVlGDZos)
