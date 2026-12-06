@@ -139,8 +139,10 @@ void nav_reiniciar(void)
 void nav_atras(void)
 {
     if (cambiando()) return;
-    /* Radio restaurada: es la primera pantalla de la pila. Volver al menú. */
-    if (tope == 0 && pila[0] == PANT_SONANDO) {
+    /* A restored playback screen is the first entry in the navigation stack.
+     * Once the MP3 player has returned to its file browser, Back must also
+     * return Home instead of getting stuck at stack depth zero. */
+    if (tope == 0 && (pila[0] == PANT_SONANDO || pila[0] == PANT_ARCHIVOS)) {
         nav_reiniciar();
         return;
     }
