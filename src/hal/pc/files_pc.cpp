@@ -14,6 +14,8 @@
 #include <string.h>
 #include <string>
 #include <sys/stat.h>
+#include <dirent.h>
+#include <strings.h>
 
 struct HalArchivo {
     FILE *f;
@@ -144,15 +146,83 @@ bool hal_sd_escribir(const char *ruta, const char *texto)
     return true;
 }
 
-/* ---------- Перечень папок и mp3 (имитация для интерфейса) ---------- */
+/* ---------- SD media listing for the desktop simulator ---------- */
+
+static bool extension_is_pc(const char *name, const char *ext)
+{
+    size_t n = strlen(name), e = strlen(ext);
+    return n > e && strcasecmp(name + n - e, ext) == 0;
+}
+
+int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
+{
+    if (!hal_sd_presente()) return -1;
+    std::string base = carpeta_sd();
+    if (dir != NULL && dir[0] != '\0') {
+        base += "/";
+        base += dir[0] == '/' ? dir + 1 : dir;
+    }
+    DIR *d = opendir(base.c_str());
+    if (d == NULL) return -1;
+
+    char nombres[96][72];
+    uint8_t tipos[96];
+    int n = 0;
+    struct dirent *entry;
+    while ((entry = readdir(d)) != NULL && n < 96) {
+        const char *name = entry->d_name;
+        if (!name[0] || name[0] == '.') continue;
+        std::string full = base + "/" + name;
+        struct stat info;
+        if (stat(full.c_str(), &info) != 0) continue;
+        uint8_t type;
+        if (S_ISDIR(info.st_mode)) type = HAL_SD_CARPETA;
+        else if (extension_is_pc(name, ".mp3")) type = HAL_SD_MP3;
+        else if (extension_is_pc(name, ".jpg") || extension_is_pc(name, ".jpeg")) type = HAL_SD_JPEG;
+        else if (extension_is_pc(name, ".avi")) type = HAL_SD_AVI;
+        else continue;
+        strncpy(nombres[n], name, sizeof(nombres[n]) - 1);
+        nombres[n][sizeof(nombres[n]) - 1] = '\0';
+        tipos[n++] = type;
+    }
+    closedir(d);
+
+    for (int i = 1; i < n; i++) {
+        char name[72];
+        strcpy(name, nombres[i]);
+        uint8_t type = tipos[i];
+        int j = i - 1;
+        while (j >= 0 && (tipos[j] > type ||
+               (tipos[j] == type && strcasecmp(nombres[j], name) > 0))) {
+            strcpy(nombres[j + 1], nombres[j]);
+            tipos[j + 1] = tipos[j];
+            --j;
+        }
+        strcpy(nombres[j + 1], name);
+        tipos[j + 1] = type;
+    }
+    int count = n < max ? n : max;
+    for (int i = 0; i < count; i++) {
+        strcpy(entradas[i], nombres[i]);
+        tipo[i] = tipos[i];
+    }
+    return count;
+}
 
 int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max)
 {
-    (void)dir;
-    (void)entradas;
-    (void)tipo;
-    (void)max;
-    return -1;  /* в симуляторе карты нет: экран покажет подсказку */
+    char nombres[96][72];
+    uint8_t tipos[96];
+    int count = hal_sd_medias(dir, nombres, tipos, 96);
+    if (count < 0) return count;
+    int out = 0;
+    for (int i = 0; i < count && out < max; i++) {
+        if (tipos[i] == HAL_SD_CARPETA || tipos[i] == HAL_SD_MP3) {
+            strcpy(entradas[out], nombres[i]);
+            tipo[out++] = tipos[i] == HAL_SD_CARPETA ? 0 : 1;
+        }
+    }
+    return out;
 }
 
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
