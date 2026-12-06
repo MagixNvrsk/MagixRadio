@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: media-converter-vendor
@@ -68,7 +70,16 @@ jobs:
           git add docs/media-converter-local/vendor
           if git diff --cached --quiet; then
             echo "Vendor assets are already up to date."
-            exit 0
+          else
+            git commit -m "Add local FFmpeg and WASM assets for media converter"
+            git push origin HEAD:main
           fi
-          git commit -m "Add local FFmpeg and WASM assets for media converter"
-          git push origin HEAD:main
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
