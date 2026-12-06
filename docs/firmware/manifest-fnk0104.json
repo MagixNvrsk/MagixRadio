@@ -1,6 +1,6 @@
 {
   "name": "Radio Mundial",
-  "version": "0.6.1",
+  "version": "v0.6.1_M1",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 15,
   "builds": [
