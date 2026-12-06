@@ -55,11 +55,13 @@ static void scan_header(uint32_t start, uint32_t end, unsigned depth)
         if (next64 > end || next64 > file_size) return;
         uint32_t next = (uint32_t)next64;
 
-        if (id_is(h, "avih") && size >= 40 && read_at(payload, h, 40)) {
-            frame_interval_us = le32(h);
-            total_frames = le32(h + 16);
-            info.width = le32(h + 32);
-            info.height = le32(h + 36);
+        if (id_is(h, "avih") && size >= 40) {
+            uint8_t avih[40];
+            if (!read_at(payload, avih, sizeof(avih))) return;
+            frame_interval_us = le32(avih);
+            total_frames = le32(avih + 16);
+            info.width = le32(avih + 32);
+            info.height = le32(avih + 36);
         } else if (id_is(h, "strh") && size >= 8 && read_at(payload, h, 8)) {
             if (id_is(h, "vids") && id_is(h + 4, "MJPG")) info.mjpeg = true;
         } else if (id_is(h, "LIST") && size >= 4 && read_at(payload, h + 8, 4)) {
@@ -131,7 +133,10 @@ bool avi_reader_open(const char *path, AviReaderInfo *out)
     next_pos = movi_pos;
     info.frame_interval_us = frame_interval_us;
     info.total_frames = total_frames;
-    info.mjpeg = true; /* The selected media type is AVI/MJPEG; verify JPEG per frame. */
+    if (!info.mjpeg) {
+        avi_reader_close();
+        return false;
+    }
     if (out != NULL) *out = info;
     return true;
 }
