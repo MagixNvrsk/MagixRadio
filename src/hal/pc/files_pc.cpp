@@ -276,3 +276,51 @@ void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
         snprintf(destino, tam, "/%s/%s", directorio, nombre);
     }
 }
+
+/* Stream a file from the simulator's SD folder without reading it all at once. */
+struct HalSdArchivo {
+    FILE *f;
+};
+
+HalSdArchivo *hal_sd_archivo_abrir(const char *ruta)
+{
+    if (!hal_sd_presente() || ruta == NULL) return NULL;
+    const char *relativa = ruta[0] == '/' ? ruta + 1 : ruta;
+    FILE *f = fopen((carpeta_sd() + "/" + relativa).c_str(), "rb");
+    if (f == NULL) return NULL;
+    HalSdArchivo *archivo = (HalSdArchivo *)malloc(sizeof(HalSdArchivo));
+    if (archivo == NULL) {
+        fclose(f);
+        return NULL;
+    }
+    archivo->f = f;
+    return archivo;
+}
+
+size_t hal_sd_archivo_leer(HalSdArchivo *archivo, void *destino, size_t bytes)
+{
+    return archivo != NULL && archivo->f != NULL ? fread(destino, 1, bytes, archivo->f) : 0;
+}
+
+bool hal_sd_archivo_seek(HalSdArchivo *archivo, uint32_t posicion)
+{
+    return archivo != NULL && archivo->f != NULL && fseek(archivo->f, (long)posicion, SEEK_SET) == 0;
+}
+
+uint32_t hal_sd_archivo_tamano(HalSdArchivo *archivo)
+{
+    if (archivo == NULL || archivo->f == NULL) return 0;
+    long actual = ftell(archivo->f);
+    if (fseek(archivo->f, 0, SEEK_END) != 0) return 0;
+    long tam = ftell(archivo->f);
+    fseek(archivo->f, actual, SEEK_SET);
+    return tam > 0 ? (uint32_t)tam : 0;
+}
+
+void hal_sd_archivo_cerrar(HalSdArchivo *archivo)
+{
+    if (archivo != NULL) {
+        if (archivo->f != NULL) fclose(archivo->f);
+        free(archivo);
+    }
+}
