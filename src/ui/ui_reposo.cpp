@@ -1,19 +1,18 @@
 /**
- * Pantalla de reposo: tras ajustes.reposo_s segundos sin tocar la pantalla,
- * baja el brillo y va pasando, con un fundido cada 10 segundos, por:
- *   1. reloj grande, fecha y lo que suena;
- *   2. el tiempo: ahora y los 3 días siguientes;
- *   3. la calidad del aire y la salida y puesta del sol.
- * Las páginas 2 y 3 solo salen si ya han llegado los datos (tiempo.cpp).
- * Cada página aparece unos píxeles más a un lado o a otro (se cambia mientras
- * está fundida a negro, así no se ve moverse), para no marcar la pantalla.
- * Al tocar, desaparece y se vuelve a donde se estaba.
+ * Sleep screen: after ajustes.reposo_s seconds without input, it dims the
+ * display and cycles through these pages, fading every 10 seconds:
+ *   1. large clock, date and currently playing station;
+ *   2. weather: current conditions and the next 3 days;
+ *   3. air quality, sunrise and sunset.
+ * Pages 2 and 3 appear only after their data has arrived (tiempo.cpp).
+ * Each page is shifted by a few pixels to prevent screen burn-in. The offset
+ * changes while the display is faded to black, so the movement is not visible.
+ * Touching the screen dismisses it and returns to the previous screen.
  *
- * Se dibuja en la capa superior de LVGL (lv_layer_top), por encima de
- * cualquier pantalla, así que no altera la navegación. Los iconos de la
- * esquina (bateria.cpp) se suben por delante de esta capa
- * (bateria_al_frente), así que en las tres páginas se ven en la misma
- * esquina y al mismo sitio que en el resto de pantallas.
+ * The screen is drawn on LVGL's top layer (lv_layer_top), above every other
+ * screen, so navigation is unaffected. The corner icons (bateria.cpp) are
+ * brought in front of this layer (bateria_al_frente), keeping them in the
+ * same corner and position on all three pages as on the other screens.
  */
 #include "ui.h"
 #include "nav.h"
@@ -51,12 +50,12 @@ static lv_obj_t *capa;
 static lv_obj_t *lienzo;                 /* contiene las páginas */
 static lv_obj_t *pagina[NUM_PAGINAS];
 static int visible;
-static uint32_t segundos;                /* desde que se durmió */
+static uint32_t segundos;                /* seconds since the screen went to sleep */
 
-/* Página del reloj */
+/* Clock page */
 static lv_obj_t *reloj, *fecha, *emisora, *cancion, *resumen;
 static char ultimo_titulo[140];
-static bool icono_abajo;   /* ¿se ve el icono de la esquina? (batería o WiFi) */
+static bool icono_abajo;   /* Is the corner icon visible? (battery or Wi-Fi) */
 
 /* Página del tiempo */
 static lv_obj_t *ciudad, *icono, *temperatura, *estado_cielo;
