@@ -103,6 +103,13 @@ radio-mundial/
 └── dac-kit/      optional external-DAC wiring kit
 ```
 
+
+## Naming and compatibility
+
+- Source filenames, build scripts, documentation paths and new identifiers use English names.
+- Keep the on-device filesystem paths `emisoras/`, `regiones/`, `mapas/` and `paises.txt` unchanged until a versioned migration updates the firmware, SD-card layout, generated packages and update protocol together.
+- Keep the published `/emisoras/` update endpoint stable for existing radios. A repository folder rename must not silently break over-the-air station updates.
+
 ## Known constraints
 
 - The 2.8-inch touchscreen requires large, finger-friendly targets; do not assume mouse-like precision or free zoom.
