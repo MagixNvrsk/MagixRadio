@@ -290,9 +290,13 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
         return -1;
     }
     char ruta[96];
-    snprintf(ruta, sizeof(ruta), "/%s", dir == NULL ? "" : dir);
-    if (ruta[1] == '\0') {
+    const char *directorio = dir == NULL ? "" : dir;
+    if (directorio[0] == '\0') {
         strcpy(ruta, "/");
+    } else if (directorio[0] == '/') {
+        snprintf(ruta, sizeof(ruta), "%s", directorio);
+    } else {
+        snprintf(ruta, sizeof(ruta), "/%s", directorio);
     }
     File carpeta = TARJETA.open(ruta);
     if (!carpeta || !carpeta.isDirectory()) {
@@ -304,7 +308,10 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
     File f;
     while ((f = carpeta.openNextFile()) && n < 96) {
         char nombre[64];
-        strncpy(nombre, f.name(), sizeof(nombre) - 1);
+        const char *nombre_completo = f.name();
+        const char *base = strrchr(nombre_completo, '/');
+        base = base != NULL ? base + 1 : nombre_completo;
+        strncpy(nombre, base, sizeof(nombre) - 1);
         nombre[sizeof(nombre) - 1] = '\0';
         bool es_carpeta = f.isDirectory();
         f.close();
@@ -347,9 +354,12 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
 
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
 {
-    if (dir == NULL || dir[0] == '\0') {
+    const char *directorio = dir == NULL ? "" : dir;
+    if (directorio[0] == '\0') {
         snprintf(destino, tam, "/%s", nombre);
+    } else if (directorio[0] == '/') {
+        snprintf(destino, tam, "%s/%s", directorio, nombre);
     } else {
-        snprintf(destino, tam, "/%s/%s", dir, nombre);
+        snprintf(destino, tam, "/%s/%s", directorio, nombre);
     }
 }
