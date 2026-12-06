@@ -8,9 +8,9 @@ Desktop internet radio with a **touch world map**: tap a region, pick a country,
 
 ## Install
 
-**👉 https://adriancubasalvarez.github.io/radio-mundial/install/**
+**👉 https://magixnvrsk.github.io/MagixRadio/install/**
 
-**📖 Manual:** https://magixnvrsk.github.io/radio-mundial/manual/
+**📖 Manual:** https://magixnvrsk.github.io/MagixRadio/manual/
 
 **🖨️ 3D case:** [MakerWorld](https://makerworld.com/en/models/3568249) · [Printables](https://www.printables.com/model/1905906) (files also in [`enclosure/compact`](enclosure/compact))
 
@@ -27,7 +27,7 @@ The firmware is the same for both: install it once and it adapts to what you con
 | What you need | Only the Freenove kit (and the printed case) | The basic build plus a PCM5102A DAC, 2 × 18650 cells in parallel, a small switch and a deeper back cover |
 | Sound | Built-in speaker | Built-in speaker or line out (3.5 mm jack) to an amplifier, powered speakers or headphones |
 | Power | USB-C | USB-C or battery, with a switch |
-| Guide | [Manual](https://adriancubasalvarez.github.io/radio-mundial/manual/) | [Backpack build](https://magixnvrsk.github.io/radio-mundial/manual/backpack.html) · files in [`enclosure/dac`](enclosure/dac) and [`dac-kit`](dac-kit) |
+| Guide | [Manual](https://magixnvrsk.github.io/MagixRadio/manual/) | [Backpack build](https://magixnvrsk.github.io/MagixRadio/manual/backpack.html) · files in [`enclosure/dac`](enclosure/dac) and [`dac-kit`](dac-kit) |
 
 ## Where to buy
 
