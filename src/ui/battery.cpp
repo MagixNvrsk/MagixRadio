@@ -39,10 +39,8 @@
 #include <string.h>
 
 #define PERIODO_MS   5000  /* ms entre lecturas */
-#define MARGEN_X     8     /* separación del borde izquierdo */
-#define MARGEN_Y     18    /* centro del icono a la misma altura que el
-                             centro del texto del pie de la pantalla principal
-                             (radio_20, línea de 25 px en y 197-222) */
+#define MARGEN_X     8     /* margen desde el borde derecho */
+#define MARGEN_Y     3     /* franja superior de estado */
 #define ENTRE_ICONOS 6     /* separación entre la batería y la WiFi */
 
 /* Lo que ocupan el icono de batería y su margen: lo que las pantallas
@@ -89,27 +87,22 @@ static lv_coord_t ancho_texto(const char *texto)
     return lv_txt_get_width(texto, strlen(texto), &radio_20, 0, LV_TEXT_FLAG_NONE);
 }
 
-/* Coloca la WiFi a la derecha de la batería (o en el borde) y calcula el
- * ancho que deben reservar las pantallas */
+/* Indicadores en la esquina superior derecha; la franja inferior queda libre. */
 static void colocar(void)
 {
     bool hay_bateria = nivel != BAT_LEVEL_FULL || interruptor_apagado;
     bool hay_wifi = nivel_wifi != WIFI_BIEN;
-    lv_coord_t x_wifi = MARGEN_X;
-    if (hay_bateria) {
-        x_wifi = MARGEN_X + ancho_texto(texto_bateria()) + ENTRE_ICONOS;
-    }
-    lv_obj_align(icono_wifi, LV_ALIGN_BOTTOM_LEFT, x_wifi, -MARGEN_Y);
-
+    lv_coord_t derecha = PANTALLA_ANCHO - MARGEN_X;
     if (hay_wifi) {
-        ancho_reserva = x_wifi + ancho_texto(LV_SYMBOL_WIFI) + 2;
-    } else if (interruptor_apagado) {
-        ancho_reserva = MARGEN_X + ancho_texto(texto_bateria()) + 2;
-    } else if (hay_bateria) {
-        ancho_reserva = ALTO_RESERVA;  /* como antes, con solo la batería */
-    } else {
-        ancho_reserva = 0;
+        derecha -= ancho_texto(LV_SYMBOL_WIFI);
+        lv_obj_set_pos(icono_wifi, derecha, MARGEN_Y);
     }
+    if (hay_bateria) {
+        derecha -= ancho_texto(texto_bateria());
+        if (hay_wifi) derecha -= ENTRE_ICONOS;
+        lv_obj_set_pos(icono, derecha, MARGEN_Y);
+    }
+    ancho_reserva = 0;
 }
 
 static bool mirar_bateria(void)
@@ -200,7 +193,7 @@ void bateria_iniciar(void)
 {
     icono = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono, &radio_20, 0);
-    lv_obj_align(icono, LV_ALIGN_BOTTOM_LEFT, MARGEN_X, -MARGEN_Y);
+    lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, MARGEN_Y);
     lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
 
     icono_wifi = lv_label_create(lv_layer_top());
