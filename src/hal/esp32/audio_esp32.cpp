@@ -53,7 +53,7 @@ static bool tono_pedido = false;
 static bool preparar_pedido = false;
 static int volumen_pedido = -1;
 static int salida_pedida = -1;  /* 0 integrado, 1 externo, -1 nada pedido */
-static char ruta_pedida[144];   /* mp3 с карты памяти */
+static char ruta_pedida[256];   /* mp3 с карты памяти */
 static bool hay_ruta_pedida = false;
 static bool pausa_pedida = false;
 
@@ -292,7 +292,7 @@ static void tarea_audio(void *parametro)
     for (;;) {
         bool conectar = false, parar = false, tono = false;
         bool conectar_archivo = false, pausa = false;
-        char ruta[144];
+        char ruta[256];
         ruta[0] = '\0';
         int volumen = -1;
         xSemaphoreTake(cerrojo, portMAX_DELAY);
