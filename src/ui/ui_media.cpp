@@ -341,7 +341,6 @@ static lv_obj_t *video_progress;
 static lv_timer_t *video_frame_timer;
 static lv_timer_t *video_hide_timer;
 static bool video_playing;
-static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
 static lv_img_dsc_t video_desc;
@@ -517,32 +516,6 @@ static void video_frame_cb(lv_timer_t *timer)
 
 static void video_open(int file_index);
 
-static void video_move(int direction)
-{
-    if (display_count <= 0 || video_position < 0) return;
-    int p = video_position + direction;
-    while (p >= 0 && p < display_count) {
-        int file_index = display_map[p];
-        if (types[file_index] == HAL_SD_AVI) {
-            video_open(file_index);
-            return;
-        }
-        p += direction;
-    }
-}
-
-static void video_previous_event(lv_event_t *e)
-{
-    (void)e;
-    video_move(-1);
-}
-
-static void video_next_event(lv_event_t *e)
-{
-    (void)e;
-    video_move(1);
-}
-
 static void video_toggle_event(lv_event_t *e)
 {
     (void)e;
@@ -583,20 +556,6 @@ static void video_back_event(lv_event_t *e)
 
 static void video_open(int file_index)
 {
-    /* If another clip is already open, detach its delete handler before
-     * replacing the shared decoder state with the next clip. */
-    if (video_image != NULL) {
-        if (screen != NULL) lv_obj_remove_event_cb(screen, video_screen_deleted);
-        if (video_frame_timer != NULL) { lv_timer_del(video_frame_timer); video_frame_timer = NULL; }
-        if (video_hide_timer != NULL) { lv_timer_del(video_hide_timer); video_hide_timer = NULL; }
-        avi_reader_close();
-        if (video_pixels != NULL) { free(video_pixels); video_pixels = NULL; }
-        video_image = NULL;
-    }
-    video_position = -1;
-    for (int i = 0; i < display_count; ++i) {
-        if (display_map[i] == file_index) { video_position = i; break; }
-    }
     list = NULL;
     hint = NULL;
     video_image = NULL;
@@ -640,23 +599,11 @@ static void video_open(int file_index)
     lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *previous = lv_btn_create(video_controls);
-    lv_obj_set_size(previous, 48, 30);
-    lv_obj_align(previous, LV_ALIGN_LEFT_MID, 42, 0);
-    lv_obj_add_event_cb(previous, video_previous_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(previous), LV_SYMBOL_LEFT);
-
     video_play_button = lv_btn_create(video_controls);
-    lv_obj_set_size(video_play_button, 56, 30);
+    lv_obj_set_size(video_play_button, 64, 30);
     lv_obj_center(video_play_button);
     lv_obj_add_event_cb(video_play_button, video_toggle_event, LV_EVENT_CLICKED, NULL);
     lv_label_set_text(lv_label_create(video_play_button), LV_SYMBOL_PAUSE);
-
-    lv_obj_t *next = lv_btn_create(video_controls);
-    lv_obj_set_size(next, 48, 30);
-    lv_obj_align(next, LV_ALIGN_RIGHT_MID, -42, 0);
-    lv_obj_add_event_cb(next, video_next_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(next), LV_SYMBOL_RIGHT);
 
     video_playing = opened;
     if (opened) {
