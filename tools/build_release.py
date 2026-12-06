@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-SALIDA = RAIZ / "docs" / "firmware"  # used by /install/ (English) and /instalar/ (Russian)
+SALIDA = RAIZ / "docs" / "firmware"  # used by /install/ (English) and /install/ru/ (Russian)
 BOOT_APP0 = Path.home() / ".platformio" / "packages" / "framework-arduinoespressif32" / \
     "tools" / "partitions" / "boot_app0.bin"
 

@@ -1,5 +1,5 @@
 """
-build_tono.py — Genera el tono de emergencia de las alarmas (data/alarma.mp3).
+build_tone.py — Genera el tono de emergencia de las alarmas (data/alarma.mp3).
 
 Suena si a la hora de la alarma no hay WiFi o falla la emisora. Es original:
 tres notas de campana sintetizadas aquí mismo, sin grabaciones de nadie.
@@ -7,7 +7,7 @@ tres notas de campana sintetizadas aquí mismo, sin grabaciones de nadie.
 Requisitos: ffmpeg en el PATH.
 
 Uso:
-  python tools/build_tono.py
+  python tools/build_tone.py
 """
 
 import math

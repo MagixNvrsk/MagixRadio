@@ -47,7 +47,7 @@ CACHE = TOOLS / "cache"
 PREVIEW = TOOLS / "preview"
 DATA = RAIZ / "data"
 MAPAS = DATA / "mapas"
-CONFIG = TOOLS / "config_regiones.json"
+CONFIG = TOOLS / "config_regions.json"
 
 URL_NATURAL_EARTH = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/"

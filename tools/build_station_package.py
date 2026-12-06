@@ -10,7 +10,7 @@ Package format (if changed, update actualizar_esp32.cpp as well):
   one "RM1" line; then, for each file, a "path<TAB>size" line followed by its bytes.
 
 Usage:
-  python tools/build_paquete.py
+  python tools/build_station_package.py
 """
 import zlib
 from datetime import date
