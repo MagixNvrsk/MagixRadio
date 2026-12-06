@@ -72,7 +72,6 @@ static int draw_photo_block(JPEGDRAW *block)
 static void photo_free_pixels(void)
 {
     if (photo_image != NULL) lv_img_set_src(photo_image, NULL);
-    photo_image = NULL;
     if (photo_pixels != NULL) {
         free(photo_pixels);
         photo_pixels = NULL;
@@ -88,6 +87,7 @@ static void photo_screen_deleted(lv_event_t *e)
         photo_timer = NULL;
     }
     photo_free_pixels();
+    photo_image = NULL;
     photo_status = NULL;
     photo_play_button = NULL;
 }
@@ -249,6 +249,10 @@ static void photo_open(int file_index)
     }
     if (photo_position < 0) return;
 
+    /* The browser screen is replaced by the viewer; do not keep stale LVGL
+     * child pointers that would be deleted with the old screen. */
+    list = NULL;
+    hint = NULL;
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
     lv_obj_t *header = comun_cabecera(viewer, names[file_index], false, &title);
