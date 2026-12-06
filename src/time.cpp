@@ -1,4 +1,4 @@
-#include "time.h"
+#include "radio_time.h"
 #include "hal.h"
 #include "language.h"
 #include "settings.h"

@@ -5,7 +5,7 @@
 #include "alarms.h"
 #include "hal.h"
 #include "light.h"
-#include "time.h"
+#include "radio_time.h"
 #include "ui/nav.h"
 #include "ui/ui.h"
 

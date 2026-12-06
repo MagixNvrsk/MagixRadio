@@ -22,7 +22,7 @@
 #include "alarms.h"
 #include "hal.h"
 #include "language.h"
-#include "time.h"
+#include "radio_time.h"
 
 #include <lvgl.h>
 #include <stdio.h>

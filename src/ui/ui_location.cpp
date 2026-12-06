@@ -11,7 +11,7 @@
 #include "common.h"
 #include "battery.h"
 #include "settings.h"
-#include "time.h"
+#include "radio_time.h"
 #include "hal.h"
 #include "language.h"
 
