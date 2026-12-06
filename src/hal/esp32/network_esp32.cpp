@@ -12,7 +12,7 @@
  *    «Mis emisoras» (ver mis_emisoras_usb.cpp).
  */
 #include "hal.h"
-#include "marca.h"
+#include "brand.h"
 
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -43,7 +43,7 @@ static void abrir_portal(void)
 {
     Serial.printf("Abriendo el portal WiFi «%s»\n", nombre_portal);
     gestor.setConfigPortalBlocking(false);
-    gestor.setTitle(MARCA_NOMBRE);
+    gestor.setTitle(BRAND_NAME);
     std::vector<const char *> menu = {"wifi"};
     gestor.setMenu(menu);
     gestor.setConnectTimeout(15);
@@ -102,7 +102,7 @@ static bool orden_improv(improv::ImprovCommand orden)
         return true;
 
     case improv::GET_DEVICE_INFO:
-        respuesta_improv(improv::GET_DEVICE_INFO, {MARCA_NOMBRE, MARCA_VERSION, "ESP32", MARCA_NOMBRE});
+        respuesta_improv(improv::GET_DEVICE_INFO, {BRAND_NAME, BRAND_VERSION, "ESP32", BRAND_NAME});
         return true;
 
     case improv::GET_WIFI_NETWORKS: {
