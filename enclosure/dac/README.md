@@ -2,17 +2,17 @@
 
 *[Español más abajo](#español)* · **Printed and tested.** Build guide: [backpack build](https://adriancubasalvarez.github.io/radio-mundial/manual/backpack.html).
 
-A deeper back cover for the [small case](../pequena/) that holds a **PCM5102A DAC
+A deeper back cover for the [small case](../compact/) that holds a **PCM5102A DAC
 with a line-out jack** and a **battery**. The front is **unchanged**: the backpack
 replaces the flat back cover and uses the same 4 screw holes.
 
-![Inside, with the battery (blue) and the DAC (purple)](img/mochila_con_bateria.png)
+![Inside, with the battery (blue) and the DAC (purple)](img/backpack_with_battery.png)
 
 | File | What it is |
 |---|---|
-| `mochila_dac.step` / `.stl` / `.3mf` | The backpack, in print orientation (bottom on the bed) |
-| `mochila_dac_montaje.step` | The same part in the front's coordinates, to check the assembly in CAD |
-| `mochila_dac.py` | Parametric model (CadQuery): every size is a variable at the top |
+| `backpack_dac.step` / `.stl` / `.3mf` | The backpack, in print orientation (bottom on the bed) |
+| `backpack_dac_assembly.step` | The same part in the front's coordinates, to check the assembly in CAD |
+| `backpack_dac.py` | Parametric model (CadQuery): every size is a variable at the top |
 | `vistas.py` | Renders the views in `img/` |
 
 **Inside** (from the USB-C side):
@@ -35,7 +35,7 @@ replaces the flat back cover and uses the same 4 screw holes.
 
 Wiring: [`kit_dac`](../../kit_dac/) (PDF guide).
 
-Rebuild: `python mochila_dac.py` and `python vistas.py` (needs CadQuery).
+Rebuild: `python backpack_dac.py` and `python render_views.py` (needs CadQuery).
 
 License: **CC BY-NC-SA 4.0**.
 
@@ -45,15 +45,15 @@ License: **CC BY-NC-SA 4.0**.
 
 **Impresa y probada.** Guía de montaje: [montaje con mochila](https://adriancubasalvarez.github.io/radio-mundial/manual/es/mochila.html).
 
-Tapa trasera más profunda para la [carcasa pequeña](../pequena/), con sitio para un
+Tapa trasera más profunda para la [carcasa pequeña](../compact/), con sitio para un
 **DAC PCM5102A con salida de jack** y una **batería**. El **frontal no cambia**: la
 mochila sustituye a la tapa plana y usa los mismos 4 tornillos.
 
 | Archivo | Qué es |
 |---|---|
-| `mochila_dac.step` / `.stl` / `.3mf` | La mochila, ya orientada para imprimir (fondo sobre la cama) |
-| `mochila_dac_montaje.step` | La misma pieza en los ejes del frontal, para comprobar el montaje en CAD |
-| `mochila_dac.py` | Modelo paramétrico (CadQuery): todas las medidas son variables al principio |
+| `backpack_dac.step` / `.stl` / `.3mf` | La mochila, ya orientada para imprimir (fondo sobre la cama) |
+| `backpack_dac_assembly.step` | La misma pieza en los ejes del frontal, para comprobar el montaje en CAD |
+| `backpack_dac.py` | Modelo paramétrico (CadQuery): todas las medidas son variables al principio |
 | `vistas.py` | Genera las vistas de `img/` |
 
 **Dentro** (desde el lado del USB-C):
@@ -76,6 +76,6 @@ mochila sustituye a la tapa plana y usa los mismos 4 tornillos.
 
 Conexiones: [`kit_dac`](../../kit_dac/) (guía en PDF).
 
-Regenerar: `python mochila_dac.py` y `python vistas.py` (hace falta CadQuery).
+Regenerar: `python backpack_dac.py` y `python render_views.py` (hace falta CadQuery).
 
 Licencia: **CC BY-NC-SA 4.0**.

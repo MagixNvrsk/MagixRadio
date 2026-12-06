@@ -1,10 +1,10 @@
 """
-Vistas en PNG de la mochila para revisarla sin abrir un programa de CAD
+PNG views of the backpack for inspection without opening a CAD application
 (render con VTK, que viene con CadQuery):
-  img/mochila_interior.png     la mochila por dentro, vacía
-  img/mochila_con_bateria.png  igual, con la batería (azul) y el DAC (morado)
+  img/backpack_inside.png     la mochila por dentro, vacía
+  img/backpack_with_battery.png  igual, con la batería (azul) y el DAC (morado)
   img/conjunto.png             frontal + mochila montados
-  img/mochila_fondo.png        la mochila por fuera (rejilla, cajeados, patas)
+  img/backpack_back.png        la mochila por fuera (rejilla, cajeados, patas)
   img/jack.png                 el lateral del USB-C, con el agujero del jack
 
 Uso:  python vistas.py
@@ -14,7 +14,7 @@ import pathlib
 import cadquery as cq
 import vtk
 
-import mochila_dac as m
+import backpack_dac as m
 
 AQUI = pathlib.Path(__file__).resolve().parent
 IMG = AQUI / "img"
@@ -64,8 +64,8 @@ def foto(piezas, camara, nombre, arriba=(0, 0, 1), ancho=1100, alto=760):
 
 
 if __name__ == "__main__":
-    mochila = m.mochila()
-    frontal = cq.importers.importStep(str(AQUI.parent / "pequena" / "front.step"))
+    mochila = m.backpack()
+    frontal = cq.importers.importStep(str(AQUI.parent / "compact" / "front.step"))
     # batería y DAC se colocan en los ejes locales y se pasan a los del frontal
     bateria = m.a_montaje(cq.Workplane("YZ", origin=(m.X_SUELO - m.BAT_H, m.BAT_Y, m.BAT_Z))
                           .rect(m.BAT_L, m.BAT_A).extrude(m.BAT_H))
@@ -75,11 +75,11 @@ if __name__ == "__main__":
 
     AMARILLO, OCRE = "#f2c230", "#d9a400"
     # por dentro: cámara del lado del frontal (+X), algo por arriba
-    foto([(mochila, AMARILLO)], (200, -60, 90), "mochila_interior.png")
+    foto([(mochila, AMARILLO)], (200, -60, 90), "backpack_inside.png")
     foto([(mochila, AMARILLO), (bateria, "#3a7bd5"), (dac, "#8e44ad")], (200, -60, 90),
-         "mochila_con_bateria.png")
+         "backpack_with_battery.png")
     # el conjunto, visto desde atrás y del lado del USB-C
     foto([(frontal, AMARILLO), (mochila, OCRE)], (-160, -170, 90), "conjunto.png")
-    foto([(mochila, AMARILLO)], (-220, 60, -80), "mochila_fondo.png")
+    foto([(mochila, AMARILLO)], (-220, 60, -80), "backpack_back.png")
     # el jack está en la pared -Y (lado del USB-C): la cámara va por ese lado
     foto([(mochila, AMARILLO)], (-40, -220, 10), "jack.png")

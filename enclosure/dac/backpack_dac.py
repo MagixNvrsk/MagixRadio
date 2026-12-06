@@ -1,6 +1,6 @@
 """
 Radio Mundial con DAC y batería: tapa trasera hueca («mochila») para la
-carcasa pequeña de Adrián (carcasa/pequena), que sustituye a la tapa plana.
+carcasa pequeña de Adrián (enclosure/compact), que sustituye a la tapa plana.
 
 El frontal NO cambia: la mochila se atornilla en sus mismos 4 agujeros.
 Dentro lleva, de izquierda a derecha mirando por detrás desde el USB-C:
@@ -25,8 +25,8 @@ X = X0 y el fondo en X = X0 + FONDO, y al final se refleja (x -> X0 - x)
 para ponerlo detrás del frontal. Después se añaden el borde y las patas, ya
 en los ejes del frontal.
 
-Uso (con CadQuery instalado):   python mochila_dac.py
-Salida en esta carpeta: mochila_dac.step / .stl / .3mf (ya orientados para
+Uso (con CadQuery instalado):   python backpack_dac.py
+Salida en esta carpeta: backpack_dac.step / .stl / .3mf (ya orientados para
 imprimir: el fondo sobre la cama) y vistas en img/.
 """
 import math
@@ -122,7 +122,7 @@ assert INTERRUPTOR_Z - INTERRUPTOR_ALTO / 2 > TUBO_R + TUBO_PARED + 0.5, "el int
 
 # Borde de centrado: el mismo marco de la tapa original (back_cover.step),
 # 2 mm de alto, que entra en el frontal por dentro de las torres de los tornillos
-TAPA_ORIGINAL = AQUI.parent / "pequena" / "back_cover.step"
+TAPA_ORIGINAL = AQUI.parent / "compact" / "back_cover.step"
 
 # Patas traseras: siguen el plano de apoyo de las patas del frontal, que están
 # inclinadas 5° (Z = -35,1 en X = 0,9 y Z = -36,3 en X = 14,8, medido en
@@ -334,7 +334,7 @@ def patas(pieza):
     return pieza
 
 
-def mochila():
+def backpack():
     p = caja()
     p = torres(p)
     p = cuna_bateria(p)
@@ -356,14 +356,14 @@ def para_imprimir(p):
 
 
 if __name__ == "__main__":
-    pieza = mochila()
-    cq.exporters.export(pieza, str(AQUI / "mochila_dac_montaje.step"))  # en ejes del frontal
+    pieza = backpack()
+    cq.exporters.export(pieza, str(AQUI / "backpack_dac_montaje.step"))  # en ejes del frontal
     imp = para_imprimir(pieza)
     bb = imp.val().BoundingBox()
     imp = imp.translate((0, 0, -bb.zmin))
-    cq.exporters.export(imp, str(AQUI / "mochila_dac.step"))
-    cq.exporters.export(imp, str(AQUI / "mochila_dac.stl"), tolerance=0.05, angularTolerance=0.1)
-    cq.exporters.export(imp, str(AQUI / "mochila_dac.3mf"), tolerance=0.05, angularTolerance=0.1)
+    cq.exporters.export(imp, str(AQUI / "backpack_dac.step"))
+    cq.exporters.export(imp, str(AQUI / "backpack_dac.stl"), tolerance=0.05, angularTolerance=0.1)
+    cq.exporters.export(imp, str(AQUI / "backpack_dac.3mf"), tolerance=0.05, angularTolerance=0.1)
     bb = pieza.val().BoundingBox()
     print(f"Mochila: {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, "
           f"volumen {pieza.val().Volume() / 1000:.1f} cm3")
