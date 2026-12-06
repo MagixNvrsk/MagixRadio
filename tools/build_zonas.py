@@ -1,16 +1,17 @@
 """
-Genera src/zonas.h: la zona horaria de cada país, con sus reglas de verano,
-para enseñar la hora local de la emisora que suena.
+Generate src/zonas.h with each country's time zone and daylight-saving rules,
+so the local time of the currently playing station can be displayed.
 
-Cada emisora solo sabe de qué país es, así que los países con varias zonas
-usan la de su capital o la de su ciudad más poblada (ver ZONA_PRINCIPAL).
+Each station only identifies its country. For countries with multiple time
+zones, use the capital's zone or the zone of the most populated city
+(see ZONA_PRINCIPAL).
 
-La regla POSIX solo describe el patrón de siempre. Si un país tiene una
-excepción ya decidida (Cuba sigue en horario de verano hasta noviembre de
-2027), la tabla lleva además una regla fija y la fecha en que termina. Conviene
-regenerar el archivo de vez en cuando, con tzdata al día.
+The POSIX rule describes the recurring pattern. If a country has a known
+temporary exception (Cuba remains on daylight time until November 2027),
+the table also stores a fixed rule and its end date. Regenerate this file
+occasionally with an up-to-date tzdata package.
 
-Uso:
+Usage:
   python tools/build_zonas.py
 """
 import importlib.resources
@@ -25,7 +26,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 PAISES = RAIZ / "data" / "paises.txt"
 DESTINO = RAIZ / "src" / "zonas.h"
 
-# Países cuya primera zona en la base de datos no es la de la capital
+# Countries whose first database time zone is not the capital's time zone.
 ZONA_PRINCIPAL = {
     "AU": "Australia/Sydney",
     "BR": "America/Sao_Paulo",
@@ -35,7 +36,7 @@ ZONA_PRINCIPAL = {
     "MX": "America/Mexico_City",
     "RU": "Europe/Moscow",
     "US": "America/New_York",
-    "XK": "Europe/Belgrade",  # Kosovo no tiene zona propia en la base de datos
+    "XK": "Europe/Belgrade",  # Kosovo has no separate time zone in the database.
 }
 
 
@@ -47,7 +48,7 @@ def carpeta_zonas():
 
 
 def zonas_por_pais():
-    """Primera zona de cada país en zone.tab, la tabla oficial de la base."""
+    """Return each country's first zone in zone.tab, the database's official table."""
     zonas = {}
     for linea in (carpeta_zonas() / "zone.tab").read_text(encoding="utf-8").splitlines():
         if linea and not linea.startswith("#"):
@@ -57,17 +58,17 @@ def zonas_por_pais():
 
 
 def regla_posix(zona):
-    """Regla de la zona en formato POSIX: es la última línea de su archivo."""
+    """Return the POSIX rule: the last line in the zone's file."""
     archivo = carpeta_zonas().joinpath(*zona.split("/"))
     return archivo.read_bytes().rstrip(b"\n").rsplit(b"\n", 1)[-1].decode("ascii")
 
 
 def ultimo_cambio(zona):
-    """Fecha (segundos Unix) del último cambio escrito en el archivo de la zona."""
+    """Return the Unix timestamp of the last transition stored in the zone file."""
     datos = carpeta_zonas().joinpath(*zona.split("/")).read_bytes()
     cabecera = ">4sc15x6I"
     isut, isstd, leap, tiempos, tipos, letras = struct.unpack(cabecera, datos[:44])[2:]
-    # El primer bloque es de 32 bits; el de 64 bits viene detrás
+    # The first block uses 32-bit timestamps; the 64-bit block follows it.
     inicio = 44 + tiempos * 5 + tipos * 6 + letras + leap * 8 + isstd + isut
     tiempos = struct.unpack(cabecera, datos[inicio:inicio + 44])[5]
     if tiempos == 0:
@@ -76,7 +77,7 @@ def ultimo_cambio(zona):
 
 
 def regla_fija(zona):
-    """Regla POSIX sin cambios de hora con la hora que rige ahora en la zona."""
+    """Return a no-DST POSIX rule with the zone's current UTC offset."""
     ahora = datetime.now(timezone.utc).astimezone(ZoneInfo(zona))
     minutos = -int(ahora.utcoffset().total_seconds()) // 60
     nombre = ahora.tzname()
@@ -87,14 +88,13 @@ def regla_fija(zona):
 
 
 def fila_c(codigo, zona):
-    """Una fila de la tabla: {código, regla} o, con excepción, {código, regla
-    fija, fecha de fin, regla de después}."""
+    """Build a table row: {code, rule}, or {code, fixed rule, end date, next rule}."""
     regla = regla_posix(zona)
     fin = ultimo_cambio(zona)
-    # Palestina tiene cambios escritos hasta 2086 (dependen del Ramadán): eso no
-    # es una excepción pasajera, y una regla fija la dejaría sin cambios de hora
+    # Palestine has transitions listed through 2086 (depending on Ramadan).
+    # This is not a temporary exception, so a fixed rule would remove DST changes.
     if time.time() < fin < time.time() + MAXIMO_EXCEPCION_S:
-        print(f"  {codigo}: regla temporal hasta {datetime.fromtimestamp(fin, timezone.utc):%Y-%m-%d}")
+        print(f"  {codigo}: temporary rule until {datetime.fromtimestamp(fin, timezone.utc):%Y-%m-%d}")
         return f'    {{"{codigo}", "{regla_fija(zona)}", {fin}, "{regla}"}},'
     return f'    {{"{codigo}", "{regla}"}},'
 
@@ -110,11 +110,11 @@ def main():
         else:
             faltan.append(codigo)
     if faltan:
-        sys.exit(f"Países sin zona: {' '.join(faltan)}")
+        sys.exit(f"Countries without a time zone: {' '.join(faltan)}")
 
     lineas = [
-        "/* Generado por tools/build_zonas.py: no editar a mano.",
-        " * Zona horaria de cada país (regla POSIX), ordenada por código. */",
+        "/* Generated by tools/build_zonas.py: do not edit manually.",
+        " * Country time zones (POSIX rules), sorted by country code. */",
         "#pragma once",
         "",
         "#include <stdint.h>",
@@ -122,8 +122,8 @@ def main():
         "typedef struct {",
         "    char codigo[3];",
         "    const char *regla;",
-        "    uint32_t hasta;       /* si hay excepción, cuándo acaba (segundos Unix) */",
-        "    const char *despues;  /* y la regla que sigue */",
+        "    uint32_t hasta;       /* if an exception exists, when it ends (Unix timestamp) */",
+        "    const char *despues;  /* and the rule that applies afterwards */",
         "} ZonaPais;",
         "",
         "static const ZonaPais ZONAS[] = {",
@@ -131,7 +131,7 @@ def main():
     lineas += filas
     lineas += ["};", ""]
     DESTINO.write_text("\n".join(lineas), encoding="utf-8", newline="\n")
-    print(f"{len(filas)} países en {DESTINO.relative_to(RAIZ)}")
+    print(f"{len(filas)} countries in {DESTINO.relative_to(RAIZ)}")
 
 
 if __name__ == "__main__":
