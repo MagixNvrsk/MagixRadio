@@ -255,8 +255,9 @@ static void actualizar_reloj(void)
     if (hal_fecha(&anio, &mes, &dia, &semana)) {
         char f[60];
         if (idioma_es) {
-            snprintf(f, sizeof(f), "%s, %d de %s", nombre_dia(semana, false), dia, nombre_mes(mes));
-            f[0] = (char)(f[0] - 'a' + 'A');  /* «Martes», con mayúscula */
+            /* По-русски: «воскресенье, 6 декабря» — без «de» и без смены
+             * регистра первого байта (он ломал UTF-8, «в» терялась) */
+            snprintf(f, sizeof(f), "%s, %d %s", nombre_dia(semana, false), dia, nombre_mes(mes));
         } else {
             snprintf(f, sizeof(f), "%s, %s %d", nombre_dia(semana, false), nombre_mes(mes), dia);
         }
