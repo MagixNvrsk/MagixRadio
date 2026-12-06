@@ -40,8 +40,9 @@ typedef struct {
     uint8_t volumen;          /* 0..100 */
     uint16_t reposo_s;        /* seconds without input before sleep (0 = never) */
     bool reanudar;            /* resume the last station on startup */
-    bool sonaba;              /* whether it was playing last time: if the user stopped it, do not
-                                 resume playback on startup or after a reboot */
+    bool sonaba;              /* whether playback was active at shutdown */
+    uint8_t modo_ultimo;      /* 1 = internet radio, 2 = SD MP3 */
+    char ultimo_mp3[256];     /* full path of the last selected SD track */
     bool idioma_elegido;      /* false: ask for the language on first startup */
     bool ruso;                /* true: Russian; false: English */
     uint8_t luz;              /* ModoLuz (luz.h): apagada, estado o al ritmo */
@@ -82,6 +83,8 @@ void ajustes_recordar_ultima(const Emisora *emisora, const Pais *pais);
 
 /* The user stopped playback: do not resume automatically at startup. */
 void ajustes_recordar_parada(void);
+void ajustes_recordar_modo(uint8_t modo);
+void ajustes_recordar_mp3(const char *ruta);
 
 /* A station failed despite a working Wi-Fi connection: record and save it. */
 void ajustes_anotar_fallo(const char *url);
