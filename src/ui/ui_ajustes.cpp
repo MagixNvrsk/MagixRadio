@@ -174,9 +174,9 @@ static void al_luz(lv_event_t *e)
 static const char *texto_brillo(void)
 {
     switch (ajustes.luz_brillo) {
-    case 0: return TR("Glow: low", "Подсветка: низкая");
-    case 1: return TR("Glow: medium", "Подсветка: средняя");
-    default: return TR("Glow: high", "Подсветка: высокая");
+    case 0: return TR("Glow: low", "Экран: низкая");
+    case 1: return TR("Glow: medium", "Экран: средняя");
+    default: return TR("Glow: high", "Экран: высокая");
     }
 }
 
@@ -259,7 +259,7 @@ static void deslizador_apagar(lv_obj_t *padre)
     lv_obj_add_event_cb(d, al_deslizar, LV_EVENT_RELEASED, NULL);
 
     lv_obj_t *etiqueta = lv_label_create(d);
-    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Проведите, чтобы выключить"));
+    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Проведите — выключить"));
     lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_center(etiqueta);
