@@ -1,9 +1,10 @@
-name: Тестовая сборка FNK0104 (SD MP3)
+name: FNK0104 test build (SD MP3)
 
 on:
   push:
     branches:
       - fix/sd-mp3-player
+      - refactor/english-russian
     paths:
       - 'src/**'
       - 'include/**'
@@ -21,19 +22,19 @@ jobs:
   build-test-installer:
     runs-on: ubuntu-latest
     steps:
-      - name: Получить исходный код
+      - name: Checkout source
         uses: actions/checkout@v4
-      - name: Установить Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Установить инструменты сборки
+      - name: Install build tools
         run: pip install platformio esptool
-      - name: Подготовить шрифты
+      - name: Prepare fonts
         run: python tools/build_fonts.py
-      - name: Собрать прошивку и manifest
+      - name: Build firmware and manifest
         run: python tools/build_release.py fnk0104
-      - name: Запретить очистку пользовательской памяти
+      - name: Preserve user settings partition
         run: |
           python - <<'PY'
           import json
@@ -43,7 +44,7 @@ jobs:
           data["new_install_prompt_erase"] = False
           p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
           PY
-      - name: Подготовить автономный комплект установщика
+      - name: Prepare standalone installer package
         run: |
           mkdir -p test-installer/firmware
           cp docs/test-sd-mp3/index.html test-installer/index.html
@@ -62,7 +63,7 @@ jobs:
           однако тестовую прошивку всё равно используйте на свой риск.
           EOF
           ls -lh test-installer test-installer/firmware
-      - name: Загрузить комплект тестового установщика
+      - name: Upload test installer package
         uses: actions/upload-artifact@v4
         with:
           name: radio-mundial-fnk0104-sd-mp3-test

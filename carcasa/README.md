@@ -1,6 +1,6 @@
 # Radio Mundial — 3D printed cases
 
-**English** · [Русский](README.ru.md)
+**English · Русский**
 
 | Folder | What it is | Status |
 |---|---|---|
