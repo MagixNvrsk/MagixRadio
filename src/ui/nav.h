@@ -91,3 +91,5 @@ void buscar_desde_cero(void);
 
 /* Pone a sonar nav.emisora (de nav.pais) y la recuerda como última */
 void nav_reproducir(void);
+/* Restore the last SD MP3 after power-up. */
+bool ui_archivos_reanudar(const char *ruta);
