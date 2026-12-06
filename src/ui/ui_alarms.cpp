@@ -3,7 +3,7 @@
  * suena. La lista se abre desde el menú de ajustes.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
 #include "ui.h"
 #include "settings.h"

@@ -9,7 +9,7 @@
  *   «Mis emisoras» las que añadió el usuario desde la página de instalación.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
 #include "hal.h"
 #include "language.h"

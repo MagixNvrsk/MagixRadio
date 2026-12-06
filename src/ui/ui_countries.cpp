@@ -4,7 +4,7 @@
  * emisoras tiene cada uno; los que no tienen ninguna salen apagados.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "hal.h"
 
 #include <lvgl.h>

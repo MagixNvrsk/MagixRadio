@@ -1,9 +1,9 @@
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
 #include "nav.h"
 #include "hal.h"
 #include "ui.h"
-#include "imagen.h"
+#include "image.h"
 
 #include <ctype.h>
 #include <string.h>

@@ -4,9 +4,9 @@
  */
 #include "ui.h"
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "hal.h"
-#include "imagen.h"
+#include "image.h"
 #include "marca.h"
 #include "settings.h"
 #include "language.h"

@@ -11,7 +11,7 @@
  * звучать — навигация их не трогает.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "ui.h"
 #include "hal.h"
 #include "alarms.h"

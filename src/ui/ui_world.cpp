@@ -11,9 +11,9 @@
  */
 #include "ui.h"
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
-#include "mapa.h"
+#include "map.h"
 #include "settings.h"
 #include "hal.h"
 #include "language.h"

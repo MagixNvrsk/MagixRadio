@@ -5,7 +5,7 @@
  * pantalla, y desaparece sola cuando la radio ya está conectada.
  */
 #include "ui.h"
-#include "comun.h"
+#include "common.h"
 #include "hal.h"
 #include "language.h"
 

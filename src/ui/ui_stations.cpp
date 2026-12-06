@@ -3,7 +3,7 @@
  * Las emisoras se cargan al entrar y se liberan al salir.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "settings.h"
 #include "hal.h"
 #include "language.h"

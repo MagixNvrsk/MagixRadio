@@ -13,7 +13,7 @@
  * состояние держится в статике файла.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
 #include "settings.h"
 #include "hal.h"

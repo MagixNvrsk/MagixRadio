@@ -9,7 +9,7 @@
  */
 #include "ui.h"
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "settings.h"
 #include "battery.h"
 #include "alarms.h"

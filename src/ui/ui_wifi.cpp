@@ -12,7 +12,7 @@
  * Подключённая сеть запоминается и станет сетью по умолчанию.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "battery.h"
 #include "hal.h"
 #include "language.h"

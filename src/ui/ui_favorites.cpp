@@ -4,7 +4,7 @@
  * Favoritos). A la derecha, el código del país de cada una.
  */
 #include "nav.h"
-#include "comun.h"
+#include "common.h"
 #include "settings.h"
 #include "hal.h"
 #include "language.h"

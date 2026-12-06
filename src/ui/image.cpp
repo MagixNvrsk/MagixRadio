@@ -1,4 +1,4 @@
-#include "imagen.h"
+#include "image.h"
 #include "hal.h"
 
 #include <stdlib.h>

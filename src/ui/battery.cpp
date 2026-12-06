@@ -30,7 +30,7 @@
  * (listas, teclado, pie del mapamundi...).
  */
 #include "battery.h"
-#include "comun.h"
+#include "common.h"
 #include "hal.h"
 #include "settings.h"
 
