@@ -373,6 +373,7 @@ static void al_parar(lv_event_t *e)
 {
     (void)e;
     audio_parar();
+    ajustes_recordar_parada();
     limpiar_portada();
     pedida_repro = false;
     fallo_repro = false;
@@ -811,8 +812,38 @@ static void reproducir(int i)
     fallo_repro = false;
     modo_pleer = true;   /* тап по файлу — сразу окно плеера */
     audio_reproducir_archivo(ruta);
+    ajustes_recordar_mp3(ruta);
     crear_interfaz();
 }
+
+/* Restore the last selected MP3 after a cold boot. The player screen has
+ * already been created by nav_ir(PANT_ARCHIVOS), so we can safely rebuild
+ * the SD directory and reuse the normal playback path. */
+bool ui_archivos_reanudar(const char *ruta)
+{
+    if (ruta == NULL || ruta[0] != '/') return false;
+    char copia[256];
+    strncpy(copia, ruta, sizeof(copia) - 1);
+    copia[sizeof(copia) - 1] = '\\0';
+
+    char *nombre = strrchr(copia, '/');
+    if (nombre == NULL || nombre[1] == '\\0') return false;
+    *nombre++ = '\\0';
+    if (strlen(copia) >= sizeof(dir_actual)) return false;
+    strncpy(dir_actual, copia, sizeof(dir_actual) - 1);
+    dir_actual[sizeof(dir_actual) - 1] = '\\0';
+
+    num_entradas = hal_sd_entradas(dir_actual, nombres, tipos, MAX_ENTRADAS);
+    if (num_entradas <= 0) return false;
+    for (int i = 0; i < num_entradas; i++) {
+        if (tipos[i] == FILA_MP3 && strcmp(nombres[i], nombre) == 0) {
+            reproducir(i);
+            return true;
+        }
+    }
+    return false;
+}
+
 
 static void cargar_carpeta(void)
 {
@@ -873,6 +904,7 @@ static void vigilar(lv_timer_t *t)
             pedida_repro = false;
             reproducida = -1;
             modo_pleer = false;
+            ajustes_recordar_parada();
             crear_interfaz();
         }
         return;
