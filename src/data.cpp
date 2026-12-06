@@ -286,7 +286,7 @@ const char *datos_zona_pais(const char *codigo)
 
 bool datos_buscar_pais(const char *codigo, Pais *pais)
 {
-    /* paises.txt: «código<TAB>español<TAB>inglés» por línea; se lee línea a línea */
+    /* paises.txt: one code<TAB>Russian<TAB>English record per line. */
     HalArchivo *archivo = hal_archivo_abrir("paises.txt");
     if (archivo == NULL) {
         return false;
