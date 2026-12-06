@@ -29,7 +29,7 @@ static void empezar(void)
         return;
     }
 
-    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\\0') {
+    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\0') {
         nav_ir(PANT_ARCHIVOS);
         if (!ui_archivos_reanudar(ajustes.ultimo_mp3)) {
             /* No SD card or the saved file was removed: fall back safely. */
