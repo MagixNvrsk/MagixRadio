@@ -254,7 +254,7 @@ static void actualizar_reloj(void)
     int anio, mes, dia, semana;
     if (hal_fecha(&anio, &mes, &dia, &semana)) {
         char f[60];
-        if (idioma_es) {
+        if (language_ru) {
             /* По-русски: «воскресенье, 6 декабря» — без «de» и без смены
              * регистра первого байта (он ломал UTF-8, «в» терялась) */
             snprintf(f, sizeof(f), "%s, %d %s", nombre_dia(semana, false), dia, nombre_mes(mes));
@@ -321,7 +321,7 @@ static void actualizar_aire(void)
     lv_obj_set_x(aire_marca, (PANTALLA_ANCHO - 240) / 2 + i * 2 - 2);
     char pm[12];
     snprintf(pm, sizeof(pm), "%.1f", t->pm25);
-    if (idioma_es) {
+    if (language_ru) {
         char *punto = strchr(pm, '.');
         if (punto) *punto = ',';
     }

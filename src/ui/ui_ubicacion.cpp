@@ -236,7 +236,7 @@ static void buscar(void)
     }
     snprintf(url_busqueda, sizeof(url_busqueda),
              "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
-             MAX_CIUDADES, idioma_es ? "ru" : "en");
+             MAX_CIUDADES, language_ru ? "ru" : "en");
     estado = BUSQUEDA_EN_CURSO;
     mostrar_teclado(false);
     mostrar_resultados();
