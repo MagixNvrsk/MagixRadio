@@ -93,6 +93,7 @@ void nav_reproducir(void)
     nav.sonando = nav.emisora;
     nav.hay_sonando = true;
     ajustes_recordar_ultima(&nav.emisora, &nav.pais);
+    ajustes_recordar_modo(1);
     luz_emisora(nav.pais.codigo);
     printf("Reproduciendo: %s (%s)\n  %s\n", nav.emisora.nombre, nav.pais.codigo, nav.emisora.url);
 }
