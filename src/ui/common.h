@@ -9,14 +9,14 @@
 
 #define ALTO_CABECERA 30
 
-#define COLOR_FONDO      0x0B1D33
-#define COLOR_CABECERA   0x12304F
-#define COLOR_ACENTO     0xFFC845
+#define COLOR_FONDO      0x070D16
+#define COLOR_CABECERA   0x101D2B
+#define COLOR_ACENTO     0x19D8D0
 #define COLOR_TEXTO      0xFFFFFF
-#define COLOR_SECUNDARIO 0x9FB3C8
+#define COLOR_SECUNDARIO 0x91A8B9
 #define COLOR_ERROR      0xFF7A6B
-#define COLOR_VERDE      0x4CAF50  /* batería con carga */
-#define COLOR_LINEA      0x1E3A5C  /* separadores y fondo al pulsar */
+#define COLOR_VERDE      0x27D98B  /* batería con carga */
+#define COLOR_LINEA      0x1B3445  /* separadores y fondo al pulsar */
 
 /* Símbolos propios añadidos a nuestras fuentes (tools/build_fonts.py) */
 #define SIMBOLO_ESTRELLA  "\xEF\x80\x85" /* U+F005 */
