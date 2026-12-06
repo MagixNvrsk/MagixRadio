@@ -9,11 +9,11 @@
  *   0x06  Y, 8 bits bajos
  * Las coordenadas vienen del panel en vertical (240 × 320).
  */
-#include "placa.h"
+#include "board.h"
 
 #ifdef PLACA_FNK0104
 
-#include "tactil.h"
+#include "touch.h"
 #include "hal.h"
 
 #include <Arduino.h>

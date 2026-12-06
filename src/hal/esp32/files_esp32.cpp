@@ -7,7 +7,7 @@
  *   - Ajustes: NVS (Non-Volatile Storage) con la librería Preferences.
  */
 #include "hal.h"
-#include "placa.h"
+#include "board.h"
 
 #include <Arduino.h>
 #include <FS.h>

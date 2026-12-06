@@ -5,7 +5,7 @@
  * núcleo de Arduino (RMT).
  */
 #include "hal.h"
-#include "placa.h"
+#include "board.h"
 
 #include <Arduino.h>
 

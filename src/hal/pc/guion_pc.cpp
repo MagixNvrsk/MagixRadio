@@ -1,4 +1,4 @@
-#include "guion_pc.h"
+#include "script_pc.h"
 
 #include <stdio.h>
 #include <stdlib.h>

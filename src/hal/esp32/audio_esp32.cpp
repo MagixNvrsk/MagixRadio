@@ -15,7 +15,7 @@
  * un cerrojo (mutex).
  */
 #include "hal.h"
-#include "placa.h"
+#include "board.h"
 
 #include <Arduino.h>
 #include <Audio.h>

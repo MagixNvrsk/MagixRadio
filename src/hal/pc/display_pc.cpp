@@ -6,7 +6,7 @@
  * LVGL trabaja siempre a 320x240, igual que en la placa.
  */
 #include "hal.h"
-#include "guion_pc.h"
+#include "script_pc.h"
 
 #include <SDL2/SDL.h>
 #include <lvgl.h>

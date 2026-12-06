@@ -4,8 +4,8 @@
  * Pantalla: LovyanGFX y LVGL encima. El táctil de cada placa está en tactil_*.cpp.
  */
 #include "hal.h"
-#include "placa.h"
-#include "tactil.h"
+#include "board.h"
+#include "touch.h"
 
 #include <Arduino.h>
 #include <LovyanGFX.hpp>
