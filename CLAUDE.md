@@ -99,8 +99,8 @@ radio-mundial/
 ├── data/         generated station and map data
 ├── tools/        Python generators and build scripts
 ├── docs/         web installer, manuals and test pages
-├── carcasa/      3D-printable enclosures
-└── kit_dac/      optional external-DAC wiring kit
+├── enclosure/      3D-printable enclosures
+└── dac-kit/      optional external-DAC wiring kit
 ```
 
 ## Known constraints
