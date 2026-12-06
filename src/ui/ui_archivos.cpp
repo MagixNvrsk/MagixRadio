@@ -175,7 +175,8 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     if (pixels == NULL) { free(jpg); return; }
     memset(pixels, 0, PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t));
 
-    JPEGDEC decoder;
+    /* El objeto contiene tablas grandes: estático para no agotar la pila de audio (8 KB). */
+    static JPEGDEC decoder;
     if (!decoder.openRAM(jpg, (int)image_size, dibujar_portada_jpeg)) {
         free(pixels);
         free(jpg);
