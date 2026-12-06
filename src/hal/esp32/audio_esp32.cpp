@@ -113,8 +113,10 @@ static void preparar_salida(void)
         .mclk_frequency = 44100 * 256,
         .sample_frequency = 44100,
     };
-    if (codec == NULL || es8311_init(codec, &reloj, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16) != ESP_OK) {
-        Serial.println("[audio] el códec ES8311 no responde");
+    esp_err_t resultado = codec == NULL ? ESP_ERR_NO_MEM :
+        es8311_init(codec, &reloj, ES8311_RESOLUTION_16, ES8311_RESOLUTION_16);
+    if (resultado != ESP_OK) {
+        Serial.printf("[audio] ES8311 init FALLÓ: 0x%x\\n", (unsigned)resultado);
         return;
     }
     frecuencia_codec = 44100;
@@ -137,11 +139,14 @@ static void seguir_frecuencia(Audio *a)
 /* Pines del I2S hacia la salida en uso. Se puede llamar también con la
  * librería ya creada: la librería admite cambiar los pines en caliente
  * (solo re-enruta las señales por la matriz de GPIO). */
-static void pines_salida(Audio *a)
+static bool pines_salida(Audio *a)
 {
+    bool pines_ok;
     if (salida_externa) {
         Serial.println("[audio] salida: DAC externo (conector P3)");
-        a->setPinout(PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT);  // sin MCLK
+        pines_ok = a->setPinout(PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT);  // sin MCLK
+        Serial.printf("[audio] I2S pinout externo BCK=%d WS=%d DOUT=%d: %s\\n",
+                      PIN_EXT_BCK, PIN_EXT_WS, PIN_EXT_DOUT, pines_ok ? "OK" : "FALLO");
     } else {
         // Al cambiar de externa a salida, ambas interfaces emiten sonido. Esto lo evita.
         pinMode(PIN_EXT_BCK, INPUT);
@@ -149,9 +154,12 @@ static void pines_salida(Audio *a)
         pinMode(PIN_EXT_DOUT, INPUT);
 
         Serial.println("[audio] salida: códec ES8311 (altavoz integrado)");
-        a->setPinout(PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, I2S_PIN_NO_CHANGE, PIN_I2S_MCK);
+        pines_ok = a->setPinout(PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, I2S_PIN_NO_CHANGE, PIN_I2S_MCK);
+        Serial.printf("[audio] I2S pinout ES8311 BCK=%d WS=%d DOUT=%d MCK=%d: %s\\n",
+                      PIN_I2S_BCK, PIN_I2S_WS, PIN_I2S_DOUT, PIN_I2S_MCK, pines_ok ? "OK" : "FALLO");
     }
     a->setVolume(21);  // la librería al máximo: el volumen lo ponemos nosotros
+    return pines_ok;
 }
 
 static Audio *nueva_libreria(void)
@@ -227,9 +235,12 @@ void audio_eof_stream(const char *info)
 /* Cada muestra pasa por aquí justo antes de salir al DAC: se guarda el pico
  * para la luz «al ritmo». Dos canales de 16 bits en un uint32_t. */
 static volatile uint16_t pico;
+static volatile uint16_t pico_diagnostico;
+static volatile uint32_t muestras_i2s;
 
 void audio_process_i2s(uint32_t *muestra, bool *seguir)
 {
+    muestras_i2s++;
     *seguir = true;
     int16_t izq = (int16_t)(*muestra & 0xFFFF);
     int16_t der = (int16_t)(*muestra >> 16);
@@ -241,9 +252,25 @@ void audio_process_i2s(uint32_t *muestra, bool *seguir)
         *muestra = ((uint32_t)(uint16_t)der << 16) | (uint16_t)izq;
     }
     uint16_t m = (uint16_t)max(abs(izq), abs(der));
-    if (m > pico) {
-        pico = m;
-    }
+    if (m > pico) pico = m;
+    if (m > pico_diagnostico) pico_diagnostico = m;
+}
+
+static uint32_t diagnostico_ultimo_ms;
+static uint32_t diagnostico_muestras_previas;
+static void diagnostico_audio(Audio *a)
+{
+    uint32_t ahora = millis();
+    if (ahora - diagnostico_ultimo_ms < 5000) return;
+    diagnostico_ultimo_ms = ahora;
+    uint32_t total = muestras_i2s;
+    uint32_t delta = total - diagnostico_muestras_previas;
+    diagnostico_muestras_previas = total;
+    uint16_t pico_muestra = pico_diagnostico;
+    pico_diagnostico = 0;
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u estado=%u\\n",
+                  (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
+                  (unsigned)(a != NULL ? a->getSampleRate() : 0), (unsigned)estado);
 }
 
 uint8_t audio_nivel(void)
@@ -486,6 +513,7 @@ static void tarea_audio(void *parametro)
             /* cuando acaba el archivo, otra vez desde el principio */
             audio->loop();
             seguir_frecuencia(audio);
+            diagnostico_audio(audio);
             if (!audio->isRunning()) {
                 audio->connecttoFS(LittleFS, "/alarma.mp3");
             }
@@ -493,6 +521,7 @@ static void tarea_audio(void *parametro)
         } else if (estado == AUDIO_CONECTANDO || estado == AUDIO_SONANDO) {
             audio->loop();
             seguir_frecuencia(audio);
+            diagnostico_audio(audio);
             if (modo_archivo && estado == AUDIO_SONANDO) {
                 if (!en_pausa) {
                     /* La biblioteca devuelve segundos, no milisegundos. */
