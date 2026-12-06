@@ -1,29 +1,29 @@
 /**
- * Modo guion del simulador (solo para pruebas en el PC).
+ * Script mode for the PC simulator (testing only).
  *
- * Si la variable de entorno RADIO_GUION apunta a un archivo de texto, el
- * simulador ejecuta sus órdenes, una por línea, sin tocar el ratón real:
+ * If RADIO_GUION points to a text file, the simulator executes its commands
+ * one per line without using the physical mouse:
  *
- *   espera 1000          esperar 1000 ms
- *   toca 160 120         tocar en (160, 120) de la pantalla de 320x240
- *   mantener 60 15 2500  mantener pulsado (60, 15) durante 2500 ms
- *   arrastra 40 100 280 100 600   arrastrar el dedo de (40,100) a (280,100) en 600 ms
- *   captura mundo.bmp    guardar la pantalla en un BMP
- *   salir                cerrar el simulador
+ *   wait 1000                 wait for 1000 ms
+ *   tap 160 120               tap at (160, 120) on the 320x240 screen
+ *   hold 60 15 2500           hold at (60, 15) for 2500 ms
+ *   drag 40 100 280 100 600   drag from (40,100) to (280,100) in 600 ms
+ *   capture world.bmp         save the screen to a BMP file
+ *   quit                      close the simulator
  *
- * Las líneas vacías y las que empiezan por # se ignoran.
+ * Empty lines and lines beginning with # are ignored.
  */
 #pragma once
 
 #include <stdint.h>
 
-/* Abre el guion si RADIO_GUION está definida */
+/* Open the script if RADIO_GUION is set. */
 void guion_iniciar(void);
 
-/* Avanza el guion. Si el guion está tocando la pantalla, rellena x, y y
- * pulsado y devuelve true. Pone *salir a true al llegar a «salir». */
-bool guion_atender(uint32_t ahora, int *x, int *y, bool *pulsado, bool *salir);
+/* Advance the script. Returns true while the script controls the pointer.
+ * Sets *quit to true when the quit command is reached. */
+bool guion_atender(uint32_t now, int *x, int *y, bool *pressed, bool *quit);
 
-/* Pide guardar la próxima pantalla completa (lo usa pantalla_pc.cpp) */
+/* Request a full-screen capture (used by display_pc.cpp). */
 const char *guion_captura_pendiente(void);
 void guion_captura_hecha(void);
