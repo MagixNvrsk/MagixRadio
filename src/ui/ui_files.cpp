@@ -584,24 +584,29 @@ static void crear_interfaz(void)
         lista = NULL;
     }
     if (panel_pleer != NULL) {
-        lv_obj_del(panel_pleer);
+        /* Invalidate child pointers before deleting their parent. LVGL can
+         * emit delete events while walking the object tree. */
+        lv_obj_t *anterior = panel_pleer;
         panel_pleer = NULL;
         barra = NULL;
         etiqueta_tiempo = NULL;
         icono_pausa = NULL;
+        lv_obj_del(anterior);
     }
     if (marco_portada != NULL) {
-        lv_obj_del(marco_portada);
+        lv_obj_t *anterior = marco_portada;
         marco_portada = NULL;
         img_portada = NULL;
         icono_portada = NULL;
+        lv_obj_del(anterior);
     }
     if (btn_play_pleer != NULL) {
-        lv_obj_del(btn_play_pleer);
+        /* The child label is deleted with its parent. Clear both references
+         * first so the playback timer cannot touch a detached LVGL object. */
+        lv_obj_t *anterior = btn_play_pleer;
         btn_play_pleer = NULL;
-        /* The child label is deleted with its parent. Do not let the
-         * playback timer update this stale LVGL object in explorer mode. */
         icono_pausa_pleer = NULL;
+        lv_obj_del(anterior);
     }
     if (et_pleer_nombre != NULL) {
         lv_obj_del(et_pleer_nombre);
