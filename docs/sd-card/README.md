@@ -13,7 +13,7 @@ The radio works without a card. Insert a FAT32-formatted microSD card to enable:
 On your computer, from the project folder, run:
 
 ```bash
-python tools/build_stations.py --destino sd --max 100 --probar
+python tools/build_stations.py --dest sd --max 100 --verify
 ```
 
 This creates `sd/radio/` with up to 100 verified stations per country. Copy the `radio` folder to the root of the microSD card.
