@@ -599,6 +599,9 @@ static void crear_interfaz(void)
     if (btn_play_pleer != NULL) {
         lv_obj_del(btn_play_pleer);
         btn_play_pleer = NULL;
+        /* The child label is deleted with its parent. Do not let the
+         * playback timer update this stale LVGL object in explorer mode. */
+        icono_pausa_pleer = NULL;
     }
     if (et_pleer_nombre != NULL) {
         lv_obj_del(et_pleer_nombre);
