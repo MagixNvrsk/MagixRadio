@@ -253,6 +253,7 @@ static void cargar_carpeta(void);
 static void crear_interfaz(void);
 static void reproducir(int i);
 static void actualizar_icono_pausa(void);
+static void al_buscar_posicion(lv_event_t *e);
 static void colocar_volumen(void);
 
 /* ---------- Интерфейс ---------- */
@@ -349,6 +350,10 @@ static void al_siguiente(lv_event_t *e)
 static void al_pausa_btn(lv_event_t *e)
 {
     (void)e;
+    if (!pedida_repro && reproducida >= 0) {
+        reproducir(reproducida);
+        return;
+    }
     audio_pausa();
     actualizar_icono_pausa();
 }
@@ -359,13 +364,31 @@ static void al_parar(lv_event_t *e)
     audio_parar();
     limpiar_portada();
     pedida_repro = false;
-    reproducida = -1;
+    pedida_repro = false;
     fallo_repro = false;
-    modo_pleer = false;
+    modo_pleer = true;
     crear_interfaz();
 }
 
 /* Громкость: как на экране «Играет» — двигается сразу, пишется при отпускании */
+static void al_buscar_posicion(lv_event_t *e)
+{
+    lv_obj_t *slider = lv_event_get_target(e);
+    int segundos, largo;
+    audio_progreso(&segundos, &largo);
+    if (largo <= 0 || !pedida_repro || audio_en_pausa()) return;
+    int valor = lv_slider_get_value(slider);
+    if (valor < 0) valor = 0;
+    if (valor > 1000) valor = 1000;
+    int destino = (valor * largo) / 1000;
+    audio_seek(destino);
+    if (et_pleer_tiempo != NULL) {
+        snprintf(texto_tiempo, sizeof(texto_tiempo), "%02d:%02d / %02d:%02d",
+                 destino / 60, destino % 60, largo / 60, largo % 60);
+        lv_label_set_text(et_pleer_tiempo, texto_tiempo);
+    }
+}
+
 static void al_mover_volumen(lv_event_t *e)
 {
     lv_obj_t *barra_vol = lv_event_get_target(e);
@@ -379,7 +402,7 @@ static void al_mover_volumen(lv_event_t *e)
 
 static void actualizar_icono_pausa(void)
 {
-    const char *icono = audio_en_pausa() ? LV_SYMBOL_PLAY : LV_SYMBOL_PAUSE;
+    const char *icono = (!pedida_repro || audio_en_pausa()) ? LV_SYMBOL_PLAY : LV_SYMBOL_PAUSE;
     if (icono_pausa != NULL) {
         lv_label_set_text(icono_pausa, icono);
     }
@@ -520,11 +543,16 @@ static void crear_pleer(void)
     barra_pleer = lv_bar_create(pantalla_actual);
     lv_obj_set_size(barra_pleer, 296, 10);
     lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 120);
-    lv_bar_set_range(barra_pleer, 0, 100);
+    lv_slider_set_range(barra_pleer, 0, 1000);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
     lv_obj_set_style_radius(barra_pleer, 5, LV_PART_MAIN);
     lv_obj_set_style_radius(barra_pleer, 5, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_KNOB);
+    lv_obj_set_style_radius(barra_pleer, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_style_pad_all(barra_pleer, 4, LV_PART_KNOB);
+    lv_obj_set_ext_click_area(barra_pleer, 14);
+    lv_obj_add_event_cb(barra_pleer, al_buscar_posicion, LV_EVENT_RELEASED, NULL);
 
     /* воспроизведение/пауза — большая, по центру; по бокам предыдущий,
      * следующий и стоп */
@@ -571,13 +599,17 @@ static void crear_pleer(void)
     bateria_al_cambiar(colocar_volumen);
 
     actualizar_icono_pausa();
+    if (!pedida_repro) {
+        lv_label_set_text(et_pleer_estado, TR("Stopped", "Остановлено"));
+        lv_label_set_text(et_pleer_tiempo, "00:00");
+    }
     actualizar_portada();
 }
 static void crear_interfaz(void)
 {
     bool jugando = pedida_repro && (audio_archivo_sonando() || audio_en_pausa() ||
                                     audio_estado() == AUDIO_CONECTANDO);
-    bool con_pleer = modo_pleer && (jugando || pedida_repro);
+    bool con_pleer = modo_pleer && reproducida >= 0;
 
     if (lista != NULL) {
         lv_obj_del(lista);
@@ -800,13 +832,15 @@ static void vigilar(lv_timer_t *t)
                 lv_label_set_text(et_pleer_tiempo, texto_tiempo);
             }
             if (barra_pleer != NULL) {
-                lv_bar_set_value(barra_pleer, l > 0 ? s * 100 / l : 0, LV_ANIM_OFF);
+                if (!lv_obj_has_state(barra_pleer, LV_STATE_PRESSED)) {
+                    lv_slider_set_value(barra_pleer, l > 0 ? s * 1000 / l : 0, LV_ANIM_OFF);
+                }
             }
             if (et_pleer_estado != NULL) {
                 if (audio_en_pausa()) {
                     lv_label_set_text(et_pleer_estado, TR("Paused", "Пауза"));
                 } else if (estado == AUDIO_CONECTANDO) {
-                    lv_label_set_text(et_pleer_estado, TR("Reading file...", "Читаю файл…"));
+                    lv_label_set_text(et_pleer_estado, TR("Reading file...", "Читаю файл..."));
                 } else {
                     lv_label_set_text(et_pleer_estado, "");
                 }
