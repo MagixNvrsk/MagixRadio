@@ -339,6 +339,14 @@ lv_obj_t *pantalla_archivos(void)
     fallo_repro = false;
 
     lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
+    /* Шапка «как на карте» рисует логотип (глобус) слева, а наша кнопка
+     * «назад» ложилась прямо на него. Логотип в плеере не нужен: убираем
+     * картинку и сдвигаем заголовок правее, оставив место под стрелку */
+    lv_obj_t *logo = lv_obj_get_child(cabecera, 0);
+    if (logo != NULL && lv_obj_check_type(logo, &lv_img_class)) {
+        lv_obj_del(logo);
+    }
+    lv_obj_align(titulo, LV_ALIGN_LEFT_MID, 36, 0);
     lv_obj_t *atras = comun_boton_cabecera(cabecera, LV_SYMBOL_LEFT, al_atras);
     lv_obj_align(atras, LV_ALIGN_LEFT_MID, 0, 0);
 
