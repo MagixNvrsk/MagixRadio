@@ -75,14 +75,20 @@ static void ajustar_alto_lista(void)
 
 /* ---------- Клавиатура для пароля: латиница, цифры и символы ---------- */
 
+/* Кнопки «abc» и «ABC» LVGL сам понимает: переключают регистр */
 static const char *mapa_teclas[] = {
     "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "\n",
-    "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
+    "abc", "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
     "1#", "Z", "X", "C", "V", "B", "N", "M", LV_SYMBOL_BACKSPACE, "\n",
+    " ", LV_SYMBOL_CLOSE, LV_SYMBOL_OK, ""};
+static const char *mapa_teclas_bajas[] = {
+    "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "\n",
+    "ABC", "a", "s", "d", "f", "g", "h", "j", "k", "l", "\n",
+    "1#", "z", "x", "c", "v", "b", "n", "m", LV_SYMBOL_BACKSPACE, "\n",
     " ", LV_SYMBOL_CLOSE, LV_SYMBOL_OK, ""};
 static const lv_btnmatrix_ctrl_t control_teclas[] = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     LV_KEYBOARD_CTRL_BTN_FLAGS | 2, 2, 2, 2, 2, 2, 2, 2, LV_BTNMATRIX_CTRL_CHECKED | 3,
     6, LV_KEYBOARD_CTRL_BTN_FLAGS | 2, LV_KEYBOARD_CTRL_BTN_FLAGS | 2};
 
@@ -112,6 +118,7 @@ static lv_obj_t *crear_teclado(lv_obj_t *pantalla, lv_obj_t *campo_txt, lv_coord
     lv_obj_set_style_pad_all(t, 2, 0);
     lv_obj_set_style_pad_gap(t, 2, 0);
     lv_keyboard_set_map(t, LV_KEYBOARD_MODE_TEXT_UPPER, mapa_teclas, control_teclas);
+    lv_keyboard_set_map(t, LV_KEYBOARD_MODE_TEXT_LOWER, mapa_teclas_bajas, control_teclas);
     lv_keyboard_set_map(t, LV_KEYBOARD_MODE_SPECIAL, mapa_simbolos, control_simbolos);
     lv_keyboard_set_mode(t, LV_KEYBOARD_MODE_TEXT_UPPER);
     lv_keyboard_set_textarea(t, campo_txt);
