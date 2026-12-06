@@ -64,8 +64,8 @@ static volatile bool fin_de_stream = false;
 static bool en_tono = false;  /* suena el tono de emergencia (solo en la tarea) */
 static bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
 static volatile bool en_pausa = false; /* mp3 с карты на паузе */
-static volatile uint32_t pos_ms;       /* позиция и длина текущего mp3 */
-static volatile uint32_t len_ms;
+static volatile uint32_t pos_seg;       /* позиция и длина текущего MP3, в секундах */
+static volatile uint32_t len_seg;
 static uint32_t inicio_conexion;
 static char titulo[160];
 
@@ -384,6 +384,8 @@ static void tarea_audio(void *parametro)
                 audio->stopSong();
                 modo_archivo = true;
                 en_pausa = false;
+                pos_seg = 0;
+                len_seg = 0;
                 sonido_detectado = false;
                 fin_de_stream = false;
                 const char *nombre = ruta;
@@ -472,8 +474,9 @@ static void tarea_audio(void *parametro)
             seguir_frecuencia(audio);
             if (modo_archivo && estado == AUDIO_SONANDO) {
                 if (!en_pausa) {
-                    pos_ms = audio->getAudioCurrentTime();
-                    len_ms = audio->getAudioFileDuration();
+                    /* La biblioteca devuelve segundos, no milisegundos. */
+                    pos_seg = audio->getAudioCurrentTime();
+                    len_seg = audio->getAudioFileDuration();
                 }
                 if (!audio->isRunning() && !en_pausa) {
                     /* файл доиграл до конца: не ошибка, интерфейс возьмёт следующий */
@@ -625,6 +628,7 @@ bool audio_archivo_sonando(void)
 
 void audio_progreso(int *segundos, int *largo)
 {
-    *segundos = (int)(pos_ms / 1000);
-    *largo = (int)(len_ms / 1000);
+    /* Los métodos de la biblioteca ya devuelven segundos. */
+    *segundos = (int)pos_seg;
+    *largo = (int)len_seg;
 }

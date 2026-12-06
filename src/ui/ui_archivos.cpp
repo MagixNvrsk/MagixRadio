@@ -23,6 +23,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef RADIO_ESP32
+#include <Audio.h>
+#include <JPEGDEC.h>
+#include <esp_heap_caps.h>
+#endif
+
 #define MAX_ENTRADAS 60
 #define TAM_NOMBRE   72
 #define ALTO_PLEER   62   /* нижняя панель проводника: прогресс и кнопки */
@@ -59,6 +65,9 @@ static lv_obj_t *btn_explorador;     /* шапка: плеер → провод�
 static lv_obj_t *btn_play_pleer;     /* большая кнопка воспроизведения */
 static lv_obj_t *icono_pausa_pleer;  /* надпись на ней */
 static lv_obj_t *et_pleer_nombre;
+static lv_obj_t *marco_portada;
+static lv_obj_t *img_portada;
+static lv_obj_t *icono_portada;
 static lv_obj_t *et_pleer_tiempo;
 static lv_obj_t *et_pleer_estado;
 static lv_obj_t *barra_pleer;
@@ -66,6 +75,167 @@ static lv_obj_t *slider_volumen;
 static lv_obj_t *etiqueta_volumen;
 static lv_obj_t *icono_volumen;
 static lv_coord_t reserva_volumen;
+
+#ifdef RADIO_ESP32
+#define PORTADA_LADO 112
+#define PORTADA_MAX_JPEG (256U * 1024U)
+
+static portMUX_TYPE portada_mux = portMUX_INITIALIZER_UNLOCKED;
+static uint16_t *portada_pendiente = NULL;
+static uint16_t *portada_visible = NULL;
+static lv_img_dsc_t portada_desc;
+static int portada_crop_x, portada_crop_y, portada_pad_x, portada_pad_y;
+
+static int dibujar_portada_jpeg(JPEGDRAW *bloque)
+{
+    uint16_t *destino = (uint16_t *)bloque->pUser;
+    if (destino == NULL || bloque->iBpp != 16) return 0;
+    const uint16_t *origen = bloque->pPixels;
+    for (int y = 0; y < bloque->iHeight; y++) {
+        int dy = bloque->y + y - portada_crop_y + portada_pad_y;
+        if (dy < 0 || dy >= PORTADA_LADO) continue;
+        for (int x = 0; x < bloque->iWidth; x++) {
+            int dx = bloque->x + x - portada_crop_x + portada_pad_x;
+            if (dx >= 0 && dx < PORTADA_LADO)
+                destino[dy * PORTADA_LADO + dx] = origen[y * bloque->iWidth + x];
+        }
+    }
+    return 1;
+}
+
+static void publicar_portada(uint16_t *nueva)
+{
+    portENTER_CRITICAL(&portada_mux);
+    uint16_t *anterior = portada_pendiente;
+    portada_pendiente = nueva;
+    portEXIT_CRITICAL(&portada_mux);
+    if (anterior != NULL) free(anterior);
+}
+
+/* ESP32-audioI2S entrega la posición y el tamaño del frame APIC dentro del ID3. */
+void audio_id3image(File &archivo, const size_t pos, const size_t size)
+{
+    if (size < 16 || size > PORTADA_MAX_JPEG) return;
+    const uint32_t posicion_anterior = archivo.position();
+    if (!archivo.seek(pos + 1)) return;
+
+    char mime[64] = {};
+    size_t n = 0;
+    int c;
+    while (n < sizeof(mime) - 1 && (c = archivo.read()) > 0) mime[n++] = (char)c;
+    mime[n] = '\0';
+    if (strcmp(mime, "image/jpeg") != 0 && strcmp(mime, "image/jpg") != 0) {
+        archivo.seek(posicion_anterior);
+        return;
+    }
+
+    if (archivo.read() < 0) { archivo.seek(posicion_anterior); return; } // tipo de imagen
+    archivo.seek(pos + 1);
+    const int encoding = archivo.read();
+    while (archivo.position() < pos + size) {
+        int b = archivo.read();
+        if (b < 0) break;
+        if (encoding == 1 || encoding == 2) {
+            if (b == 0 && archivo.read() == 0) break;
+        } else if (b == 0) break;
+    }
+
+    const size_t image_pos = archivo.position();
+    if (image_pos < pos || image_pos - pos >= size) {
+        archivo.seek(posicion_anterior);
+        return;
+    }
+    const size_t image_size = size - (image_pos - pos);
+    if (image_size < 4 || image_size > PORTADA_MAX_JPEG) {
+        archivo.seek(posicion_anterior);
+        return;
+    }
+
+    uint8_t *jpg = (uint8_t *)heap_caps_malloc(image_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (jpg == NULL) jpg = (uint8_t *)malloc(image_size);
+    if (jpg == NULL) { archivo.seek(posicion_anterior); return; }
+    const size_t leidos = archivo.read(jpg, image_size);
+    archivo.seek(posicion_anterior);
+    if (leidos != image_size || jpg[0] != 0xFF || jpg[1] != 0xD8) {
+        free(jpg);
+        return;
+    }
+
+    uint16_t *pixels = (uint16_t *)heap_caps_malloc(
+        PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (pixels == NULL) pixels = (uint16_t *)malloc(PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t));
+    if (pixels == NULL) { free(jpg); return; }
+    memset(pixels, 0, PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t));
+
+    JPEGDEC decoder;
+    if (!decoder.openRAM(jpg, (int)image_size, dibujar_portada_jpeg)) {
+        free(pixels);
+        free(jpg);
+        return;
+    }
+    int options = 0, divisor = 1;
+    int max_side = decoder.getWidth() > decoder.getHeight() ? decoder.getWidth() : decoder.getHeight();
+    if (max_side > 896) { options = JPEG_SCALE_EIGHTH; divisor = 8; }
+    else if (max_side > 448) { options = JPEG_SCALE_QUARTER; divisor = 4; }
+    else if (max_side > 224) { options = JPEG_SCALE_HALF; divisor = 2; }
+
+    int w = (decoder.getWidth() + divisor - 1) / divisor;
+    int h = (decoder.getHeight() + divisor - 1) / divisor;
+    portada_crop_x = w > PORTADA_LADO ? (w - PORTADA_LADO) / 2 : 0;
+    portada_crop_y = h > PORTADA_LADO ? (h - PORTADA_LADO) / 2 : 0;
+    portada_pad_x = w < PORTADA_LADO ? (PORTADA_LADO - w) / 2 : 0;
+    portada_pad_y = h < PORTADA_LADO ? (PORTADA_LADO - h) / 2 : 0;
+    decoder.setPixelType(RGB565_LITTLE_ENDIAN);
+    decoder.setUserPointer(pixels);
+    bool ok = decoder.decode(0, 0, options) == 1;
+    decoder.close();
+    free(jpg);
+    if (ok) publicar_portada(pixels);
+    else free(pixels);
+}
+#endif
+
+static void actualizar_portada(void)
+{
+#ifdef RADIO_ESP32
+    if (img_portada == NULL) return;
+    portENTER_CRITICAL(&portada_mux);
+    uint16_t *nueva = portada_pendiente;
+    portada_pendiente = NULL;
+    portEXIT_CRITICAL(&portada_mux);
+    if (nueva == NULL) return;
+
+    lv_img_set_src(img_portada, NULL);
+    if (portada_visible != NULL) free(portada_visible);
+    portada_visible = nueva;
+    memset(&portada_desc, 0, sizeof(portada_desc));
+    portada_desc.header.cf = LV_IMG_CF_TRUE_COLOR;
+    portada_desc.header.w = PORTADA_LADO;
+    portada_desc.header.h = PORTADA_LADO;
+    portada_desc.data_size = PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t);
+    portada_desc.data = (const uint8_t *)portada_visible;
+    lv_img_set_src(img_portada, &portada_desc);
+    if (icono_portada != NULL) lv_obj_add_flag(icono_portada, LV_OBJ_FLAG_HIDDEN);
+#endif
+}
+
+static void limpiar_portada(void)
+{
+#ifdef RADIO_ESP32
+    uint16_t *pendiente;
+    portENTER_CRITICAL(&portada_mux);
+    pendiente = portada_pendiente;
+    portada_pendiente = NULL;
+    portEXIT_CRITICAL(&portada_mux);
+    if (pendiente != NULL) free(pendiente);
+    if (img_portada != NULL) lv_img_set_src(img_portada, NULL);
+    if (portada_visible != NULL) {
+        free(portada_visible);
+        portada_visible = NULL;
+    }
+    if (icono_portada != NULL) lv_obj_clear_flag(icono_portada, LV_OBJ_FLAG_HIDDEN);
+#endif
+}
 
 static void cargar_carpeta(void);
 static void crear_interfaz(void);
@@ -94,6 +264,9 @@ static void al_borrar_pantalla(lv_event_t *e)
     btn_play_pleer = NULL;
     icono_pausa_pleer = NULL;
     et_pleer_nombre = NULL;
+    marco_portada = NULL;
+    img_portada = NULL;
+    icono_portada = NULL;
     et_pleer_tiempo = NULL;
     et_pleer_estado = NULL;
     barra_pleer = NULL;
@@ -172,6 +345,7 @@ static void al_parar(lv_event_t *e)
 {
     (void)e;
     audio_parar();
+    limpiar_portada();
     pedida_repro = false;
     reproducida = -1;
     fallo_repro = false;
@@ -294,30 +468,46 @@ static void crear_pleer(void)
     char seguro[TAM_NOMBRE + 4];
     comun_texto_seguro(nombres[reproducida], seguro, sizeof(seguro));
 
+    marco_portada = lv_obj_create(pantalla_actual);
+    lv_obj_remove_style_all(marco_portada);
+    lv_obj_set_size(marco_portada, 104, 104);
+    lv_obj_set_pos(marco_portada, 10, ALTO_CABECERA + 10);
+    lv_obj_set_style_bg_color(marco_portada, lv_color_hex(COLOR_LINEA), 0);
+    lv_obj_set_style_bg_opa(marco_portada, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(marco_portada, 8, 0);
+    lv_obj_clear_flag(marco_portada, LV_OBJ_FLAG_SCROLLABLE);
+    img_portada = lv_img_create(marco_portada);
+    lv_obj_center(img_portada);
+    icono_portada = lv_label_create(marco_portada);
+    lv_label_set_text(icono_portada, LV_SYMBOL_AUDIO);
+    lv_obj_set_style_text_font(icono_portada, &radio_28, 0);
+    lv_obj_set_style_text_color(icono_portada, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_center(icono_portada);
+
     et_pleer_nombre = lv_label_create(pantalla_actual);
     lv_label_set_long_mode(et_pleer_nombre, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_label_set_text(et_pleer_nombre, seguro);
-    lv_obj_set_width(et_pleer_nombre, PANTALLA_ANCHO - 24);
-    lv_obj_set_style_text_font(et_pleer_nombre, &radio_28, 0);
+    lv_obj_set_width(et_pleer_nombre, 188);
+    lv_obj_set_style_text_font(et_pleer_nombre, &radio_20, 0);
     lv_obj_set_style_text_color(et_pleer_nombre, lv_color_hex(COLOR_TEXTO), 0);
-    lv_obj_set_style_text_align(et_pleer_nombre, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(et_pleer_nombre, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 14);
+    lv_obj_set_style_text_align(et_pleer_nombre, LV_TEXT_ALIGN_LEFT, 0);
+    lv_obj_set_pos(et_pleer_nombre, 122, ALTO_CABECERA + 12);
 
     et_pleer_tiempo = lv_label_create(pantalla_actual);
     lv_label_set_text(et_pleer_tiempo, "");
     lv_obj_set_style_text_font(et_pleer_tiempo, &radio_14, 0);
     lv_obj_set_style_text_color(et_pleer_tiempo, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_align(et_pleer_tiempo, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 52);
+    lv_obj_set_pos(et_pleer_tiempo, 122, ALTO_CABECERA + 48);
 
     et_pleer_estado = lv_label_create(pantalla_actual);
     lv_label_set_text(et_pleer_estado, "");
     lv_obj_set_style_text_font(et_pleer_estado, &radio_14, 0);
     lv_obj_set_style_text_color(et_pleer_estado, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_align(et_pleer_estado, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 70);
+    lv_obj_set_pos(et_pleer_estado, 122, ALTO_CABECERA + 68);
 
     barra_pleer = lv_bar_create(pantalla_actual);
-    lv_obj_set_size(barra_pleer, 290, 10);
-    lv_obj_align(barra_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 98);
+    lv_obj_set_size(barra_pleer, 296, 10);
+    lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 120);
     lv_bar_set_range(barra_pleer, 0, 100);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
@@ -328,18 +518,22 @@ static void crear_pleer(void)
      * следующий и стоп */
     btn_play_pleer = boton_redondo(pantalla_actual, 72, 60, COLOR_ACENTO, &radio_28,
                                    LV_SYMBOL_PAUSE, al_pausa_btn);
-    lv_obj_align(btn_play_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 120);
+    lv_obj_set_size(btn_play_pleer, 54, 42);
+    lv_obj_align(btn_play_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 140);
     icono_pausa_pleer = lv_obj_get_child(btn_play_pleer, 0);
 
     lv_obj_t *prev = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
                                    LV_SYMBOL_PREV, al_previo);
-    lv_obj_align_to(prev, btn_play_pleer, LV_ALIGN_OUT_LEFT_MID, -16, 0);
+    lv_obj_set_size(prev, 36, 36);
+    lv_obj_align_to(prev, btn_play_pleer, LV_ALIGN_OUT_LEFT_MID, -14, 0);
     lv_obj_t *sig = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
                                   LV_SYMBOL_NEXT, al_siguiente);
-    lv_obj_align_to(sig, btn_play_pleer, LV_ALIGN_OUT_RIGHT_MID, 16, 0);
+    lv_obj_set_size(sig, 36, 36);
+    lv_obj_align_to(sig, btn_play_pleer, LV_ALIGN_OUT_RIGHT_MID, 14, 0);
     lv_obj_t *parada = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
                                      LV_SYMBOL_STOP, al_parar);
-    lv_obj_align_to(parada, sig, LV_ALIGN_OUT_RIGHT_MID, 12, 0);
+    lv_obj_set_size(parada, 36, 36);
+    lv_obj_align_to(parada, sig, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
 
     /* громкость, как на «Играет» */
     icono_volumen = lv_label_create(pantalla_actual);
@@ -365,6 +559,7 @@ static void crear_pleer(void)
     bateria_al_cambiar(colocar_volumen);
 
     actualizar_icono_pausa();
+    actualizar_portada();
 }
 static void crear_interfaz(void)
 {
@@ -382,6 +577,12 @@ static void crear_interfaz(void)
         barra = NULL;
         etiqueta_tiempo = NULL;
         icono_pausa = NULL;
+    }
+    if (marco_portada != NULL) {
+        lv_obj_del(marco_portada);
+        marco_portada = NULL;
+        img_portada = NULL;
+        icono_portada = NULL;
     }
     if (btn_play_pleer != NULL) {
         lv_obj_del(btn_play_pleer);
@@ -479,6 +680,7 @@ static void reproducir(int i)
 {
     char ruta[256];
     hal_sd_ruta(dir_actual, nombres[i], ruta, sizeof(ruta));
+    limpiar_portada();
     reproducida = i;
     pedida_repro = true;
     fallo_repro = false;
@@ -526,6 +728,7 @@ static void al_elegir_fila(uint16_t fila)
 static void vigilar(lv_timer_t *t)
 {
     (void)t;
+    actualizar_portada();
     EstadoAudio estado = audio_estado();
     if (pedida_repro && reproducida >= 0 && estado == AUDIO_PARADO) {
         /* файл доиграл: следующий mp3 этой папки, а их нет — стоп */
