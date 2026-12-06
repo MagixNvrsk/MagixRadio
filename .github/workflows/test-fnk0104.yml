@@ -36,10 +36,14 @@ jobs:
           python-version: '3.11'
       - name: Install build tools
         run: pip install platformio esptool
+      - name: Install SDL2 development files
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
       - name: Prepare fonts
         run: python tools/build_fonts.py
       - name: Build firmware and manifest
         run: python tools/build_release.py fnk0104
+      - name: Build PC simulator
+        run: pio run -e pc
       - name: Preserve user settings partition
         run: |
           python - <<'PY'
