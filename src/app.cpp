@@ -10,6 +10,7 @@
 #include "ui/ui.h"
 
 #include <lvgl.h>
+#include <stdio.h>
 
 void app_inicio(void)
 {
