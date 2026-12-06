@@ -364,7 +364,6 @@ static void al_parar(lv_event_t *e)
     audio_parar();
     limpiar_portada();
     pedida_repro = false;
-    pedida_repro = false;
     fallo_repro = false;
     modo_pleer = true;
     crear_interfaz();
@@ -540,7 +539,7 @@ static void crear_pleer(void)
     lv_obj_set_style_text_color(et_pleer_estado, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_set_pos(et_pleer_estado, 122, ALTO_CABECERA + 68);
 
-    barra_pleer = lv_bar_create(pantalla_actual);
+    barra_pleer = lv_slider_create(pantalla_actual);
     lv_obj_set_size(barra_pleer, 296, 10);
     lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 120);
     lv_slider_set_range(barra_pleer, 0, 1000);
