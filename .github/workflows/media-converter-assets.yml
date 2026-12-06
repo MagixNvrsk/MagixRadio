@@ -37,28 +37,28 @@ jobs:
           npm install --prefix /tmp/magix-converter --no-save --no-audit --no-fund \
             @ffmpeg/ffmpeg@0.12.10 \
             @ffmpeg/core@0.12.10 \
-            @ffmpeg/util@0.12.1 \
             jszip@3.10.1
 
       - name: Copy FFmpeg, WASM, worker and ZIP library into Pages folder
         run: |
           ROOT=docs/media-converter-local/vendor
-          mkdir -p "$ROOT/ffmpeg" "$ROOT/core" "$ROOT/util" "$ROOT/jszip" "$ROOT/licenses"
+          mkdir -p "$ROOT/ffmpeg" "$ROOT/core" "$ROOT/jszip" "$ROOT/licenses"
           cp -R /tmp/magix-converter/node_modules/@ffmpeg/ffmpeg/dist/esm/. "$ROOT/ffmpeg/"
           cp -R /tmp/magix-converter/node_modules/@ffmpeg/core/dist/esm/. "$ROOT/core/"
-          cp -R /tmp/magix-converter/node_modules/@ffmpeg/util/dist/esm/. "$ROOT/util/"
           cp /tmp/magix-converter/node_modules/jszip/dist/jszip.min.js "$ROOT/jszip/"
-          cp /tmp/magix-converter/node_modules/@ffmpeg/ffmpeg/LICENSE "$ROOT/licenses/ffmpeg.txt"
-          cp /tmp/magix-converter/node_modules/@ffmpeg/core/LICENSE "$ROOT/licenses/ffmpeg-core.txt"
-          cp /tmp/magix-converter/node_modules/@ffmpeg/util/LICENSE "$ROOT/licenses/ffmpeg-util.txt"
-          cp /tmp/magix-converter/node_modules/jszip/LICENSE.markdown "$ROOT/licenses/jszip.txt"
+          for spec in '@ffmpeg/ffmpeg' '@ffmpeg/core' 'jszip'; do
+            pkg="/tmp/magix-converter/node_modules/$spec"
+            name=$(echo "$spec" | tr '/@' '__')
+            license=$(find "$pkg" -maxdepth 2 -type f \( -iname 'LICENSE' -o -iname 'LICENSE.*' -o -iname 'LICENCE' \) | head -n 1)
+            if [ -n "$license" ]; then cp "$license" "$ROOT/licenses/$name.txt"; fi
+          done
           cat > "$ROOT/VERSIONS.txt" <<'EOF'
-          @ffmpeg/ffmpeg 0.12.10
-          @ffmpeg/core 0.12.10
-          @ffmpeg/util 0.12.1
-          jszip 3.10.1
+          @ffmpeg/ffmpeg 0.12.10 (MIT)
+          @ffmpeg/core 0.12.10 (GPL-2.0-or-later)
+          jszip 3.10.1 (MIT)
           EOF
           test -s "$ROOT/ffmpeg/worker.js"
+          test -s "$ROOT/ffmpeg/index.js"
           test -s "$ROOT/core/ffmpeg-core.js"
           test -s "$ROOT/core/ffmpeg-core.wasm"
           test -s "$ROOT/jszip/jszip.min.js"
