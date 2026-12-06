@@ -110,7 +110,7 @@ radio-mundial/
 
 - Source filenames, build scripts, documentation paths and new identifiers use English names.
 - Keep the on-device filesystem paths `emisoras/`, `regiones/`, `mapas/` and `paises.txt` unchanged until a versioned migration updates the firmware, SD-card layout, generated packages and update protocol together.
-- Keep the published `/emisoras/` update endpoint stable for existing radios. A repository folder rename must not silently break over-the-air station updates.
+- New firmware uses the English `/stations/` update endpoint. Keep `/emisoras/` published as a legacy alias for radios that still use the old firmware.
 
 ## Known constraints
 
