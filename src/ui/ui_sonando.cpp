@@ -7,6 +7,7 @@
  * aleatorio, salta a otra emisora al azar.
  */
 #include "nav.h"
+#include "datos.h"
 #include "comun.h"
 #include "bateria.h"
 #include "ajustes.h"
@@ -37,6 +38,10 @@ static lv_obj_t *icono_dormir;
 static lv_timer_t *vigilante;
 static lv_timer_t *temporizador_aviso;
 static bool llego_a_sonar;  /* para distinguir «no arrancó» de «se cortó» */
+
+/* Список станций страны текущей станции — для кнопок «предыдущая/следующая» */
+static ListaEmisoras pais_lista;
+static int pais_pos;
 static char ultimo_estado[160];
 static uint32_t hora_mirada_ms;
 
@@ -118,6 +123,68 @@ static void al_tocar_pais(lv_event_t *e)
 {
     (void)e;
     nav_ir_al_pais();
+}
+
+/* Список станций страны текущей станции (для «Мои станции» — их список);
+ * заодно запоминаем позицию играющей. Без списка кнопки не создаются. */
+static void cargar_lista_pais(void)
+{
+    datos_liberar_emisoras(&pais_lista);
+    pais_pos = -1;
+    if (strcmp(nav.pais.codigo, "MI") == 0) {
+        if (!datos_cargar_mis_emisoras(&pais_lista) || pais_lista.num == 0) {
+            datos_liberar_emisoras(&pais_lista);
+            return;
+        }
+    } else if (!datos_cargar_emisoras(nav.pais.codigo, &pais_lista) || pais_lista.num == 0) {
+        datos_liberar_emisoras(&pais_lista);
+        return;
+    }
+    for (uint16_t i = 0; i < pais_lista.num; i++) {
+        if (strcmp(pais_lista.emisoras[i].url, nav.emisora.url) == 0) {
+            pais_pos = i;
+            break;
+        }
+    }
+}
+
+/* Включить станцию по позиции в списке страны; по кругу, как в сборнике */
+static void empezar(void);
+static void cambiar_emisora(int pos)
+{
+    if (pais_lista.num == 0) {
+        return;
+    }
+    if (pos >= pais_lista.num) {
+        pos = 0;
+    }
+    if (pos < 0) {
+        pos = pais_lista.num - 1;
+    }
+    nav.emisora = pais_lista.emisoras[pos];
+    pais_pos = pos;
+    pintar_emisora();
+    empezar();
+}
+
+static void al_anterior(lv_event_t *e)
+{
+    (void)e;
+    if (temporizador_aviso != NULL) {
+        lv_timer_del(temporizador_aviso);
+        temporizador_aviso = NULL;
+    }
+    cambiar_emisora(pais_pos - 1);
+}
+
+static void al_siguiente_btn(lv_event_t *e)
+{
+    (void)e;
+    if (temporizador_aviso != NULL) {
+        lv_timer_del(temporizador_aviso);
+        temporizador_aviso = NULL;
+    }
+    cambiar_emisora(pais_pos + 1);
 }
 
 static void empezar(void)
@@ -297,6 +364,7 @@ static void al_borrar(lv_event_t *e)
     /* Que no nos llamen con la pantalla borrada; pero solo si sigue siendo
      * el nuestro: la pantalla que nos sustituye ya puso el suyo */
     bateria_al_cambiar_quitar(colocar_volumen);
+    datos_liberar_emisoras(&pais_lista);
 }
 
 /* Etiqueta de una línea que se desplaza si no cabe */
@@ -353,6 +421,19 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_t *dormir = crear_boton_redondo(pantalla, 66, 44, COLOR_LINEA, &radio_14, al_pulsar_dormir, &icono_dormir);
     lv_obj_align_to(dormir, boton, LV_ALIGN_OUT_LEFT_MID, -22, 0);
     pintar_dormir();
+
+    /* Стрелки «предыдущая/следующая» по списку страны текущей станции;
+     * в случайном режиме вместо них остаётся кнопка «другая» */
+    cargar_lista_pais();
+    if (!nav.aleatoria && pais_lista.num > 0) {
+        lv_obj_t *icono_prev, *icono_next;
+        lv_obj_t *prev = crear_boton_redondo(pantalla, 46, 44, COLOR_LINEA, &radio_20, al_anterior, &icono_prev);
+        lv_label_set_text(icono_prev, LV_SYMBOL_PREV);
+        lv_obj_align_to(prev, boton, LV_ALIGN_OUT_RIGHT_MID, 14, 0);
+        lv_obj_t *next = crear_boton_redondo(pantalla, 46, 44, COLOR_LINEA, &radio_20, al_siguiente_btn, &icono_next);
+        lv_label_set_text(icono_next, LV_SYMBOL_NEXT);
+        lv_obj_align_to(next, prev, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    }
 
     /* En modo aleatorio, botón para saltar a otra emisora */
     if (nav.aleatoria) {
