@@ -8,6 +8,39 @@
 #include <ctype.h>
 #include <string.h>
 
+/* Compact playback indicator shared by every screen header.
+ * Teal = playing, amber = connecting, dim teal = local MP3 paused. */
+static lv_obj_t *indicador_audio = NULL;
+static lv_timer_t *temporizador_indicador_audio = NULL;
+
+static void actualizar_indicador_audio(lv_timer_t *t)
+{
+    (void)t;
+    if (indicador_audio == NULL) return;
+    EstadoAudio estado = audio_estado();
+    bool mp3_pausado = audio_modo_archivo() && audio_en_pausa();
+    bool activo = estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO || mp3_pausado;
+    if (!activo) {
+        lv_obj_add_flag(indicador_audio, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_clear_flag(indicador_audio, LV_OBJ_FLAG_HIDDEN);
+    lv_color_t color = estado == AUDIO_CONECTANDO ? lv_color_hex(0xF2B84B)
+                       : mp3_pausado ? lv_color_hex(COLOR_SECUNDARIO)
+                       : lv_color_hex(COLOR_ACENTO);
+    lv_obj_set_style_bg_color(indicador_audio, color, 0);
+}
+
+static void al_borrar_cabecera(lv_event_t *e)
+{
+    (void)e;
+    if (temporizador_indicador_audio != NULL) {
+        lv_timer_del(temporizador_indicador_audio);
+        temporizador_indicador_audio = NULL;
+    }
+    indicador_audio = NULL;
+}
+
 lv_obj_t *comun_pantalla(void)
 {
     lv_obj_t *pantalla = lv_obj_create(NULL);
@@ -106,6 +139,20 @@ lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, 
     /* Отключение экрана: звук продолжает играть; любое касание включает */
     lv_obj_t *apagar = boton_cabecera(cabecera, LV_SYMBOL_EYE_CLOSE, al_apagar_pantalla);
     lv_obj_align(apagar, LV_ALIGN_RIGHT_MID, 0, 0);
+
+    /* Tiny status dot beside the title/logo keeps playback visible while
+     * browsing stations, files and settings without taking screen space. */
+    indicador_audio = lv_obj_create(cabecera);
+    lv_obj_remove_style_all(indicador_audio);
+    lv_obj_set_size(indicador_audio, 6, 6);
+    lv_obj_set_style_radius(indicador_audio, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(indicador_audio, LV_OPA_COVER, 0);
+    lv_obj_set_pos(indicador_audio, x_titulo > 12 ? x_titulo - 8 : 3, 4);
+    lv_obj_clear_flag(indicador_audio, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    actualizar_indicador_audio(NULL);
+    if (temporizador_indicador_audio != NULL) lv_timer_del(temporizador_indicador_audio);
+    temporizador_indicador_audio = lv_timer_create(actualizar_indicador_audio, 500, NULL);
+    lv_obj_add_event_cb(cabecera, al_borrar_cabecera, LV_EVENT_DELETE, NULL);
 
     if (titulo != NULL) {
         *titulo = etiqueta;
