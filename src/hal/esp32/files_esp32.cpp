@@ -10,6 +10,7 @@
 #include "board.h"
 
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <FS.h>
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -110,7 +111,10 @@ static File abrir_datos(const char *ruta)
 static uint8_t *leer_entero(File &f, size_t *tam)
 {
     size_t largo = f.size();
-    uint8_t *datos = (uint8_t *)malloc(largo + 1);
+    /* Large JPEGs belong in PSRAM; keep internal heap available for LVGL,
+     * I2S DMA and the decoder's working buffers. free() handles both heaps. */
+    uint8_t *datos = (uint8_t *)heap_caps_malloc(largo + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (datos == NULL) datos = (uint8_t *)malloc(largo + 1);
     if (datos != NULL) {
         size_t leidos = f.read(datos, largo);
         datos[leidos] = 0; /* por comodidad, si es texto queda terminado en cero */
