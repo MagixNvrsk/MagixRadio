@@ -1,24 +1,24 @@
 """
-build_maps.py — Generador de mapas de Radio Mundial.
+build_maps.py — Generate Radio Mundial map assets.
 
-A partir de los datos de dominio público de Natural Earth genera:
+Using public Natural Earth data, generate:
 
-  data/mapas/mundo.bin            mapamundi con las regiones
-  data/mapas/<region>.bin         mapa de cada región con sus países
-  data/mapas/*_zonas.bin          rejilla de zonas táctiles de cada mapa
-  data/regiones.json              índice de regiones y países
-  data/regiones/<region>.json     países de cada región (lo lee el firmware)
-  data/paises.txt                 código y nombre de cada país, uno por línea
-  tools/preview/*.png             previsualizaciones para revisar en el PC
+  data/mapas/mundo.bin            world map with regions
+  data/mapas/<region>.bin         regional map with its countries
+  data/mapas/*_zonas.bin          touch-zone grid for each map
+  data/regiones.json              region and country index
+  data/regiones/<region>.json     countries in each region (read by firmware)
+  data/paises.txt                 country code and name, one per line
+  tools/preview/*.png             previews for review on a PC
 
-Formato de las imágenes: binario nativo de LVGL 8 en color indexado de
-8 bits (LV_IMG_CF_INDEXED_8BIT). Cada región (en el mapamundi) o cada país
-(en el mapa de región) tiene su propio índice de la paleta, así el firmware
-puede resaltarlo cambiando un solo color, sin redibujar la imagen.
+Image format: native LVGL 8 indexed-colour binary, 8 bits per pixel
+(LV_IMG_CF_INDEXED_8BIT). Each region or country has its own palette index,
+so firmware can highlight it by changing one colour without redrawing the map.
 
-Uso:
-  python tools/build_maps.py            genera todo
-  python tools/build_maps.py --listar   solo muestra qué país va a cada región
+Usage:
+  python tools/build_maps.py                  generate all map assets
+  python tools/build_maps.py --list            list countries in each region
+  python tools/build_maps.py --indexes-only    regenerate indexes only
 """
 
 import argparse
@@ -441,9 +441,9 @@ def guardar_indices(indice):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Genera los mapas de Radio Mundial")
-    parser.add_argument("--listar", action="store_true", help="only list the countries in each region")
-    parser.add_argument("--solo-indices", action="store_true",
+    parser = argparse.ArgumentParser(description="Generate Radio Mundial map assets")
+    parser.add_argument("--list", "--listar", dest="listar", action="store_true", help="only list the countries in each region")
+    parser.add_argument("--indexes-only", "--solo-indices", dest="solo_indices", action="store_true",
                         help="regenerate only the indexes from the existing regiones.json")
     args = parser.parse_args()
 
