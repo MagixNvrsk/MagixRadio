@@ -6,11 +6,11 @@ These are **not the case**. They are helper solids to import into SolidWorks (or
 
 ![Section and 3D view](vista.png)
 
-| File (`referencia/`) | What it is | How to use it |
+| File (`reference/`) | What it is | How to use it |
 |---|---|---|
-| `huevo_cavidad.step` | Inner volume of one speaker pod (egg shape) | Subtract it from your faceted outer body |
-| `altavoz_maniqui.step` | Simplified 4" speaker (ePathChina PS1401S) | Check clearances with ribs and walls |
-| `amplificador_bloque.step` | TPA3116D2 board as a bounding block | Lay out the centre unit |
+| `egg_cavity.step` | Inner volume of one speaker pod (egg shape) | Subtract it from your faceted outer body |
+| `speaker_mockup.step` | Simplified 4" speaker (ePathChina PS1401S) | Check clearances with ribs and walls |
+| `amplifier_block.step` | TPA3116D2 board as a bounding block | Lay out the centre unit |
 
 STEP files are exact solids; the STL files are only for viewing.
 
@@ -23,10 +23,10 @@ STEP files are exact solids; the STL files are only for viewing.
 
 **Sealed box, about 3 L net:** chosen from the Thiele-Small parameters of similar 4" coaxial speakers (Fs ≈ 107–119 Hz, Qts ≈ 0.64–0.93, Vas ≈ 2.1–2.4 L).
 
-**Dimensions marked (\*) in `referencia.py` are unverified:** they come from the seller's listing or were estimated from photos. The mounting hole diameter (`MONTAJE_DIAMETRO`) is still a placeholder. Measure it, edit the value and run again:
+**Dimensions marked (\*) in `reference.py` are unverified:** they come from the seller's listing or were estimated from photos. The mounting hole diameter (`MONTAJE_DIAMETRO`) is still a placeholder. Measure it, edit the value and run again:
 
 ```bash
-python referencia.py
+python reference.py
 ```
 
 It needs `pip install cadquery-ocp`. To make the pod shorter, raise `HUEVO_RADIO` or lower `HUEVO_SEMIEJE`: the script prints the new volume.
@@ -37,11 +37,11 @@ It needs `pip install cadquery-ocp`. To make the pod shorter, raise `HUEVO_RADIO
 
 Esto **no es la carcasa**. Son sólidos de ayuda para importarlos en SolidWorks (u otro CAD) y diseñar alrededor la carcasa del boombox. La carcasa tiene tres secciones: dos cápsulas de altavoz y una unidad central con el amplificador y la pantalla.
 
-| Archivo (`referencia/`) | Qué es | Para qué |
+| Archivo (`reference/`) | Qué es | Para qué |
 |---|---|---|
-| `huevo_cavidad.step` | Volumen interior de una cápsula (forma de huevo) | Restarlo a tu exterior facetado |
-| `altavoz_maniqui.step` | Altavoz de 4" simplificado (ePathChina PS1401S) | Comprobar choques con los nervios y las paredes |
-| `amplificador_bloque.step` | Placa TPA3116D2 como bloque envolvente | Distribuir la unidad central |
+| `egg_cavity.step` | Volumen interior de una cápsula (forma de huevo) | Restarlo a tu exterior facetado |
+| `speaker_mockup.step` | Altavoz de 4" simplificado (ePathChina PS1401S) | Comprobar choques con los nervios y las paredes |
+| `amplifier_block.step` | Placa TPA3116D2 como bloque envolvente | Distribuir la unidad central |
 
 Los STEP son sólidos exactos; los STL son solo para verlos.
 
@@ -54,10 +54,10 @@ Los STEP son sólidos exactos; los STL son solo para verlos.
 
 **Caja cerrada de unos 3 L netos:** elegida con los parámetros Thiele-Small de coaxiales de 4" parecidos (Fs ≈ 107–119 Hz, Qts ≈ 0,64–0,93, Vas ≈ 2,1–2,4 L).
 
-**Las cotas marcadas (\*) en `referencia.py` no están verificadas:** salen de la ficha del vendedor o están estimadas de fotos. El Ø del agujero de montaje (`MONTAJE_DIAMETRO`) es provisional. Mídelo, cambia el valor y vuelve a ejecutar:
+**Las cotas marcadas (\*) en `reference.py` no están verificadas:** salen de la ficha del vendedor o están estimadas de fotos. El Ø del agujero de montaje (`MONTAJE_DIAMETRO`) es provisional. Mídelo, cambia el valor y vuelve a ejecutar:
 
 ```bash
-python referencia.py
+python reference.py
 ```
 
 Necesita `pip install cadquery-ocp`. Para hacer la cápsula más corta, sube `HUEVO_RADIO` o baja `HUEVO_SEMIEJE`: el script te dice el volumen nuevo.

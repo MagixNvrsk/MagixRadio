@@ -63,7 +63,7 @@ AMPLI_LARGO = 92.0         # (*) leído del vídeo PXL_20261106_093719198
 AMPLI_ANCHO = 69.0         # (*)
 AMPLI_ALTO = 13.0          # (*) con condensadores; el disipador puede ser más alto
 
-SALIDA = pathlib.Path(__file__).with_name("referencia")
+SALIDA = pathlib.Path(__file__).with_name("reference")
 
 
 # ---------------------------------------------------------------- utilidades
@@ -174,9 +174,9 @@ if __name__ == "__main__":
     cav, datos = huevo()
     ref = altavoz()
     amp = amplificador()
-    guardar(cav, "huevo_cavidad")
-    guardar(ref, "altavoz_maniqui")
-    guardar(amp, "amplificador_bloque")
+    guardar(cav, "egg_cavity")
+    guardar(ref, "speaker_mockup")
+    guardar(amp, "amplifier_block")
 
     v_cav, v_alt = volumen_litros(cav), volumen_litros(ref)
     # parte del altavoz que queda dentro de la cavidad (detrás del frontal)
