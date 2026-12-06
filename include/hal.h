@@ -230,6 +230,14 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
 /* Собирает путь из каталога и имени: «/Папка/файл.mp3» */
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam);
 
+/* Потоковое чтение файла с SD (для больших AVI: без загрузки целиком в RAM). */
+typedef struct HalSdArchivo HalSdArchivo;
+HalSdArchivo *hal_sd_archivo_abrir(const char *ruta);
+size_t hal_sd_archivo_leer(HalSdArchivo *archivo, void *destino, size_t bytes);
+bool hal_sd_archivo_seek(HalSdArchivo *archivo, uint32_t posicion);
+uint32_t hal_sd_archivo_tamano(HalSdArchivo *archivo);
+void hal_sd_archivo_cerrar(HalSdArchivo *archivo);
+
 /* ---------- Audio ---------- */
 
 /* Empieza a reproducir una emisora; si ya sonaba otra, la para antes */
