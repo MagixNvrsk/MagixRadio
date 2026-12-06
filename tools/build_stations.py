@@ -377,22 +377,22 @@ def guardar(por_pais, maximo, destino):
 
     sin = sorted(nombre for codigo, nombre in mapa.items() if codigo not in conteo)
     con_genero = sum(1 for _, l in buscar if l.split("\t")[2])
-    print(f"\nDestino: {destino}")
-    print(f"Countries with stations: {len(conteo)} de {len(mapa)}")
+    print(f"\nDestination: {destino}")
+    print(f"Countries with stations: {len(conteo)} of {len(mapa)}")
     print(f"Stations saved: {sum(conteo.values())}  ({total_bytes / 1024:.0f} KB)")
     print(f"Search index: {len(texto_buscar.encode('utf-8')) / 1024:.0f} KB, "
-          f"{con_genero} emisoras con algún género")
+          f"{con_genero} stations with at least one genre")
     for letra in GENEROS:
         print(f"  genre {letra}: {sum(1 for _, l in buscar if letra in l.split(chr(9))[2])}")
     print(f"Countries without stations ({len(sin)}): {', '.join(sin)}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Genera la base de emisoras de Radio Mundial")
-    parser.add_argument("--probar", action="store_true", help="test every station with ffprobe")
+    parser = argparse.ArgumentParser(description="Generate the Radio Mundial station database")
+    parser.add_argument("--verify", "--probar", dest="probar", action="store_true", help="verify every station with ffprobe")
     parser.add_argument("--max", type=int, default=MAX_POR_PAIS, help="maximum stations per country")
-    parser.add_argument("--descargar", action="store_true", help="download the database even if a cache exists")
-    parser.add_argument("--destino", choices=DESTINOS, default="data",
+    parser.add_argument("--download", "--descargar", dest="descargar", action="store_true", help="download the database even if a cache exists")
+    parser.add_argument("--dest", "--destino", dest="destino", choices=DESTINOS, default="data",
                         help="data = internal storage (default); sd = SD card (sd/radio/)")
     args = parser.parse_args()
 
@@ -400,7 +400,7 @@ def main():
     print(f"Stations in radio-browser: {len(emisoras)}")
 
     por_pais = agrupar_por_pais(emisoras)
-    print(f"Pass filters: {sum(len(l) for l in por_pais.values())} en {len(por_pais)} países")
+    print(f"Pass filters: {sum(len(l) for l in por_pais.values())} stations in {len(por_pais)} countries")
 
     if args.probar:
         por_pais = filtrar_probando(por_pais, args.max)
