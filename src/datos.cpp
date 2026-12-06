@@ -87,7 +87,7 @@ bool datos_cargar_indice(IndiceMundo *indice)
         }
         Region *region = &indice->regiones[indice->num_regiones++];
         copiar(region->id, sizeof(region->id), r["id"]);
-        copiar(region->nombre, sizeof(region->nombre), idioma_es ? r["nombre"] : r["nombre_en"]);
+        copiar(region->nombre, sizeof(region->nombre), language_ru ? r["nombre"] : r["nombre_en"]);
         copiar(region->imagen, sizeof(region->imagen), r["imagen"]);
         copiar(region->zonas, sizeof(region->zonas), r["zonas"]);
         region->indice = r["indice"] | 0;
@@ -220,7 +220,7 @@ bool datos_cargar_paises(const char *id_region, ListaPaises *lista)
         }
         Pais *pais = &lista->paises[lista->num++];
         copiar(pais->codigo, sizeof(pais->codigo), p["codigo"]);
-        copiar(pais->nombre, sizeof(pais->nombre), idioma_es ? p["nombre"] : p["en"]);
+        copiar(pais->nombre, sizeof(pais->nombre), language_ru ? p["nombre"] : p["en"]);
         pais->indice = p["indice"] | 0;
     }
     /* Los archivos vienen en orden alfabético español; se reordena en el idioma activo */
@@ -304,7 +304,7 @@ bool datos_buscar_pais(const char *codigo, Pais *pais)
             char *tab_en = strchr(nombre, '\t');
             if (tab_en != NULL) {
                 *tab_en = '\0';
-                if (!idioma_es) {
+                if (!language_ru) {
                     nombre = tab_en + 1;
                 }
             }
