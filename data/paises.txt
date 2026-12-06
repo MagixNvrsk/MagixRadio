@@ -1,232 +1,232 @@
-BM	Bermudas	Bermuda
-CA	Canadá	Canada
-US	Estados Unidos	United States
-GL	Groenlandia	Greenland
-MX	México	Mexico
-PM	San Pedro y Miquelón	Saint Pierre and Miquelon
-AI	Anguila	Anguilla
-AG	Antigua y Barbuda	Antigua and Barbuda
-AW	Aruba	Aruba
-BS	Bahamas	The Bahamas
-BB	Barbados	Barbados
-BZ	Belice	Belize
-CR	Costa Rica	Costa Rica
-CU	Cuba	Cuba
-CW	Curazao	Curaçao
-DM	Dominica	Dominica
-SV	El Salvador	El Salvador
-GD	Granada	Grenada
-GT	Guatemala	Guatemala
-HT	Haití	Haiti
-HN	Honduras	Honduras
-KY	Islas Caimán	Cayman Islands
-TC	Islas Turcas y Caicos	Turks and Caicos Islands
-VG	Islas Vírgenes Británicas	British Virgin Islands
-VI	Islas Vírgenes de los Estados Unidos	United States Virgin Islands
-JM	Jamaica	Jamaica
-MS	Montserrat	Montserrat
-NI	Nicaragua	Nicaragua
-PA	Panamá	Panama
-PR	Puerto Rico	Puerto Rico
-DO	República Dominicana	Dominican Republic
-BL	San Bartolomé	Saint Barthélemy
-KN	San Cristóbal y Nieves	Saint Kitts and Nevis
-MF	San Martín	Saint Martin
-VC	San Vicente y las Granadinas	Saint Vincent and the Grenadines
-LC	Santa Lucía	Saint Lucia
-SX	Sint Maarten	Sint Maarten
-TT	Trinidad y Tobago	Trinidad and Tobago
-AR	Argentina	Argentina
-BO	Bolivia	Bolivia
-BR	Brasil	Brazil
-CL	Chile	Chile
-CO	Colombia	Colombia
-EC	Ecuador	Ecuador
-GY	Guyana	Guyana
-FK	Islas Malvinas	Falkland Islands
-PY	Paraguay	Paraguay
-PE	Perú	Peru
-SR	Surinam	Suriname
-UY	Uruguay	Uruguay
-VE	Venezuela	Venezuela
-AX	Åland	Åland
-AL	Albania	Albania
-DE	Alemania	Germany
-AD	Andorra	Andorra
-AT	Austria	Austria
-BE	Bélgica	Belgium
-BY	Bielorrusia	Belarus
-BA	Bosnia y Herzegovina	Bosnia and Herzegovina
-BG	Bulgaria	Bulgaria
-VA	Ciudad del Vaticano	Vatican City
-HR	Croacia	Croatia
-DK	Dinamarca	Denmark
-SK	Eslovaquia	Slovakia
-SI	Eslovenia	Slovenia
-ES	España	Spain
-EE	Estonia	Estonia
-FI	Finlandia	Finland
-FR	Francia	France
-GR	Grecia	Greece
-GG	Guernsey	Guernsey
-HU	Hungría	Hungary
-IE	Irlanda	Ireland
-IM	Isla de Man	Isle of Man
-IS	Islandia	Iceland
-FO	Islas Feroe	Faroe Islands
-IT	Italia	Italy
-JE	Jersey	Jersey
-XK	Kosovo	Kosovo
-LV	Letonia	Latvia
-LI	Liechtenstein	Liechtenstein
-LT	Lituania	Lithuania
-LU	Luxemburgo	Luxembourg
-MK	Macedonia del Norte	North Macedonia
-MT	Malta	Malta
-MD	Moldavia	Moldova
-MC	Mónaco	Monaco
-ME	Montenegro	Montenegro
-NO	Noruega	Norway
-NL	Países Bajos	Netherlands
-PL	Polonia	Poland
-PT	Portugal	Portugal
-GB	Reino Unido	United Kingdom
-CZ	República Checa	Czech Republic
-RO	Rumania	Romania
-RU	Rusia	Russia
-SM	San Marino	San Marino
-RS	Serbia	Serbia
-SE	Suecia	Sweden
-CH	Suiza	Switzerland
-UA	Ucrania	Ukraine
-AO	Angola	Angola
-DZ	Argelia	Algeria
-BJ	Benín	Benin
-BW	Botsuana	Botswana
-BF	Burkina Faso	Burkina Faso
-BI	Burundi	Burundi
-CV	Cabo Verde	Cape Verde
-CM	Camerún	Cameroon
-TD	Chad	Chad
-KM	Comoras	Comoros
-CI	Costa de Marfil	Ivory Coast
-EG	Egipto	Egypt
-ER	Eritrea	Eritrea
-SZ	Esuatini	Eswatini
-ET	Etiopía	Ethiopia
-GA	Gabón	Gabon
-GM	Gambia	The Gambia
-GH	Ghana	Ghana
-GN	Guinea	Guinea
-GQ	Guinea Ecuatorial	Equatorial Guinea
-GW	Guinea-Bisáu	Guinea-Bissau
-SH	Isla Santa Elena	Saint Helena
-KE	Kenia	Kenya
-LS	Lesoto	Lesotho
-LR	Liberia	Liberia
-LY	Libia	Libya
-MG	Madagascar	Madagascar
-MW	Malaui	Malawi
-ML	Malí	Mali
-MA	Marruecos	Morocco
-MU	Mauricio	Mauritius
-MR	Mauritania	Mauritania
-MZ	Mozambique	Mozambique
-NA	Namibia	Namibia
-NE	Níger	Niger
-NG	Nigeria	Nigeria
-CF	República Centroafricana	Central African Republic
-CG	República del Congo	Republic of the Congo
-CD	República Democrática del Congo	Democratic Republic of the Congo
-RW	Ruanda	Rwanda
-EH	Sahara Occidental	Western Sahara
-ST	Santo Tomé y Príncipe	São Tomé and Príncipe
-SN	Senegal	Senegal
-SC	Seychelles	Seychelles
-SL	Sierra Leona	Sierra Leone
-SO	Somalia	Somalia
-ZA	Sudáfrica	South Africa
-SD	Sudán	Sudan
-SS	Sudán del Sur	South Sudan
-TZ	Tanzania	Tanzania
-TG	Togo	Togo
-TN	Túnez	Tunisia
-UG	Uganda	Uganda
-DJ	Yibuti	Djibouti
-ZM	Zambia	Zambia
-ZW	Zimbabue	Zimbabwe
-SA	Arabia Saudita	Saudi Arabia
-AM	Armenia	Armenia
-AZ	Azerbaiyán	Azerbaijan
-BH	Baréin	Bahrain
-QA	Catar	Qatar
-CY	Chipre	Cyprus
-AE	Emiratos Árabes Unidos	United Arab Emirates
-GE	Georgia	Georgia
-IQ	Irak	Iraq
-IR	Irán	Iran
-IL	Israel	Israel
-JO	Jordania	Jordan
-KW	Kuwait	Kuwait
-LB	Líbano	Lebanon
-OM	Omán	Oman
-PS	Palestina	Palestine
-SY	Siria	Syria
-TR	Turquía	Turkey
-YE	Yemen	Yemen
-AF	Afganistán	Afghanistan
-BD	Bangladés	Bangladesh
-BT	Bután	Bhutan
-IN	India	India
-KZ	Kazajistán	Kazakhstan
-KG	Kirguistán	Kyrgyzstan
-MV	Maldivas	Maldives
-NP	Nepal	Nepal
-PK	Pakistán	Pakistan
-LK	Sri Lanka	Sri Lanka
-TJ	Tayikistán	Tajikistan
-TM	Turkmenistán	Turkmenistan
-UZ	Uzbekistán	Uzbekistan
-MM	Birmania	Myanmar
-BN	Brunéi	Brunei
-KH	Camboya	Cambodia
-CN	China	People's Republic of China
-KP	Corea del Norte	North Korea
-KR	Corea del Sur	South Korea
-PH	Filipinas	Philippines
-HK	Hong Kong	Hong Kong
-ID	Indonesia	Indonesia
-JP	Japón	Japan
-LA	Laos	Laos
-MO	Macao	Macau
-MY	Malasia	Malaysia
-MN	Mongolia	Mongolia
-SG	Singapur	Singapore
-TH	Tailandia	Thailand
-TW	Taiwán	Taiwan
-TL	Timor Oriental	East Timor
-VN	Vietnam	Vietnam
-AU	Australia	Australia
-FM	Estados Federados de Micronesia	Federated States of Micronesia
-FJ	Fiyi	Fiji
-GU	Guam	Guam
-NF	Isla Norfolk	Norfolk Island
-CK	Islas Cook	Cook Islands
-MP	Islas Marianas del Norte	Northern Mariana Islands
-MH	Islas Marshall	Marshall Islands
-PN	Islas Pitcairn	Pitcairn Islands
-SB	Islas Salomón	Solomon Islands
-KI	Kiribati	Kiribati
-NR	Nauru	Nauru
-NU	Niue	Niue
-NC	Nueva Caledonia	New Caledonia
-NZ	Nueva Zelanda	New Zealand
-PW	Palaos	Palau
-PG	Papúa Nueva Guinea	Papua New Guinea
-PF	Polinesia Francesa	French Polynesia
-WS	Samoa	Samoa
-AS	Samoa Estadounidense	American Samoa
-TO	Tonga	Tonga
-TV	Tuvalu	Tuvalu
-VU	Vanuatu	Vanuatu
-WF	Wallis y Futuna	Wallis and Futuna
+BM	Бермуды	Bermuda
+CA	Канада	Canada
+US	США	United States
+GL	Гренландия	Greenland
+MX	Мексика	Mexico
+PM	Сен-Пьер и Микелон	Saint Pierre and Miquelon
+AI	Ангилья	Anguilla
+AG	Антигуа и Барбуда	Antigua and Barbuda
+AW	Аруба	Aruba
+BS	Багамы	The Bahamas
+BB	Барбадос	Barbados
+BZ	Белиз	Belize
+CR	Коста-Рика	Costa Rica
+CU	Куба	Cuba
+CW	Кюрасао	Curaçao
+DM	Доминика	Dominica
+SV	Сальвадор	El Salvador
+GD	Гренада	Grenada
+GT	Гватемала	Guatemala
+HT	Гаити	Haiti
+HN	Гондурас	Honduras
+KY	Каймановы острова	Cayman Islands
+TC	Тёркс и Кайкос	Turks and Caicos Islands
+VG	Виргинские о-ва (Брит.)	British Virgin Islands
+VI	Виргинские о-ва (США)	United States Virgin Islands
+JM	Ямайка	Jamaica
+MS	Монтсеррат	Montserrat
+NI	Никарагуа	Nicaragua
+PA	Панама	Panama
+PR	Пуэрто-Рико	Puerto Rico
+DO	Доминиканская Респ.	Dominican Republic
+BL	Сен-Бартелеми	Saint Barthélemy
+KN	Сент-Китс и Невис	Saint Kitts and Nevis
+MF	Сен-Мартен	Saint Martin
+VC	Сент-Винсент и Гренадины	Saint Vincent and the Grenadines
+LC	Сент-Люсия	Saint Lucia
+SX	Синт-Мартен	Sint Maarten
+TT	Тринидад и Тобаго	Trinidad and Tobago
+AR	Аргентина	Argentina
+BO	Боливия	Bolivia
+BR	Бразилия	Brazil
+CL	Чили	Chile
+CO	Колумбия	Colombia
+EC	Эквадор	Ecuador
+GY	Гайана	Guyana
+FK	Фолклендские острова	Falkland Islands
+PY	Парагвай	Paraguay
+PE	Перу	Peru
+SR	Суринам	Suriname
+UY	Уругвай	Uruguay
+VE	Венесуэла	Venezuela
+AX	Аландские острова	Åland
+AL	Албания	Albania
+DE	Германия	Germany
+AD	Андорра	Andorra
+AT	Австрия	Austria
+BE	Бельгия	Belgium
+BY	Беларусь	Belarus
+BA	Босния и Герцеговина	Bosnia and Herzegovina
+BG	Болгария	Bulgaria
+VA	Ватикан	Vatican City
+HR	Хорватия	Croatia
+DK	Дания	Denmark
+SK	Словакия	Slovakia
+SI	Словения	Slovenia
+ES	Испания	Spain
+EE	Эстония	Estonia
+FI	Финляндия	Finland
+FR	Франция	France
+GR	Греция	Greece
+GG	Гернси	Guernsey
+HU	Венгрия	Hungary
+IE	Ирландия	Ireland
+IM	Остров Мэн	Isle of Man
+IS	Исландия	Iceland
+FO	Фарерские острова	Faroe Islands
+IT	Италия	Italy
+JE	Джерси	Jersey
+XK	Косово	Kosovo
+LV	Латвия	Latvia
+LI	Лихтенштейн	Liechtenstein
+LT	Литва	Lithuania
+LU	Люксембург	Luxembourg
+MK	Северная Македония	North Macedonia
+MT	Мальта	Malta
+MD	Молдова	Moldova
+MC	Монако	Monaco
+ME	Черногория	Montenegro
+NO	Норвегия	Norway
+NL	Нидерланды	Netherlands
+PL	Польша	Poland
+PT	Португалия	Portugal
+GB	Великобритания	United Kingdom
+CZ	Чехия	Czech Republic
+RO	Румыния	Romania
+RU	Россия	Russia
+SM	Сан-Марино	San Marino
+RS	Сербия	Serbia
+SE	Швеция	Sweden
+CH	Швейцария	Switzerland
+UA	Украина	Ukraine
+AO	Ангола	Angola
+DZ	Алжир	Algeria
+BJ	Бенин	Benin
+BW	Ботсвана	Botswana
+BF	Буркина-Фасо	Burkina Faso
+BI	Бурунди	Burundi
+CV	Кабо-Верде	Cape Verde
+CM	Камерун	Cameroon
+TD	Чад	Chad
+KM	Коморы	Comoros
+CI	Кот-д'Ивуар	Ivory Coast
+EG	Египет	Egypt
+ER	Эритрея	Eritrea
+SZ	Эсватини	Eswatini
+ET	Эфиопия	Ethiopia
+GA	Габон	Gabon
+GM	Гамбия	The Gambia
+GH	Гана	Ghana
+GN	Гвинея	Guinea
+GQ	Экваториальная Гвинея	Equatorial Guinea
+GW	Гвинея-Бисау	Guinea-Bissau
+SH	Остров Святой Елены	Saint Helena
+KE	Кения	Kenya
+LS	Лесото	Lesotho
+LR	Либерия	Liberia
+LY	Либия	Libya
+MG	Мадагаскар	Madagascar
+MW	Малави	Malawi
+ML	Мали	Mali
+MA	Марокко	Morocco
+MU	Маврикий	Mauritius
+MR	Мавритания	Mauritania
+MZ	Мозамбик	Mozambique
+NA	Намибия	Namibia
+NE	Нигер	Niger
+NG	Нигерия	Nigeria
+CF	ЦАР	Central African Republic
+CG	Республика Конго	Republic of the Congo
+CD	ДР Конго	Democratic Republic of the Congo
+RW	Руанда	Rwanda
+EH	Западная Сахара	Western Sahara
+ST	Сан-Томе и Принсипи	São Tomé and Príncipe
+SN	Сенегал	Senegal
+SC	Сейшелы	Seychelles
+SL	Сьерра-Леоне	Sierra Leone
+SO	Сомали	Somalia
+ZA	Южная Африка	South Africa
+SD	Судан	Sudan
+SS	Южный Судан	South Sudan
+TZ	Танзания	Tanzania
+TG	Того	Togo
+TN	Тунис	Tunisia
+UG	Уганда	Uganda
+DJ	Джибути	Djibouti
+ZM	Замбия	Zambia
+ZW	Зимбабве	Zimbabwe
+SA	Саудовская Аравия	Saudi Arabia
+AM	Армения	Armenia
+AZ	Азербайджан	Azerbaijan
+BH	Бахрейн	Bahrain
+QA	Катар	Qatar
+CY	Кипр	Cyprus
+AE	ОАЭ	United Arab Emirates
+GE	Грузия	Georgia
+IQ	Ирак	Iraq
+IR	Иран	Iran
+IL	Израиль	Israel
+JO	Иордания	Jordan
+KW	Кувейт	Kuwait
+LB	Ливан	Lebanon
+OM	Оман	Oman
+PS	Палестина	Palestine
+SY	Сирия	Syria
+TR	Турция	Turkey
+YE	Йемен	Yemen
+AF	Афганистан	Afghanistan
+BD	Бангладеш	Bangladesh
+BT	Бутан	Bhutan
+IN	Индия	India
+KZ	Казахстан	Kazakhstan
+KG	Кыргызстан	Kyrgyzstan
+MV	Мальдивы	Maldives
+NP	Непал	Nepal
+PK	Пакистан	Pakistan
+LK	Шри-Ланка	Sri Lanka
+TJ	Таджикистан	Tajikistan
+TM	Туркменистан	Turkmenistan
+UZ	Узбекистан	Uzbekistan
+MM	Мьянма	Myanmar
+BN	Бруней	Brunei
+KH	Камбоджа	Cambodia
+CN	Китай	People's Republic of China
+KP	Северная Корея	North Korea
+KR	Южная Корея	South Korea
+PH	Филиппины	Philippines
+HK	Гонконг	Hong Kong
+ID	Индонезия	Indonesia
+JP	Япония	Japan
+LA	Лаос	Laos
+MO	Макао	Macau
+MY	Малайзия	Malaysia
+MN	Монголия	Mongolia
+SG	Сингапур	Singapore
+TH	Таиланд	Thailand
+TW	Тайвань	Taiwan
+TL	Восточный Тимор	East Timor
+VN	Вьетнам	Vietnam
+AU	Австралия	Australia
+FM	Микронезия	Federated States of Micronesia
+FJ	Фиджи	Fiji
+GU	Гуам	Guam
+NF	Остров Норфолк	Norfolk Island
+CK	Острова Кука	Cook Islands
+MP	Северные Марианы	Northern Mariana Islands
+MH	Маршалловы острова	Marshall Islands
+PN	Питкэрн	Pitcairn Islands
+SB	Соломоновы острова	Solomon Islands
+KI	Кирибати	Kiribati
+NR	Науру	Nauru
+NU	Ниуэ	Niue
+NC	Новая Каледония	New Caledonia
+NZ	Новая Зеландия	New Zealand
+PW	Палау	Palau
+PG	Папуа-Новая Гвинея	Papua New Guinea
+PF	Французская Полинезия	French Polynesia
+WS	Самоа	Samoa
+AS	Американское Самоа	American Samoa
+TO	Тонга	Tonga
+TV	Тувалу	Tuvalu
+VU	Вануату	Vanuatu
+WF	Уоллис и Футуна	Wallis and Futuna

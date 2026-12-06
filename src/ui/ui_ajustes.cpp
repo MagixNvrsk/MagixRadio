@@ -157,9 +157,9 @@ static void al_wifi(lv_event_t *e)
 static const char *texto_luz(void)
 {
     switch (ajustes.luz) {
-    case LUZ_APAGADA: return TR("Light: off", "Luz: no");
-    case LUZ_ESTADO: return TR("Light: on", "Luz: fija");
-    default: return TR("Light: beat", "Luz: ritmo");
+    case LUZ_APAGADA: return TR("Light: off", "Свет: выкл");
+    case LUZ_ESTADO: return TR("Light: on", "Свет: постоянно");
+    default: return TR("Light: beat", "Свет: ритм");
     }
 }
 
@@ -174,9 +174,9 @@ static void al_luz(lv_event_t *e)
 static const char *texto_brillo(void)
 {
     switch (ajustes.luz_brillo) {
-    case 0: return TR("Glow: low", "Brillo: bajo");
-    case 1: return TR("Glow: medium", "Brillo: medio");
-    default: return TR("Glow: high", "Brillo: alto");
+    case 0: return TR("Glow: low", "Подсветка: низкая");
+    case 1: return TR("Glow: medium", "Подсветка: средняя");
+    default: return TR("Glow: high", "Подсветка: высокая");
     }
 }
 
@@ -209,7 +209,7 @@ static void al_salida(lv_event_t *e)
     lv_obj_set_style_text_font(etiqueta, ajustes.salida_externa ? &radio_14 : &radio_20, 0);
     if (ajustes.salida_externa) {
         mostrar_aviso(TR("Sound now goes to the external DAC: the speaker stays silent",
-                         "El sonido sale por el DAC externo: el altavoz queda en silencio"));
+                         "Звук идёт на внешний DAC: динамик молчит"));
     } else {
         quitar_aviso();
     }
@@ -259,7 +259,7 @@ static void deslizador_apagar(lv_obj_t *padre)
     lv_obj_add_event_cb(d, al_deslizar, LV_EVENT_RELEASED, NULL);
 
     lv_obj_t *etiqueta = lv_label_create(d);
-    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Desliza para apagar"));
+    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Проведите, чтобы выключить"));
     lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_center(etiqueta);
@@ -296,7 +296,7 @@ static void al_tocar_diag(lv_event_t *e)
 {
     (void)e;
     if (temporizador_borrar == NULL) {
-        mostrar_diag(TR("Clear? Tap again", "¿Borrar? Toca otra vez"), COLOR_ACENTO);
+        mostrar_diag(TR("Clear? Tap again", "Стереть? Ещё раз"), COLOR_ACENTO);
         temporizador_borrar = lv_timer_create(al_caducar_borrar, TIEMPO_BORRAR, NULL);
         lv_timer_set_repeat_count(temporizador_borrar, 1);
         return;
@@ -331,7 +331,7 @@ static void diagnostico(lv_obj_t *padre)
     if (cortes > 0) {
         size_t usado = strlen(texto);
         snprintf(texto + usado, tam - usado, "%s%s %u", usado > 0 ? "\n" : "",
-                 TR("Wi-Fi drops:", "Cortes WiFi:"), (unsigned)cortes);
+                 TR("Wi-Fi drops:", "Обрывы Wi-Fi:"), (unsigned)cortes);
     }
     /* Interruptor de la batería, si la radio ha tenido batería alguna vez:
      * en la misma línea que los cortes (o en una nueva) */
@@ -397,7 +397,7 @@ void ui_ajustes_abrir(void)
 
     /* Título arriba, solo, sobre los botones grandes */
     lv_obj_t *titulo = lv_label_create(capa);
-    lv_label_set_text(titulo, TR(LV_SYMBOL_SETTINGS "  Settings", LV_SYMBOL_SETTINGS "  Ajustes"));
+    lv_label_set_text(titulo, TR(LV_SYMBOL_SETTINGS "  Settings", LV_SYMBOL_SETTINGS "  Настройки"));
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
     lv_obj_set_style_text_color(titulo, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_pos(titulo, X_IZQUIERDA + 4, 12);
@@ -405,9 +405,9 @@ void ui_ajustes_abrir(void)
 
     /* Botones grandes, a la izquierda, en dos columnas */
     const lv_coord_t x1 = X_IZQUIERDA, x2 = X_IZQUIERDA + ANCHO_BOTON + SEPARACION;
-    boton_en(x1, Y_FILA(0), ANCHO_BOTON, ajustes.espanol ? "English" : "Español", false, al_elegir_idioma,
+    boton_en(x1, Y_FILA(0), ANCHO_BOTON, ajustes.espanol ? "Русский" : "English", false, al_elegir_idioma,
              (void *)(uintptr_t)!ajustes.espanol);
-    boton_en(x2, Y_FILA(0), ANCHO_BOTON, TR(LV_SYMBOL_BELL " Alarms", LV_SYMBOL_BELL " Alarmas"), false,
+    boton_en(x2, Y_FILA(0), ANCHO_BOTON, TR(LV_SYMBOL_BELL " Alarms", LV_SYMBOL_BELL " Будильники"), false,
              al_alarmas);
     /* El botón de la WiFi dice la señal (dBm) si está conectada */
     char texto_wifi[24];
@@ -415,13 +415,13 @@ void ui_ajustes_abrir(void)
     if (senal != 0) {
         snprintf(texto_wifi, sizeof(texto_wifi), LV_SYMBOL_WIFI " %d dBm", senal);
     } else {
-        snprintf(texto_wifi, sizeof(texto_wifi), "%s", TR(LV_SYMBOL_WIFI " Wi-Fi", LV_SYMBOL_WIFI " WiFi"));
+        snprintf(texto_wifi, sizeof(texto_wifi), "%s", TR(LV_SYMBOL_WIFI " Wi-Fi", LV_SYMBOL_WIFI " Wi-Fi"));
     }
     boton_en(x1, Y_FILA(1), ANCHO_BOTON, texto_wifi, false, al_wifi);
     boton_en(x2, Y_FILA(1), ANCHO_BOTON, texto_luz(), false, al_luz);
     deslizador_apagar(capa);
     boton_en(x1, Y_FILA(3), ANCHO_BOTON, texto_brillo(), false, al_brillo);
-    boton_en(x2, Y_FILA(3), ANCHO_BOTON, TR("Close", "Cerrar"), false, al_cerrar);
+    boton_en(x2, Y_FILA(3), ANCHO_BOTON, TR("Close", "Закрыть"), false, al_cerrar);
 
     /* Columna de iconos a la derecha, uno por fila: ubicación del tiempo y la
      * hora, actualizar emisoras y salida de audio. Amarillos si están activos

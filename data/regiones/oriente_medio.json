@@ -1,1 +1,116 @@
-[{"codigo":"SA","nombre":"Arabia Saudita","en":"Saudi Arabia","indice":3},{"codigo":"AM","nombre":"Armenia","en":"Armenia","indice":4},{"codigo":"AZ","nombre":"Azerbaiyán","en":"Azerbaijan","indice":5},{"codigo":"BH","nombre":"Baréin","en":"Bahrain","indice":6},{"codigo":"QA","nombre":"Catar","en":"Qatar","indice":7},{"codigo":"CY","nombre":"Chipre","en":"Cyprus","indice":8},{"codigo":"AE","nombre":"Emiratos Árabes Unidos","en":"United Arab Emirates","indice":9},{"codigo":"GE","nombre":"Georgia","en":"Georgia","indice":10},{"codigo":"IQ","nombre":"Irak","en":"Iraq","indice":11},{"codigo":"IR","nombre":"Irán","en":"Iran","indice":12},{"codigo":"IL","nombre":"Israel","en":"Israel","indice":13},{"codigo":"JO","nombre":"Jordania","en":"Jordan","indice":14},{"codigo":"KW","nombre":"Kuwait","en":"Kuwait","indice":15},{"codigo":"LB","nombre":"Líbano","en":"Lebanon","indice":16},{"codigo":"OM","nombre":"Omán","en":"Oman","indice":17},{"codigo":"PS","nombre":"Palestina","en":"Palestine","indice":18},{"codigo":"SY","nombre":"Siria","en":"Syria","indice":19},{"codigo":"TR","nombre":"Turquía","en":"Turkey","indice":20},{"codigo":"YE","nombre":"Yemen","en":"Yemen","indice":21}]
+[
+ {
+  "codigo": "SA",
+  "nombre": "Саудовская Аравия",
+  "en": "Saudi Arabia",
+  "indice": 3
+ },
+ {
+  "codigo": "AM",
+  "nombre": "Армения",
+  "en": "Armenia",
+  "indice": 4
+ },
+ {
+  "codigo": "AZ",
+  "nombre": "Азербайджан",
+  "en": "Azerbaijan",
+  "indice": 5
+ },
+ {
+  "codigo": "BH",
+  "nombre": "Бахрейн",
+  "en": "Bahrain",
+  "indice": 6
+ },
+ {
+  "codigo": "QA",
+  "nombre": "Катар",
+  "en": "Qatar",
+  "indice": 7
+ },
+ {
+  "codigo": "CY",
+  "nombre": "Кипр",
+  "en": "Cyprus",
+  "indice": 8
+ },
+ {
+  "codigo": "AE",
+  "nombre": "ОАЭ",
+  "en": "United Arab Emirates",
+  "indice": 9
+ },
+ {
+  "codigo": "GE",
+  "nombre": "Грузия",
+  "en": "Georgia",
+  "indice": 10
+ },
+ {
+  "codigo": "IQ",
+  "nombre": "Ирак",
+  "en": "Iraq",
+  "indice": 11
+ },
+ {
+  "codigo": "IR",
+  "nombre": "Иран",
+  "en": "Iran",
+  "indice": 12
+ },
+ {
+  "codigo": "IL",
+  "nombre": "Израиль",
+  "en": "Israel",
+  "indice": 13
+ },
+ {
+  "codigo": "JO",
+  "nombre": "Иордания",
+  "en": "Jordan",
+  "indice": 14
+ },
+ {
+  "codigo": "KW",
+  "nombre": "Кувейт",
+  "en": "Kuwait",
+  "indice": 15
+ },
+ {
+  "codigo": "LB",
+  "nombre": "Ливан",
+  "en": "Lebanon",
+  "indice": 16
+ },
+ {
+  "codigo": "OM",
+  "nombre": "Оман",
+  "en": "Oman",
+  "indice": 17
+ },
+ {
+  "codigo": "PS",
+  "nombre": "Палестина",
+  "en": "Palestine",
+  "indice": 18
+ },
+ {
+  "codigo": "SY",
+  "nombre": "Сирия",
+  "en": "Syria",
+  "indice": 19
+ },
+ {
+  "codigo": "TR",
+  "nombre": "Турция",
+  "en": "Turkey",
+  "indice": 20
+ },
+ {
+  "codigo": "YE",
+  "nombre": "Йемен",
+  "en": "Yemen",
+  "indice": 21
+ }
+]

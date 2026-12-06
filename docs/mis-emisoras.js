@@ -45,6 +45,37 @@ const TEXTOS = {
     nota: "The preview may not work for some http:// stations in the browser; the radio plays them anyway.",
     cambios: "Unsaved changes",
   },
+  ru: {
+    conectar: "Подключить радио",
+    conectando: "Подключаемся… выберите порт радио в окне браузера.",
+    esperando: "Ждём ответа радио…",
+    conectada: "Подключено. Это станции, сохранённые в вашей радио:",
+    sinRespuesta: "Радио не отвечает. Установите последнюю версию выше и попробуйте снова.",
+    ocupado: "Порт занят. Закройте окно установки (или другие программы, использующие радио) и попробуйте снова.",
+    noSoportado: "Ваш браузер не может общаться с радио: используйте Chrome или Edge на компьютере.",
+    vacia: "Станций пока нет. Поищите ниже или вставьте URL.",
+    buscar: "Поиск по названию (например, jazz, BBC, Европа Плюс)",
+    botonBuscar: "Искать",
+    buscando: "Ищем…",
+    sinResultados: "Станций, которые радио может воспроизвести, не найдено.",
+    errorBusqueda: "Поиск станций сейчас недоступен. Попробуйте позже.",
+    escuchar: "▶ Слушать",
+    parar: "■ Стоп",
+    anadir: "+ Добавить",
+    quitar: "Убрать",
+    nombre: "Название",
+    url: "URL потока (http:// или https://)",
+    anadirUrl: "Добавить URL",
+    guardar: "Сохранить в радио",
+    guardando: "Сохраняем…",
+    guardado: (n) => `Сохранено: ${n} станц${n === 1 ? "ия" : "ии"}. В радио: Поиск › Мои станции.`,
+    errorGuardar: "Не удалось сохранить в радио. Проверьте кабель и попробуйте снова.",
+    llena: `Список полон (${MAX} станций).`,
+    repetida: "Эта станция уже в вашем списке.",
+    urlMala: "URL должен начинаться с http:// или https:// (и быть короче 256 символов).",
+    nota: "Некоторые станции http:// могут не звучать в браузере; радио всё равно их воспроизведёт.",
+    cambios: "Есть несохранённые изменения",
+  },
   es: {
     conectar: "Conectar con la radio",
     conectando: "Conectando… elige el puerto de la radio en la ventana del navegador.",
@@ -77,7 +108,7 @@ const TEXTOS = {
     cambios: "Cambios sin guardar",
   },
 };
-const T = TEXTOS[document.documentElement.lang === "es" ? "es" : "en"];
+const T = TEXTOS[document.documentElement.lang] || TEXTOS.en;
 
 const $ = (id) => document.getElementById(id);
 let puerto = null, escritor = null, lineas = [], esperas = [];

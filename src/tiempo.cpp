@@ -59,8 +59,11 @@ static bool ubicar(void)
         hay_ubicacion = true;
         return true;
     }
+    char url_ip[96];
+    snprintf(url_ip, sizeof(url_ip), "http://ip-api.com/json/?fields=status,city,lat,lon&lang=%s",
+             idioma_es ? "ru" : "en");
     JsonDocument doc;
-    if (!pedir_json("http://ip-api.com/json/?fields=status,city,lat,lon", doc) ||
+    if (!pedir_json(url_ip, doc) ||
         strcmp(doc["status"] | "", "success") != 0) {
         return false;
     }
@@ -201,28 +204,28 @@ const char *tiempo_icono(int codigo, bool de_dia)
 
 const char *tiempo_texto(int codigo)
 {
-    if (codigo == 0) return TR("Clear", "Despejado");
-    if (codigo <= 2) return TR("Partly cloudy", "Poco nuboso");
-    if (codigo == 3) return TR("Cloudy", "Nublado");
-    if (codigo <= 48) return TR("Fog", "Niebla");
-    if (codigo <= 57) return TR("Drizzle", "Llovizna");
-    if (codigo <= 67) return TR("Rain", "Lluvia");
-    if (codigo <= 77) return TR("Snow", "Nieve");
-    if (codigo <= 82) return TR("Showers", "Chubascos");
-    if (codigo <= 86) return TR("Snow showers", "Chubascos de nieve");
-    return TR("Thunderstorm", "Tormenta");
+    if (codigo == 0) return TR("Clear", "Ясно");
+    if (codigo <= 2) return TR("Partly cloudy", "Малооблачно");
+    if (codigo == 3) return TR("Cloudy", "Облачно");
+    if (codigo <= 48) return TR("Fog", "Туман");
+    if (codigo <= 57) return TR("Drizzle", "Морось");
+    if (codigo <= 67) return TR("Rain", "Дождь");
+    if (codigo <= 77) return TR("Snow", "Снег");
+    if (codigo <= 82) return TR("Showers", "Ливни");
+    if (codigo <= 86) return TR("Snow showers", "Снежные ливни");
+    return TR("Thunderstorm", "Гроза");
 }
 
 /* Índice europeo de calidad del aire (Agencia Europea de Medio Ambiente):
  * niveles y colores oficiales */
 const char *aire_texto(int indice)
 {
-    if (indice <= 20) return TR("Good", "Buena");
-    if (indice <= 40) return TR("Fair", "Razonable");
-    if (indice <= 60) return TR("Moderate", "Moderada");
-    if (indice <= 80) return TR("Poor", "Mala");
-    if (indice <= 100) return TR("Very poor", "Muy mala");
-    return TR("Extremely poor", "Extremadamente mala");
+    if (indice <= 20) return TR("Good", "Хорошее");
+    if (indice <= 40) return TR("Fair", "Приемлемое");
+    if (indice <= 60) return TR("Moderate", "Умеренное");
+    if (indice <= 80) return TR("Poor", "Плохое");
+    if (indice <= 100) return TR("Very poor", "Очень плохое");
+    return TR("Extremely poor", "Крайне плохое");
 }
 
 uint32_t aire_color(int indice)

@@ -1,6 +1,6 @@
 # Radio Mundial
 
-**English** · [Español](README.es.md)
+**English** · [Русский](README.ru.md)
 
 Desktop internet radio with a **touch world map**: tap a region, pick a country, a station… and it plays. Built for the maker community: a cheap board, no servers of its own, no API keys, and easy to install. Interface in English and Spanish.
 

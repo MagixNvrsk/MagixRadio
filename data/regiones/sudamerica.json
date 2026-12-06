@@ -1,1 +1,80 @@
-[{"codigo":"AR","nombre":"Argentina","en":"Argentina","indice":3},{"codigo":"BO","nombre":"Bolivia","en":"Bolivia","indice":4},{"codigo":"BR","nombre":"Brasil","en":"Brazil","indice":5},{"codigo":"CL","nombre":"Chile","en":"Chile","indice":6},{"codigo":"CO","nombre":"Colombia","en":"Colombia","indice":7},{"codigo":"EC","nombre":"Ecuador","en":"Ecuador","indice":8},{"codigo":"GY","nombre":"Guyana","en":"Guyana","indice":9},{"codigo":"FK","nombre":"Islas Malvinas","en":"Falkland Islands","indice":10},{"codigo":"PY","nombre":"Paraguay","en":"Paraguay","indice":11},{"codigo":"PE","nombre":"Perú","en":"Peru","indice":12},{"codigo":"SR","nombre":"Surinam","en":"Suriname","indice":13},{"codigo":"UY","nombre":"Uruguay","en":"Uruguay","indice":14},{"codigo":"VE","nombre":"Venezuela","en":"Venezuela","indice":15}]
+[
+ {
+  "codigo": "AR",
+  "nombre": "Аргентина",
+  "en": "Argentina",
+  "indice": 3
+ },
+ {
+  "codigo": "BO",
+  "nombre": "Боливия",
+  "en": "Bolivia",
+  "indice": 4
+ },
+ {
+  "codigo": "BR",
+  "nombre": "Бразилия",
+  "en": "Brazil",
+  "indice": 5
+ },
+ {
+  "codigo": "CL",
+  "nombre": "Чили",
+  "en": "Chile",
+  "indice": 6
+ },
+ {
+  "codigo": "CO",
+  "nombre": "Колумбия",
+  "en": "Colombia",
+  "indice": 7
+ },
+ {
+  "codigo": "EC",
+  "nombre": "Эквадор",
+  "en": "Ecuador",
+  "indice": 8
+ },
+ {
+  "codigo": "GY",
+  "nombre": "Гайана",
+  "en": "Guyana",
+  "indice": 9
+ },
+ {
+  "codigo": "FK",
+  "nombre": "Фолклендские острова",
+  "en": "Falkland Islands",
+  "indice": 10
+ },
+ {
+  "codigo": "PY",
+  "nombre": "Парагвай",
+  "en": "Paraguay",
+  "indice": 11
+ },
+ {
+  "codigo": "PE",
+  "nombre": "Перу",
+  "en": "Peru",
+  "indice": 12
+ },
+ {
+  "codigo": "SR",
+  "nombre": "Суринам",
+  "en": "Suriname",
+  "indice": 13
+ },
+ {
+  "codigo": "UY",
+  "nombre": "Уругвай",
+  "en": "Uruguay",
+  "indice": 14
+ },
+ {
+  "codigo": "VE",
+  "nombre": "Венесуэла",
+  "en": "Venezuela",
+  "indice": 15
+ }
+]

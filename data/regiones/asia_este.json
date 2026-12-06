@@ -1,1 +1,116 @@
-[{"codigo":"MM","nombre":"Birmania","en":"Myanmar","indice":3},{"codigo":"BN","nombre":"Brunéi","en":"Brunei","indice":4},{"codigo":"KH","nombre":"Camboya","en":"Cambodia","indice":5},{"codigo":"CN","nombre":"China","en":"People's Republic of China","indice":6},{"codigo":"KP","nombre":"Corea del Norte","en":"North Korea","indice":7},{"codigo":"KR","nombre":"Corea del Sur","en":"South Korea","indice":8},{"codigo":"PH","nombre":"Filipinas","en":"Philippines","indice":9},{"codigo":"HK","nombre":"Hong Kong","en":"Hong Kong","indice":10},{"codigo":"ID","nombre":"Indonesia","en":"Indonesia","indice":11},{"codigo":"JP","nombre":"Japón","en":"Japan","indice":12},{"codigo":"LA","nombre":"Laos","en":"Laos","indice":13},{"codigo":"MO","nombre":"Macao","en":"Macau","indice":14},{"codigo":"MY","nombre":"Malasia","en":"Malaysia","indice":15},{"codigo":"MN","nombre":"Mongolia","en":"Mongolia","indice":16},{"codigo":"SG","nombre":"Singapur","en":"Singapore","indice":17},{"codigo":"TH","nombre":"Tailandia","en":"Thailand","indice":18},{"codigo":"TW","nombre":"Taiwán","en":"Taiwan","indice":19},{"codigo":"TL","nombre":"Timor Oriental","en":"East Timor","indice":20},{"codigo":"VN","nombre":"Vietnam","en":"Vietnam","indice":21}]
+[
+ {
+  "codigo": "MM",
+  "nombre": "Мьянма",
+  "en": "Myanmar",
+  "indice": 3
+ },
+ {
+  "codigo": "BN",
+  "nombre": "Бруней",
+  "en": "Brunei",
+  "indice": 4
+ },
+ {
+  "codigo": "KH",
+  "nombre": "Камбоджа",
+  "en": "Cambodia",
+  "indice": 5
+ },
+ {
+  "codigo": "CN",
+  "nombre": "Китай",
+  "en": "People's Republic of China",
+  "indice": 6
+ },
+ {
+  "codigo": "KP",
+  "nombre": "Северная Корея",
+  "en": "North Korea",
+  "indice": 7
+ },
+ {
+  "codigo": "KR",
+  "nombre": "Южная Корея",
+  "en": "South Korea",
+  "indice": 8
+ },
+ {
+  "codigo": "PH",
+  "nombre": "Филиппины",
+  "en": "Philippines",
+  "indice": 9
+ },
+ {
+  "codigo": "HK",
+  "nombre": "Гонконг",
+  "en": "Hong Kong",
+  "indice": 10
+ },
+ {
+  "codigo": "ID",
+  "nombre": "Индонезия",
+  "en": "Indonesia",
+  "indice": 11
+ },
+ {
+  "codigo": "JP",
+  "nombre": "Япония",
+  "en": "Japan",
+  "indice": 12
+ },
+ {
+  "codigo": "LA",
+  "nombre": "Лаос",
+  "en": "Laos",
+  "indice": 13
+ },
+ {
+  "codigo": "MO",
+  "nombre": "Макао",
+  "en": "Macau",
+  "indice": 14
+ },
+ {
+  "codigo": "MY",
+  "nombre": "Малайзия",
+  "en": "Malaysia",
+  "indice": 15
+ },
+ {
+  "codigo": "MN",
+  "nombre": "Монголия",
+  "en": "Mongolia",
+  "indice": 16
+ },
+ {
+  "codigo": "SG",
+  "nombre": "Сингапур",
+  "en": "Singapore",
+  "indice": 17
+ },
+ {
+  "codigo": "TH",
+  "nombre": "Таиланд",
+  "en": "Thailand",
+  "indice": 18
+ },
+ {
+  "codigo": "TW",
+  "nombre": "Тайвань",
+  "en": "Taiwan",
+  "indice": 19
+ },
+ {
+  "codigo": "TL",
+  "nombre": "Восточный Тимор",
+  "en": "East Timor",
+  "indice": 20
+ },
+ {
+  "codigo": "VN",
+  "nombre": "Вьетнам",
+  "en": "Vietnam",
+  "indice": 21
+ }
+]

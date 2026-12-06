@@ -32,7 +32,7 @@ SIMBOLOS = "FontAwesome5-Solid+Brands+Regular.woff"
 TAMANOS = [14, 20, 28]
 
 # ASCII imprimible + Latin-1 (á, é, í, ó, ú, ñ, ü, ç, ß, ¿, ¡...)
-RANGO_TEXTO = "0x20-0x7E,0xA0-0xFF"
+RANGO_TEXTO = "0x20-0x7E,0xA0-0xFF,0x400-0x45F"
 
 # Símbolos de LVGL 8 (lista copiada de scripts/built_in_font/built_in_font_gen.py)
 RANGO_SIMBOLOS = (

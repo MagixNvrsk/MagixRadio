@@ -92,7 +92,7 @@ const Region *datos_region_de_pais(const IndiceMundo *indice, const char *codigo
 typedef struct {
     char letra;          /* la misma letra que GENEROS en build_stations.py */
     const char *nombre_en;
-    const char *nombre;  /* en español */
+    const char *nombre;  /* en ruso */
 } Genero;
 
 extern const Genero GENEROS[];

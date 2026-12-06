@@ -416,18 +416,29 @@ uint32_t alarmas_segundos_para_despertar(void)
 const char *alarmas_texto_dias(uint8_t dias)
 {
     static char texto[24];
-    if (dias == 0) return TR("Once", "Una vez");
-    if (dias == TODOS) return TR("Every day", "Todos los días");
-    if (dias == LUN_A_VIE) return TR("Mon to Fri", "Lun a vie");
-    if (dias == FIN_DE_SEMANA) return TR("Weekend", "Sáb y dom");
+    if (dias == 0) return TR("Once", "Один раз");
+    if (dias == TODOS) return TR("Every day", "Каждый день");
+    if (dias == LUN_A_VIE) return TR("Mon to Fri", "Пн-Пт");
+    if (dias == FIN_DE_SEMANA) return TR("Weekend", "Сб и вс");
 
     /* De lunes a domingo; los bits van del domingo (0) al sábado (6) */
     static const uint8_t ORDEN[] = {1, 2, 3, 4, 5, 6, 0};
-    const char *letras = TR("MTWTFSS", "LMXJVSD");
+    const char *letras = TR("MTWTFSS", "ПВСЧПС");
     char *p = texto;
+    const char *lp = letras;
     for (int i = 0; i < 7; i++) {
+        const char *l = lp;
+        /* символ может занимать два байта (кириллица): шагаем по нему целиком */
+        if ((unsigned char)*l & 0x80) {
+            lp += 2;
+        } else {
+            lp += 1;
+        }
         if (dias & (1 << ORDEN[i])) {
-            *p++ = letras[i];
+            *p++ = *l;
+            if ((unsigned char)*l & 0x80) {
+                *p++ = *(l + 1);
+            }
             *p++ = ' ';
         }
     }

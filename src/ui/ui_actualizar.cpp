@@ -51,37 +51,37 @@ static void pintar_estado(EstadoActualizar estado)
 {
     switch (estado) {
     case ACT_COMPROBANDO:
-        lv_label_set_text(texto, TR("Checking for new stations...", "Buscando emisoras nuevas..."));
+        lv_label_set_text(texto, TR("Checking for new stations...", "Ищем новые станции..."));
         mostrar_botones(false, false);
         break;
     case ACT_AL_DIA:
-        lv_label_set_text(texto, TR("Your stations are up to date.", "Tus emisoras están al día."));
+        lv_label_set_text(texto, TR("Your stations are up to date.", "Список станций актуален."));
         mostrar_botones(false, true);
         break;
     case ACT_HAY_NUEVA:
         lv_label_set_text_fmt(texto, TR("New station list available:\n%s\n\nMusic will stop while it installs.",
-                                        "Hay una lista nueva:\n%s\n\nLa música se parará mientras se instala."),
+                                        "Доступен новый список:\n%s\n\nМузыка прервётся на время установки."),
                               hal_actualizar_fecha());
-        lv_label_set_text(texto_accion, TR("Update", "Actualizar"));
+        lv_label_set_text(texto_accion, TR("Update", "Обновить"));
         mostrar_botones(true, true);
         break;
     case ACT_DESCARGANDO:
-        lv_label_set_text(texto, TR("Downloading...", "Descargando..."));
+        lv_label_set_text(texto, TR("Downloading...", "Скачиваем..."));
         mostrar_botones(false, false);
         mostrar_barra(true);
         break;
     case ACT_INSTALANDO:
-        lv_label_set_text(texto, TR("Installing...\nDo not unplug the radio.", "Instalando...\nNo desenchufes la radio."));
+        lv_label_set_text(texto, TR("Installing...\nDo not unplug the radio.", "Установка...\nНе отключайте радио."));
         break;
     case ACT_LISTO:
-        lv_label_set_text(texto, TR("Done! Restarting...", "¡Listo! Reiniciando..."));
+        lv_label_set_text(texto, TR("Done! Restarting...", "Готово! Перезагрузка..."));
         mostrar_barra(false);
         listo_desde_ms = hal_millis();
         break;
     case ACT_ERROR:
         lv_label_set_text(texto, TR("Could not update.\nCheck your Wi-Fi and try again.",
-                                    "No se pudo actualizar.\nRevisa la WiFi y vuelve a intentarlo."));
-        lv_label_set_text(texto_accion, TR("Retry", "Reintentar"));
+                                    "Не удалось обновить.\nПроверьте Wi-Fi и повторите."));
+        lv_label_set_text(texto_accion, TR("Retry", "Повторить"));
         mostrar_botones(true, true);
         mostrar_barra(false);
         break;
@@ -153,7 +153,7 @@ lv_obj_t *pantalla_actualizar(void)
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
     lv_obj_t *titulo;
-    comun_cabecera(pantalla, TR("Update stations", "Actualizar emisoras"), false, &titulo);
+    comun_cabecera(pantalla, TR("Update stations", "Обновить станции"), false, &titulo);
     lv_obj_set_width(titulo, LV_SIZE_CONTENT);  /* aquí no hay botones a la derecha */
 
     texto = lv_label_create(pantalla);
@@ -178,7 +178,7 @@ lv_obj_t *pantalla_actualizar(void)
     boton_volver = crear_boton(pantalla, COLOR_LINEA, LV_ALIGN_BOTTOM_LEFT, 12 + bateria_reserva_ancho(), al_pulsar_volver,
                                &texto_volver);
     lv_obj_set_width(boton_volver, 140 - bateria_reserva_ancho());
-    lv_label_set_text(texto_volver, TR("Back", "Volver"));
+    lv_label_set_text(texto_volver, TR("Back", "Назад"));
 
     visto = ACT_NADA;
     hal_actualizar_comprobar();

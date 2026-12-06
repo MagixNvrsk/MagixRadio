@@ -148,7 +148,8 @@ static void contar_emisoras(ListaPaises *lista)
 }
 
 /* Letra base de un carácter para ordenar sin tildes: los acentuados de
- * Latin-1 en UTF-8 (0xC3 0x80..0xBF) se reducen a su letra sin tilde */
+ * Latin-1 en UTF-8 (0xC3 0x80..0xBF) se reducen a su letra sin tilde y
+ * el cirílico se pasa a mayúscula (Ё/ё cuentan como Е) */
 static char letra_base(const unsigned char **p)
 {
     unsigned char c = **p;
@@ -157,6 +158,20 @@ static char letra_base(const unsigned char **p)
         static const char tabla[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
         c = (unsigned char)tabla[**p - 0x80];
         (*p)++;
+    } else if ((c == 0xD0 || c == 0xD1) && **p >= 0x80 && **p <= 0xBF) {
+        unsigned int cp = (unsigned int)((c & 0x1F) << 6) | (unsigned int)(**p & 0x3F);
+        (*p)++;
+        if (cp == 0x401 || cp == 0x451) {
+            cp = 0x415;  /* Ё/ё se ordenan como Е */
+        }
+        if (cp >= 0x430 && cp <= 0x44F) {
+            cp -= 0x20;  /* а..я -> А..Я */
+        }
+        if (cp >= 0x410 && cp <= 0x42F) {
+            c = (unsigned char)(cp - 0x410 + 0x10);  /* А..Я: orden alfabético */
+        } else {
+            c = '?';
+        }
     }
     return (char)((c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c);
 }
@@ -208,10 +223,8 @@ bool datos_cargar_paises(const char *id_region, ListaPaises *lista)
         copiar(pais->nombre, sizeof(pais->nombre), idioma_es ? p["nombre"] : p["en"]);
         pais->indice = p["indice"] | 0;
     }
-    /* Los archivos vienen en orden alfabético español; en inglés se reordena */
-    if (!idioma_es) {
-        ordenar_paises(lista);
-    }
+    /* Los archivos vienen en orden alfabético español; se reordena en el idioma activo */
+    ordenar_paises(lista);
     contar_emisoras(lista);
     return true;
 }
@@ -387,19 +400,19 @@ bool datos_emisora_aleatoria(Emisora *emisora, Pais *pais)
 
 /* Misma tabla de letras que GENEROS en tools/build_stations.py */
 const Genero GENEROS[] = {
-    {'p', "Pop & hits", "Pop y éxitos"},
-    {'r', "Rock", "Rock"},
-    {'n', "News & talk", "Noticias y tertulia"},
-    {'d', "Sports", "Deportes"},
-    {'j', "Jazz, blues & soul", "Jazz, blues y soul"},
-    {'c', "Classical", "Clásica"},
-    {'e', "Electronic & dance", "Electrónica y dance"},
-    {'l', "Latin", "Latina"},
-    {'h', "Hip-hop & R&B", "Hip-hop y R&B"},
-    {'o', "Oldies & classics", "Éxitos de siempre"},
-    {'f', "Religious", "Religiosa"},
-    {'t', "Folk, country & traditional", "Folk, country y tradicional"},
-    {'a', "Chill & lounge", "Chill y lounge"},
+    {'p', "Pop & hits", "Поп и хиты"},
+    {'r', "Rock", "Рок"},
+    {'n', "News & talk", "Новости и ток-шоу"},
+    {'d', "Sports", "Спорт"},
+    {'j', "Jazz, blues & soul", "Джаз, блюз и соул"},
+    {'c', "Classical", "Классика"},
+    {'e', "Electronic & dance", "Электронная и танцевальная"},
+    {'l', "Latin", "Латина"},
+    {'h', "Hip-hop & R&B", "Хип-хоп и R&B"},
+    {'o', "Oldies & classics", "Хиты из прошлого"},
+    {'f', "Religious", "Религиозная"},
+    {'t', "Folk, country & traditional", "Фолк и кантри"},
+    {'a', "Chill & lounge", "Чилл-аут и лаунж"},
 };
 const int NUM_GENEROS = sizeof(GENEROS) / sizeof(GENEROS[0]);
 

@@ -151,7 +151,7 @@ static void nueva_lista(void)
     lv_obj_move_background(lista);  /* el teclado queda por encima */
     ajustar_alto_lista();
 
-    comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("Automatic", "Automática"),
+    comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("Automatic", "Автоматически"),
                         ajustes.ubicacion_fija ? NULL : LV_SYMBOL_OK, false);
     con_actual = ajustes.ubicacion_fija;
     if (con_actual) {
@@ -163,11 +163,11 @@ static void mostrar_resultados(void)
 {
     nueva_lista();
     if (estado == BUSQUEDA_EN_CURSO) {
-        comun_lista_agregar(lista, NULL, TR("Searching...", "Buscando..."), NULL, true);
+        comun_lista_agregar(lista, NULL, TR("Searching...", "Ищем..."), NULL, true);
     } else if (estado == BUSQUEDA_FALLO) {
-        comun_lista_agregar(lista, NULL, TR("No connection, try again", "Sin conexión, prueba otra vez"), NULL, true);
+        comun_lista_agregar(lista, NULL, TR("No connection, try again", "Нет связи, попробуйте снова"), NULL, true);
     } else if (estado == BUSQUEDA_LISTA && num_ciudades == 0) {
-        comun_lista_agregar(lista, NULL, TR("No cities found", "No se encontró la ciudad"), NULL, true);
+        comun_lista_agregar(lista, NULL, TR("No cities found", "Город не найден"), NULL, true);
     } else if (estado == BUSQUEDA_LISTA) {
         for (int i = 0; i < num_ciudades; i++) {
             /* Una línea por fila: si ciudad y región no caben, solo la ciudad */
@@ -236,7 +236,7 @@ static void buscar(void)
     }
     snprintf(url_busqueda, sizeof(url_busqueda),
              "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
-             MAX_CIUDADES, idioma_es ? "es" : "en");
+             MAX_CIUDADES, idioma_es ? "ru" : "en");
     estado = BUSQUEDA_EN_CURSO;
     mostrar_teclado(false);
     mostrar_resultados();
@@ -286,7 +286,7 @@ lv_obj_t *pantalla_ubicacion(void)
     campo = lv_textarea_create(cabecera);
     lv_textarea_set_one_line(campo, true);
     lv_textarea_set_max_length(campo, 30);
-    lv_textarea_set_placeholder_text(campo, TR(ICONO_UBICACION "  Type your city", ICONO_UBICACION "  Escribe tu ciudad"));
+    lv_textarea_set_placeholder_text(campo, TR(ICONO_UBICACION "  Type your city", ICONO_UBICACION "  Введите свой город"));
     lv_obj_set_size(campo, PANTALLA_ANCHO - 48 - 8, ALTO_CABECERA - 4);
     lv_obj_align(campo, LV_ALIGN_LEFT_MID, 48, 0);
     lv_obj_set_style_text_font(campo, &radio_14, 0);

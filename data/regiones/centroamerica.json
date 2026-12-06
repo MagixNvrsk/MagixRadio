@@ -1,1 +1,194 @@
-[{"codigo":"AI","nombre":"Anguila","en":"Anguilla","indice":3},{"codigo":"AG","nombre":"Antigua y Barbuda","en":"Antigua and Barbuda","indice":4},{"codigo":"AW","nombre":"Aruba","en":"Aruba","indice":5},{"codigo":"BS","nombre":"Bahamas","en":"The Bahamas","indice":6},{"codigo":"BB","nombre":"Barbados","en":"Barbados","indice":7},{"codigo":"BZ","nombre":"Belice","en":"Belize","indice":8},{"codigo":"CR","nombre":"Costa Rica","en":"Costa Rica","indice":9},{"codigo":"CU","nombre":"Cuba","en":"Cuba","indice":10},{"codigo":"CW","nombre":"Curazao","en":"Curaçao","indice":11},{"codigo":"DM","nombre":"Dominica","en":"Dominica","indice":12},{"codigo":"SV","nombre":"El Salvador","en":"El Salvador","indice":13},{"codigo":"GD","nombre":"Granada","en":"Grenada","indice":14},{"codigo":"GT","nombre":"Guatemala","en":"Guatemala","indice":15},{"codigo":"HT","nombre":"Haití","en":"Haiti","indice":16},{"codigo":"HN","nombre":"Honduras","en":"Honduras","indice":17},{"codigo":"KY","nombre":"Islas Caimán","en":"Cayman Islands","indice":18},{"codigo":"TC","nombre":"Islas Turcas y Caicos","en":"Turks and Caicos Islands","indice":19},{"codigo":"VG","nombre":"Islas Vírgenes Británicas","en":"British Virgin Islands","indice":20},{"codigo":"VI","nombre":"Islas Vírgenes de los Estados Unidos","en":"United States Virgin Islands","indice":21},{"codigo":"JM","nombre":"Jamaica","en":"Jamaica","indice":22},{"codigo":"MS","nombre":"Montserrat","en":"Montserrat","indice":23},{"codigo":"NI","nombre":"Nicaragua","en":"Nicaragua","indice":24},{"codigo":"PA","nombre":"Panamá","en":"Panama","indice":25},{"codigo":"PR","nombre":"Puerto Rico","en":"Puerto Rico","indice":26},{"codigo":"DO","nombre":"República Dominicana","en":"Dominican Republic","indice":27},{"codigo":"BL","nombre":"San Bartolomé","en":"Saint Barthélemy","indice":28},{"codigo":"KN","nombre":"San Cristóbal y Nieves","en":"Saint Kitts and Nevis","indice":29},{"codigo":"MF","nombre":"San Martín","en":"Saint Martin","indice":30},{"codigo":"VC","nombre":"San Vicente y las Granadinas","en":"Saint Vincent and the Grenadines","indice":31},{"codigo":"LC","nombre":"Santa Lucía","en":"Saint Lucia","indice":32},{"codigo":"SX","nombre":"Sint Maarten","en":"Sint Maarten","indice":33},{"codigo":"TT","nombre":"Trinidad y Tobago","en":"Trinidad and Tobago","indice":34}]
+[
+ {
+  "codigo": "AI",
+  "nombre": "Ангилья",
+  "en": "Anguilla",
+  "indice": 3
+ },
+ {
+  "codigo": "AG",
+  "nombre": "Антигуа и Барбуда",
+  "en": "Antigua and Barbuda",
+  "indice": 4
+ },
+ {
+  "codigo": "AW",
+  "nombre": "Аруба",
+  "en": "Aruba",
+  "indice": 5
+ },
+ {
+  "codigo": "BS",
+  "nombre": "Багамы",
+  "en": "The Bahamas",
+  "indice": 6
+ },
+ {
+  "codigo": "BB",
+  "nombre": "Барбадос",
+  "en": "Barbados",
+  "indice": 7
+ },
+ {
+  "codigo": "BZ",
+  "nombre": "Белиз",
+  "en": "Belize",
+  "indice": 8
+ },
+ {
+  "codigo": "CR",
+  "nombre": "Коста-Рика",
+  "en": "Costa Rica",
+  "indice": 9
+ },
+ {
+  "codigo": "CU",
+  "nombre": "Куба",
+  "en": "Cuba",
+  "indice": 10
+ },
+ {
+  "codigo": "CW",
+  "nombre": "Кюрасао",
+  "en": "Curaçao",
+  "indice": 11
+ },
+ {
+  "codigo": "DM",
+  "nombre": "Доминика",
+  "en": "Dominica",
+  "indice": 12
+ },
+ {
+  "codigo": "SV",
+  "nombre": "Сальвадор",
+  "en": "El Salvador",
+  "indice": 13
+ },
+ {
+  "codigo": "GD",
+  "nombre": "Гренада",
+  "en": "Grenada",
+  "indice": 14
+ },
+ {
+  "codigo": "GT",
+  "nombre": "Гватемала",
+  "en": "Guatemala",
+  "indice": 15
+ },
+ {
+  "codigo": "HT",
+  "nombre": "Гаити",
+  "en": "Haiti",
+  "indice": 16
+ },
+ {
+  "codigo": "HN",
+  "nombre": "Гондурас",
+  "en": "Honduras",
+  "indice": 17
+ },
+ {
+  "codigo": "KY",
+  "nombre": "Каймановы острова",
+  "en": "Cayman Islands",
+  "indice": 18
+ },
+ {
+  "codigo": "TC",
+  "nombre": "Тёркс и Кайкос",
+  "en": "Turks and Caicos Islands",
+  "indice": 19
+ },
+ {
+  "codigo": "VG",
+  "nombre": "Виргинские о-ва (Брит.)",
+  "en": "British Virgin Islands",
+  "indice": 20
+ },
+ {
+  "codigo": "VI",
+  "nombre": "Виргинские о-ва (США)",
+  "en": "United States Virgin Islands",
+  "indice": 21
+ },
+ {
+  "codigo": "JM",
+  "nombre": "Ямайка",
+  "en": "Jamaica",
+  "indice": 22
+ },
+ {
+  "codigo": "MS",
+  "nombre": "Монтсеррат",
+  "en": "Montserrat",
+  "indice": 23
+ },
+ {
+  "codigo": "NI",
+  "nombre": "Никарагуа",
+  "en": "Nicaragua",
+  "indice": 24
+ },
+ {
+  "codigo": "PA",
+  "nombre": "Панама",
+  "en": "Panama",
+  "indice": 25
+ },
+ {
+  "codigo": "PR",
+  "nombre": "Пуэрто-Рико",
+  "en": "Puerto Rico",
+  "indice": 26
+ },
+ {
+  "codigo": "DO",
+  "nombre": "Доминиканская Респ.",
+  "en": "Dominican Republic",
+  "indice": 27
+ },
+ {
+  "codigo": "BL",
+  "nombre": "Сен-Бартелеми",
+  "en": "Saint Barthélemy",
+  "indice": 28
+ },
+ {
+  "codigo": "KN",
+  "nombre": "Сент-Китс и Невис",
+  "en": "Saint Kitts and Nevis",
+  "indice": 29
+ },
+ {
+  "codigo": "MF",
+  "nombre": "Сен-Мартен",
+  "en": "Saint Martin",
+  "indice": 30
+ },
+ {
+  "codigo": "VC",
+  "nombre": "Сент-Винсент и Гренадины",
+  "en": "Saint Vincent and the Grenadines",
+  "indice": 31
+ },
+ {
+  "codigo": "LC",
+  "nombre": "Сент-Люсия",
+  "en": "Saint Lucia",
+  "indice": 32
+ },
+ {
+  "codigo": "SX",
+  "nombre": "Синт-Мартен",
+  "en": "Sint Maarten",
+  "indice": 33
+ },
+ {
+  "codigo": "TT",
+  "nombre": "Тринидад и Тобаго",
+  "en": "Trinidad and Tobago",
+  "indice": 34
+ }
+]

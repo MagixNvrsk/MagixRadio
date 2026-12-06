@@ -44,7 +44,7 @@ static void al_elegir(uint16_t fila)
 lv_obj_t *pantalla_alarmas(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
-    comun_cabecera(pantalla, TR("Alarms", "Alarmas"), true, NULL);
+    comun_cabecera(pantalla, TR("Alarms", "Будильники"), true, NULL);
     lv_obj_t *lista = comun_lista(pantalla, al_elegir);
     for (uint8_t i = 0; i < ajustes.num_alarmas; i++) {
         const Alarma *a = &ajustes.alarmas[i];
@@ -56,7 +56,7 @@ lv_obj_t *pantalla_alarmas(void)
         }
     }
     if (ajustes.num_alarmas < MAX_ALARMAS) {
-        comun_lista_agregar(lista, LV_SYMBOL_PLUS, TR("New alarm", "Nueva alarma"), NULL, false);
+        comun_lista_agregar(lista, LV_SYMBOL_PLUS, TR("New alarm", "Новый будильник"), NULL, false);
     }
     return pantalla;
 }
@@ -140,7 +140,7 @@ lv_obj_t *pantalla_alarma(void)
 {
     Alarma *a = &ajustes.alarmas[editando];
     lv_obj_t *pantalla = comun_pantalla();
-    comun_cabecera(pantalla, TR("Alarm", "Alarma"), true, NULL);
+    comun_cabecera(pantalla, TR("Alarm", "Будильник"), true, NULL);
     lv_obj_add_event_cb(pantalla, al_salir, LV_EVENT_DELETE, NULL);
 
     lv_obj_t *rodillo_hora = rodillo(pantalla, 24, a->hora, -52, &a->hora);
@@ -152,8 +152,16 @@ lv_obj_t *pantalla_alarma(void)
     lv_obj_align(dos_puntos, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 4 + ALTO_RODILLO / 2 - 16);
 
     /* Días, de lunes a domingo; ninguno marcado = suena una vez */
-    const char *letras = TR("MTWTFSS", "LMXJVSD");
+    const char *letras = TR("MTWTFSS", "ПВСЧПС");
+    const char *lp = letras;
     for (int i = 0; i < 7; i++) {
+        const char *l = lp;
+        /* символ может занимать два байта (кириллица): шагаем по нему целиком */
+        if ((unsigned char)*l & 0x80) {
+            lp += 2;
+        } else {
+            lp += 1;
+        }
         lv_obj_t *b = lv_btn_create(pantalla);
         lv_obj_set_size(b, 40, 36);
         lv_obj_set_pos(b, 11 + i * 43, 142);
@@ -168,7 +176,14 @@ lv_obj_t *pantalla_alarma(void)
             lv_obj_add_state(b, LV_STATE_CHECKED);
         }
         lv_obj_add_event_cb(b, al_cambiar_dia, LV_EVENT_VALUE_CHANGED, (void *)(uintptr_t)ORDEN_DIAS[i]);
-        char letra[2] = {letras[i], '\0'};
+        char letra[3];
+        letra[0] = *l;
+        if ((unsigned char)*l & 0x80) {
+            letra[1] = *(l + 1);
+            letra[2] = '\0';
+        } else {
+            letra[1] = '\0';
+        }
         lv_obj_t *e = lv_label_create(b);
         lv_label_set_text(e, letra);
         lv_obj_set_style_text_font(e, &radio_20, 0);
@@ -196,7 +211,7 @@ lv_obj_t *pantalla_alarma(void)
     lv_obj_set_style_bg_color(sonido, lv_color_hex(COLOR_LINEA), 0);
     lv_obj_add_event_cb(sonido, al_abrir_sonido, LV_EVENT_CLICKED, NULL);
     lv_obj_t *texto_sonido = lv_label_create(sonido);
-    lv_label_set_text(texto_sonido, TR(LV_SYMBOL_AUDIO " Sound", LV_SYMBOL_AUDIO " Sonido"));
+    lv_label_set_text(texto_sonido, TR(LV_SYMBOL_AUDIO " Sound", LV_SYMBOL_AUDIO " Звук"));
     lv_obj_set_style_text_font(texto_sonido, &radio_20, 0);
     lv_obj_set_style_text_color(texto_sonido, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_center(texto_sonido);
@@ -209,7 +224,7 @@ lv_obj_t *pantalla_alarma(void)
     lv_obj_set_style_bg_color(borrar, lv_color_hex(COLOR_LINEA), 0);
     lv_obj_add_event_cb(borrar, al_borrar_alarma, LV_EVENT_CLICKED, NULL);
     lv_obj_t *texto_borrar = lv_label_create(borrar);
-    lv_label_set_text(texto_borrar, TR(LV_SYMBOL_TRASH " Delete", LV_SYMBOL_TRASH " Borrar"));
+    lv_label_set_text(texto_borrar, TR(LV_SYMBOL_TRASH " Delete", LV_SYMBOL_TRASH " Удалить"));
     lv_obj_set_style_text_font(texto_borrar, &radio_20, 0);
     lv_obj_set_style_text_color(texto_borrar, lv_color_hex(COLOR_ERROR), 0);
     lv_obj_center(texto_borrar);
@@ -222,7 +237,7 @@ static lv_obj_t *texto_volumen;
 
 static void poner_texto_volumen(int v)
 {
-    lv_label_set_text_fmt(texto_volumen, TR(LV_SYMBOL_VOLUME_MAX "  Volume %d %%", LV_SYMBOL_VOLUME_MAX "  Volumen %d %%"), v);
+    lv_label_set_text_fmt(texto_volumen, TR(LV_SYMBOL_VOLUME_MAX "  Volume %d %%", LV_SYMBOL_VOLUME_MAX "  Громкость %d %%"), v);
 }
 
 static void al_cambiar_volumen(lv_event_t *e)
@@ -263,7 +278,7 @@ lv_obj_t *pantalla_alarma_sonido(void)
 {
     const Alarma *a = &ajustes.alarmas[editando];
     lv_obj_t *pantalla = comun_pantalla();
-    comun_cabecera(pantalla, TR("Alarm sound", "Sonido de la alarma"), true, NULL);
+    comun_cabecera(pantalla, TR("Alarm sound", "Звук будильника"), true, NULL);
     lv_obj_add_event_cb(pantalla, al_salir, LV_EVENT_DELETE, NULL);
 
     texto_volumen = lv_label_create(pantalla);
@@ -272,7 +287,7 @@ lv_obj_t *pantalla_alarma_sonido(void)
     poner_texto_volumen(a->volumen);
 
     lv_obj_t *texto_amanecer = lv_label_create(pantalla);
-    lv_label_set_text(texto_amanecer, TR("Sunrise", "Amanecer"));
+    lv_label_set_text(texto_amanecer, TR("Sunrise", "Рассвет"));
     lv_obj_set_style_text_color(texto_amanecer, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_align(texto_amanecer, LV_ALIGN_TOP_RIGHT, -66, ALTO_CABECERA + 8);
     lv_obj_t *interruptor = lv_switch_create(pantalla);
@@ -296,7 +311,7 @@ lv_obj_t *pantalla_alarma_sonido(void)
     lv_obj_t *lista = comun_lista(pantalla, al_elegir_sonido);
     lv_obj_set_pos(lista, 0, ALTO_CABECERA + 58);
     lv_obj_set_size(lista, PANTALLA_ANCHO, PANTALLA_ALTO - ALTO_CABECERA - 58 - bateria_reserva());
-    comun_lista_agregar(lista, a->con_emisora ? "  " : LV_SYMBOL_OK, TR("Last station", "Última emisora"), NULL, false);
+    comun_lista_agregar(lista, a->con_emisora ? "  " : LV_SYMBOL_OK, TR("Last station", "Последняя станция"), NULL, false);
     if (emisora_suelta(a)) {
         comun_lista_agregar(lista, LV_SYMBOL_OK, a->emisora.emisora.nombre, a->emisora.pais, false);
     }
@@ -306,7 +321,7 @@ lv_obj_t *pantalla_alarma_sonido(void)
         comun_lista_agregar(lista, es ? LV_SYMBOL_OK : "  ", f->emisora.nombre, f->pais, false);
     }
     if (ajustes.num_favoritos == 0 && !emisora_suelta(a)) {
-        comun_lista_agregar(lista, SIMBOLO_ESTRELLA, TR("No favorites saved yet", "Aún no hay favoritas"), NULL, true);
+        comun_lista_agregar(lista, SIMBOLO_ESTRELLA, TR("No favorites saved yet", "Избранных пока нет"), NULL, true);
     }
     return pantalla;
 }
@@ -350,7 +365,7 @@ void alarma_mostrar(int hora, int minuto)
     lv_obj_add_flag(capa_aviso, LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *titulo = lv_label_create(capa_aviso);
-    lv_label_set_text(titulo, TR(LV_SYMBOL_BELL "  Alarm", LV_SYMBOL_BELL "  Alarma"));
+    lv_label_set_text(titulo, TR(LV_SYMBOL_BELL "  Alarm", LV_SYMBOL_BELL "  Будильник"));
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
     lv_obj_set_style_text_color(titulo, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_align(titulo, LV_ALIGN_TOP_MID, 0, 18);
@@ -369,7 +384,7 @@ void alarma_mostrar(int hora, int minuto)
     lv_obj_set_style_bg_color(posponer, lv_color_hex(COLOR_LINEA), 0);
     lv_obj_add_event_cb(posponer, al_posponer, LV_EVENT_CLICKED, NULL);
     lv_obj_t *texto_posponer = lv_label_create(posponer);
-    lv_label_set_text(texto_posponer, TR("Snooze\n10 min", "Posponer\n10 min"));
+    lv_label_set_text(texto_posponer, TR("Snooze\n10 min", "Отложить\n10 мин"));
     lv_obj_set_style_text_font(texto_posponer, &radio_20, 0);
     lv_obj_set_style_text_color(texto_posponer, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_set_style_text_align(texto_posponer, LV_TEXT_ALIGN_CENTER, 0);
@@ -383,7 +398,7 @@ void alarma_mostrar(int hora, int minuto)
     lv_obj_set_style_bg_color(apagar, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_add_event_cb(apagar, al_apagar, LV_EVENT_CLICKED, NULL);
     lv_obj_t *texto = lv_label_create(apagar);
-    lv_label_set_text(texto, TR("Turn off", "Apagar"));
+    lv_label_set_text(texto, TR("Turn off", "Выключить"));
     lv_obj_set_style_text_font(texto, &radio_28, 0);
     lv_obj_set_style_text_color(texto, lv_color_hex(COLOR_FONDO), 0);
     lv_obj_center(texto);
