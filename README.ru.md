@@ -8,15 +8,40 @@
 
 ## Установка
 
-**👉 https://adriancubasalvarez.github.io/radio-mundial/instalar/**
+**👉 https://magixnvrsk.github.io/radio-mundial/install/** — веб-установщик с русской прошивкой
 
-**📖 Руководство:** https://adriancubasalvarez.github.io/radio-mundial/manual/es/
+**📖 Руководство:** https://magixnvrsk.github.io/radio-mundial/manual/ (на английском) · [оригинальное, на испанском](https://adriancubasalvarez.github.io/radio-mundial/manual/es/)
 
 **🖨️ Корпус 3D:** [MakerWorld](https://makerworld.com/es/models/3568249) · [Printables](https://www.printables.com/model/1905906) (файлы также в [`carcasa/pequena`](carcasa/pequena))
 
 **🛠️ Пошаговая инструкция по сборке (на английском):** [Instructables](https://www.instructables.com/Radio-Mundial-a-Tiny-Cute-Internet-Radio-With-a-To/) · **🎬 Видео:** [YouTube](https://youtu.be/h7qwVlGDZos)
 
-Из Chrome или Edge на компьютере: подключите плату по USB, нажмите «Установить» и после завершения подключите радио к своему Wi-Fi с той же страницы (или позже с телефона по QR-коду на экране). Чтобы выпустить новую версию: `python tools/build_release.py`.
+### Прошивка из браузера (рекомендуется)
+
+1. Откройте страницу установки в **Chrome или Edge** на компьютере: браузерная прошивка использует Web Serial API, в Firefox и на телефоне она не работает.
+2. Подключите плату к компьютереру кабелем **USB** (нужен кабель с передачей данных, не только зарядный).
+3. Нажмите «Connect», выберите появившийся COM-порт (например `COM3` / `USB Serial`) и подтвердите установку прошивки для FNK0104.
+4. Дальше два варианта:
+   - радио уже работало и в нём сохранён Wi-Fi — просто **Install**: прошивка заменится, а настройки сохранятся;
+   - плата не загружается или ведёт себя странно — сначала **Erase device memory**, затем ещё раз **Install**: Wi-Fi и язык придётся настроить заново.
+5. После прошивки радио перезапустится само; при первом включении выберите язык **«Русский»** и настройте Wi-Fi по QR-коду на экране.
+
+### Прошивка по USB через esptool (альтернатива)
+
+Скачайте [релиз firmware-ru](https://github.com/MagixNvrsk/radio-mundial/releases/tag/firmware-ru) — в нём 5 частей прошивки, `manifest-fnk0104.json` для веб-установщика и полный образ:
+
+```
+python -m esptool --chip esp32s3 --port COM_ПОРТ --baud 921600 --before default_reset --after hard_reset write_flash ^
+  0x0 radio-mundial-fnk0104-arranque.bin ^
+  0x8000 radio-mundial-fnk0104-particiones.bin ^
+  0xe000 radio-mundial-fnk0104-otadata.bin ^
+  0x10000 radio-mundial-fnk0104-programa.bin ^
+  0x310000 radio-mundial-fnk0104-datos.bin
+```
+
+Пятью частями прошиваются только нужные разделы — сохранённый Wi-Fi не пострадает. Полный образ `radio-mundial-fnk0104-completo.bin` (одна команда: `write_flash 0x0 …completo.bin`) перезаписывает и раздел nvs нулями — настройки Wi-Fi и язык придётся задать заново.
+
+Чтобы выпустить новую версию: `python tools/build_release.py` — либо просто запушьте изменения в ветку `ruso`: GitHub Actions соберёт прошивку сами и обновят релиз `firmware-ru`.
 
 ## Выберите комплектацию
 
