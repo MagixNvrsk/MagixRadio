@@ -63,7 +63,18 @@ static void scan_header(uint32_t start, uint32_t end, unsigned depth)
             info.width = le32(avih + 32);
             info.height = le32(avih + 36);
         } else if (id_is(h, "strh") && size >= 8 && read_at(payload, h, 8)) {
-            if (id_is(h, "vids") && id_is(h + 4, "MJPG")) info.mjpeg = true;
+            if (id_is(h, "vids") &&
+                (id_is(h + 4, "MJPG") || id_is(h + 4, "mjpg") || id_is(h + 4, "JPEG")))
+                info.mjpeg = true;
+        } else if (id_is(h, "strf") && size >= 20) {
+            uint8_t strf[20];
+            if (read_at(payload, strf, sizeof(strf)) &&
+                (id_is(strf + 16, "MJPG") || id_is(strf + 16, "mjpg") ||
+                 id_is(strf + 16, "JPEG"))) {
+                info.mjpeg = true;
+                if (info.width == 0) info.width = le32(strf + 4);
+                if (info.height == 0) info.height = le32(strf + 8);
+            }
         } else if (id_is(h, "LIST") && size >= 4 && read_at(payload, h + 8, 4)) {
             if (id_is(h + 8, "strl")) {
                 scan_header(payload + 4, payload + size, depth + 1);
