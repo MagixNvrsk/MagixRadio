@@ -1,12 +1,13 @@
 """
-build_tone.py — Genera el tono de emergencia de las alarmas (data/alarma.mp3).
+build_tone.py — Generate the emergency alarm tone (data/alarma.mp3).
 
-Suena si a la hora de la alarma no hay WiFi o falla la emisora. Es original:
-tres notas de campana sintetizadas aquí mismo, sin grabaciones de nadie.
+The radio plays this tone if Wi-Fi is unavailable or the selected station fails
+when an alarm is due. It is an original sound: three synthesised bell notes,
+with no third-party recordings.
 
-Requisitos: ffmpeg en el PATH.
+Requirements: ffmpeg on PATH.
 
-Uso:
+Usage:
   python tools/build_tone.py
 """
 
@@ -17,43 +18,58 @@ import tempfile
 import wave
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
-SALIDA = RAIZ / "data" / "alarma.mp3"
-MUESTREO = 44100
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_FILE = ROOT / "data" / "alarma.mp3"  # legacy firmware asset path
+SAMPLE_RATE = 44100
 
-# (frecuencia en Hz, instante en segundos): tres notas ascendentes
-NOTAS = [(659.25, 0.00), (880.00, 0.28), (1318.51, 0.56)]
-DURACION = 3.0   # con silencio al final, antes de repetirse
-DECAIMIENTO = 4.0
+# (frequency in Hz, start time in seconds): three ascending notes
+NOTES = [(659.25, 0.00), (880.00, 0.28), (1318.51, 0.56)]
+DURATION = 3.0   # includes silence before the tone repeats
+DECAY = 4.0
 
 
-def campana(frecuencia, t):
-    """Una nota de campana: la nota y dos armónicos que se apagan antes."""
-    envolvente = math.exp(-DECAIMIENTO * t)
-    ataque = min(t / 0.004, 1.0)  # sin chasquido al empezar
-    return ataque * envolvente * (math.sin(2 * math.pi * frecuencia * t)
-                                  + 0.4 * math.exp(-3 * t) * math.sin(2 * math.pi * 2 * frecuencia * t)
-                                  + 0.2 * math.exp(-6 * t) * math.sin(2 * math.pi * 3 * frecuencia * t))
+def bell_tone(frequency, time_s):
+    """Generate one bell note with two harmonics that decay at different rates."""
+    envelope = math.exp(-DECAY * time_s)
+    attack = min(time_s / 0.004, 1.0)  # avoid a click at the start
+    return attack * envelope * (
+        math.sin(2 * math.pi * frequency * time_s)
+        + 0.4 * math.exp(-3 * time_s) * math.sin(2 * math.pi * 2 * frequency * time_s)
+        + 0.2 * math.exp(-6 * time_s) * math.sin(2 * math.pi * 3 * frequency * time_s)
+    )
 
 
 def main():
-    muestras = []
-    for i in range(int(DURACION * MUESTREO)):
-        t = i / MUESTREO
-        muestras.append(sum(campana(f, t - inicio) for f, inicio in NOTAS if t >= inicio))
-    pico = max(abs(m) for m in muestras)
-    datos = b"".join(struct.pack("<h", int(m / pico * 30000)) for m in muestras)
+    samples = []
+    for index in range(int(DURATION * SAMPLE_RATE)):
+        time_s = index / SAMPLE_RATE
+        samples.append(sum(
+            bell_tone(frequency, time_s - start)
+            for frequency, start in NOTES
+            if time_s >= start
+        ))
 
-    with tempfile.TemporaryDirectory() as carpeta:
-        wav = Path(carpeta) / "tono.wav"
-        with wave.open(str(wav), "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(MUESTREO)
-            w.writeframes(datos)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-c:a", "libmp3lame",
-                        "-b:a", "96k", "-write_xing", "0", "-id3v2_version", "0", str(SALIDA)], check=True)
-    print(f"{SALIDA}: {SALIDA.stat().st_size / 1024:.0f} KB")
+    peak = max(abs(sample) for sample in samples)
+    pcm_data = b"".join(
+        struct.pack("<h", int(sample / peak * 30000))
+        for sample in samples
+    )
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        wav_file = Path(temp_dir) / "tone.wav"
+        with wave.open(str(wav_file), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(SAMPLE_RATE)
+            wav.writeframes(pcm_data)
+
+        subprocess.run([
+            "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_file),
+            "-c:a", "libmp3lame", "-b:a", "96k", "-write_xing", "0",
+            "-id3v2_version", "0", str(OUTPUT_FILE),
+        ], check=True)
+
+    print(f"{OUTPUT_FILE}: {OUTPUT_FILE.stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
