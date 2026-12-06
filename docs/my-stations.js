@@ -1,5 +1,5 @@
-// «My stations / Mis emisoras»: the user's own stations, added from the
-// install page and sent to the radio over USB (Web Serial).
+// My Stations: manage the user's station list from the install page and
+// transfer it to the radio over USB (Web Serial).
 //
 // Protocol (see src/hal/esp32/my_stations_usb.cpp), one line each way:
 //   RM?             -> "RM=name\turl\tcodec\tkbps" per station, then "RM."
@@ -9,11 +9,11 @@
 // Station search: radio-browser.info, straight from the browser (no keys).
 
 const MAX = 20;
-const SERVIDORES = ["de1.api.radio-browser.info", "fi1.api.radio-browser.info", "at1.api.radio-browser.info"];
+const SERVERS = ["de1.api.radio-browser.info", "fi1.api.radio-browser.info", "at1.api.radio-browser.info"];
 const CODECS = new Set(["MP3", "AAC", "AAC+"]);
 const KBPS_MAX = 192;  // same limit as the station database
 
-const TEXTOS = {
+const TEXT = {
   en: {
     conectar: "Connect to the radio",
     conectando: "Connecting… pick the radio's port in the browser window.",
@@ -78,7 +78,7 @@ const TEXTOS = {
   },
 };
 const lang = (document.documentElement.lang || navigator.language || "en").toLowerCase();
-const T = lang.startsWith("ru") ? TEXTOS.ru : TEXTOS.en;
+const T = lang.startsWith("ru") ? TEXT.ru : TEXT.en;
 
 const $ = (id) => document.getElementById(id);
 let puerto = null, escritor = null, lineas = [], esperas = [];
@@ -307,7 +307,7 @@ async function buscar(ev) {
   const ul = $("me-resultados");
   ul.innerHTML = `<li class="me-vacia">${T.buscando}</li>`;
   let datos = null;
-  for (const servidor of SERVIDORES) {
+  for (const servidor of SERVERS) {
     try {
       const r = await fetch(`https://${servidor}/json/stations/search?name=${encodeURIComponent(texto)}` +
                             "&limit=60&hidebroken=true&order=votes&reverse=true");
