@@ -177,6 +177,20 @@ static void atender_improv(void)
 
 static bool con_pmf = false;
 
+/* Причина последнего разрыва связи: чтобы экран Wi-Fi мог показать,
+ * что именно не сработало (пароль, нет сети 2,4 ГГц, слабый сигнал...) */
+static int motivo_fallo = 0;
+static uint32_t cuando_motivo = 0;
+
+static void al_evento_red(WiFiEvent_t evento, WiFiEventInfo_t info)
+{
+    if (evento == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+        motivo_fallo = info.wifi_sta_disconnected.reason;
+        cuando_motivo = millis();
+        Serial.printf("WiFi: разрыв, motivo %d\n", motivo_fallo);
+    }
+}
+
 static void conectar_guardada(bool pmf)
 {
     wifi_config_t config;
@@ -186,6 +200,7 @@ static void conectar_guardada(bool pmf)
         esp_wifi_set_config(WIFI_IF_STA, &config);
     }
     con_pmf = pmf;
+    motivo_fallo = 0;
     WiFi.disconnect(false, false);  /* sin borrar la WiFi guardada */
     esp_wifi_connect();
     Serial.printf("Conectando a la WiFi guardada (%s PMF)...\n", pmf ? "con" : "sin");
@@ -202,6 +217,10 @@ void red_iniciar(void)
     snprintf(nombre_portal, sizeof(nombre_portal), "RadioMundial-%02X%02X", mac[4], mac[5]);
 
     WiFi.mode(WIFI_STA);
+    /* Каналы 1-13: по умолчанию ядро разрешает только 1-11, а роутеры в России
+     * часто стоят на 12 или 13 — с ними подключение не проходило бы никогда */
+    esp_wifi_set_country_code("RU", false);
+    WiFi.onEvent(al_evento_red);
     WiFi.setSleep(false);  // sin ahorro de energía: el audio no se corta
     WiFi.setAutoReconnect(true);  // связь восстанавливается сама без циклов
     WiFi.setHostname("radio-mundial");
@@ -294,6 +313,12 @@ uint16_t hal_red_cortes(void)
 void hal_red_cortes_borrar(void)
 {
     cortes = 0;
+}
+
+/* Код последнего разрыва (0 — ничего свежего не было) */
+int hal_red_motivo_fallo(void)
+{
+    return motivo_fallo;
 }
 
 const char *hal_red_portal(void)
@@ -401,6 +426,7 @@ void hal_red_conectar(const char *ssid, const char *clave)
      * эта сеть станет сохранённой и подхватится после перезагрузки */
     WiFi.disconnect(false, false);
     WiFi.begin(ssid, clave);
+    motivo_fallo = 0;
     con_pmf = false;           /* тот же порядок, что у сохранённой WiFi */
     estado = RED_CONECTANDO;
     inicio_conexion = millis();

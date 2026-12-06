@@ -49,6 +49,8 @@ static int filas_estado;     /* сколько служебных строк в 
 static char ssid_elegida[33];
 static bool elegida_abierta;
 static char texto_seguro_ssid[40];  /* ssid, приведённый к нашей шрифтовой карте */
+static int motivo_mostrado = -1;    /* причина, уже нарисованная на экране */
+static int segundos_mostrados = -1; /* секунды, уже нарисованные на экране */
 
 static void conectar(void);
 static void construir_interfaz(void);
@@ -156,13 +158,42 @@ static void llenar_redes(int n)
 
 static void construir_entrada_clave(void);
 
+/* Человекочитаемая подсказка по коду разрыва (esp_wifi_types) */
+static const char *texto_motivo(int r)
+{
+    switch (r) {
+    case 15:  /* FOURWAY_HANDSHAKE_TIMEOUT */
+        return TR("Password seems wrong", "Похоже, пароль неверный");
+    case 2:   /* AUTH_EXPIRE */
+    case 204: /* HANDSHAKE_TIMEOUT */
+        return TR("Network did not answer. Check the password", "Сеть не ответила. Проверьте пароль");
+    case 202: /* NO_AP_FOUND */
+        return TR("Not found. Radio sees only 2.4 GHz", "Сеть не найдена. Плата видит только 2,4 ГГц");
+    case 201: /* CONNECTION_FAIL */
+    case 203: /* ASSOC_FAIL */
+        return TR("Could not link. Weak signal?", "Связь не удалась. Слабый сигнал?");
+    case 208: /* ASSOC_COMEBACK_TIME_TOO_LONG */
+        return TR("Router asks to wait. Reboot it", "Роутер просит подождать. Перезагрузите его");
+    default:
+        return NULL;
+    }
+}
+
 static void conectar(void)
 {
     const char *clave = elegida_abierta ? "" : lv_textarea_get_text(campo);
     conectando = true;
     fallo = false;
     inicio_conexion = hal_millis();
+    motivo_mostrado = -1;
     hal_red_conectar(ssid_elegida, clave);
+    /* Поле больше не нужно: убрать его, иначе construir_interfaz считал,
+     * что мы всё ещё в режиме пароля, и пересоздавал клавиатуру с пустым
+     * полем — попытка шла в фоне, а на экране «ничего не происходило» */
+    if (campo != NULL) {
+        lv_obj_del(campo);
+        campo = NULL;
+    }
     construir_interfaz();
 }
 
@@ -248,17 +279,42 @@ static void construir_lista(void)
 
     if (conectando) {
         comun_texto_seguro(ssid_elegida, texto_seguro_ssid, sizeof(texto_seguro_ssid));
+        int segundos = (int)((hal_millis() - inicio_conexion) / 1000UL);
         char texto[72];
-        snprintf(texto, sizeof(texto), TR("Connecting to «%s»...", "Подключаемся к «%s»..."),
-                 texto_seguro_ssid);
+        snprintf(texto, sizeof(texto), TR("Connecting to «%s»... %d s", "Подключаемся к «%s»... %d с"),
+                 texto_seguro_ssid, segundos);
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, texto, NULL, true);
         filas_estado = 1;
+        int motivo = hal_red_motivo_fallo();
+        if (motivo != 0) {
+            char fila2[96];
+            const char *pista = texto_motivo(motivo);
+            if (pista != NULL) {
+                snprintf(fila2, sizeof(fila2), "%s (код %d)", pista, motivo);
+            } else {
+                snprintf(fila2, sizeof(fila2), TR("Failed, code %d", "Не подключилось (код %d)"), motivo);
+            }
+            comun_lista_agregar(lista, LV_SYMBOL_CLOSE, fila2, NULL, true);
+            filas_estado++;
+        }
         return;
     }
     if (fallo) {
         comun_lista_agregar(lista, LV_SYMBOL_CLOSE,
-                            TR("Wrong password, try again", "Не получилось. Проверьте пароль."), NULL, true);
+                            TR("Failed. The radio keeps trying", "Не получилось. Радио продолжает пробовать"), NULL, true);
         filas_estado = 1;
+        int motivo = hal_red_motivo_fallo();
+        if (motivo != 0) {
+            char fila2[96];
+            const char *pista = texto_motivo(motivo);
+            if (pista != NULL) {
+                snprintf(fila2, sizeof(fila2), "%s (код %d)", pista, motivo);
+            } else {
+                snprintf(fila2, sizeof(fila2), TR("Failed, code %d", "Не подключилось (код %d)"), motivo);
+            }
+            comun_lista_agregar(lista, LV_SYMBOL_CLOSE, fila2, NULL, true);
+            filas_estado++;
+        }
     } else if (escaneando) {
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("Scanning...", "Ищем сети..."), NULL, true);
         filas_estado = 1;
@@ -309,7 +365,17 @@ static void vigilar(lv_timer_t *t)
             conectando = false;
             fallo = true;
             construir_lista();
+        } else {
+            /* Раз в секунду обновлять счётчик: видно, что попытка идёт */
+            int segundos = (int)((hal_millis() - inicio_conexion) / 1000UL);
+            if (segundos != segundos_mostrados) {
+                segundos_mostrados = segundos;
+                construir_lista();
+            }
         }
+    } else if (fallo && hal_red_motivo_fallo() != motivo_mostrado) {
+        motivo_mostrado = hal_red_motivo_fallo();
+        construir_lista();  /* причина изменилась: показать новую */
     }
 }
 
@@ -374,6 +440,8 @@ lv_obj_t *pantalla_red(void)
     num_redes = 0;
     conectando = false;
     fallo = false;
+    motivo_mostrado = -1;
+    segundos_mostrados = -1;
     teclado_visible = false;
     ssid_elegida[0] = '\0';
 

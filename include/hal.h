@@ -133,6 +133,7 @@ void hal_red_cortes_borrar(void);
 
 /* Nombre de la red que crea la radio cuando el portal está abierto */
 const char *hal_red_portal(void);
+int hal_red_motivo_fallo(void);
 
 /* Abre el portal para elegir otra WiFi */
 void hal_red_configurar(void);
