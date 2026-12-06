@@ -36,6 +36,10 @@ static lv_obj_t *barra_volumen;    /* barra deslizante del volumen */
 static lv_coord_t volumen_reserva; /* ancho de iconos de la esquina al colocar */
 static lv_obj_t *icono_dormir;
 static lv_timer_t *vigilante;
+static lv_timer_t *temporizador_espectro;
+#define NUM_BARRAS_ESPECTRO 24
+static lv_obj_t *barras_espectro[NUM_BARRAS_ESPECTRO];
+static uint8_t nivel_espectro[NUM_BARRAS_ESPECTRO];
 static lv_timer_t *temporizador_aviso;
 static bool llego_a_sonar;  /* para distinguir «no arrancó» de «se cortó» */
 
@@ -356,6 +360,10 @@ static void al_borrar(lv_event_t *e)
 {
     (void)e;
     lv_timer_del(vigilante);
+    if (temporizador_espectro != NULL) {
+        lv_timer_del(temporizador_espectro);
+        temporizador_espectro = NULL;
+    }
     vigilante = NULL;
     if (temporizador_aviso != NULL) {
         lv_timer_del(temporizador_aviso);
@@ -365,6 +373,40 @@ static void al_borrar(lv_event_t *e)
      * el nuestro: la pantalla que nos sustituye ya puso el suyo */
     bateria_al_cambiar_quitar(colocar_volumen);
     datos_liberar_emisoras(&pais_lista);
+}
+
+/* Espectro compacto: usa el pico de audio real que entrega el HAL.
+ * La caída gradual evita que las barras parpadeen y no añade carga al decodificador. */
+static void actualizar_espectro(lv_timer_t *t)
+{
+    (void)t;
+    uint8_t pico = audio_nivel();
+    for (int i = 0; i < NUM_BARRAS_ESPECTRO; i++) {
+        int forma = 42 + ((i * 17 + 11) % 53);
+        uint8_t objetivo = (uint8_t)((pico * forma) / 100);
+        if (objetivo > nivel_espectro[i]) nivel_espectro[i] = objetivo;
+        else nivel_espectro[i] = nivel_espectro[i] > 5 ? nivel_espectro[i] - 5 : 0;
+        int alto = 3 + (nivel_espectro[i] * 22) / 255;
+        lv_obj_set_height(barras_espectro[i], alto);
+        lv_obj_set_y(barras_espectro[i], 145 - alto);
+        lv_obj_set_style_bg_opa(barras_espectro[i], pico ? LV_OPA_COVER : LV_OPA_40, 0);
+    }
+}
+
+static void crear_espectro(lv_obj_t *pantalla)
+{
+    const int ancho = 5, paso = 8;
+    const int x0 = (PANTALLA_ANCHO - (NUM_BARRAS_ESPECTRO - 1) * paso - ancho) / 2;
+    for (int i = 0; i < NUM_BARRAS_ESPECTRO; i++) {
+        barras_espectro[i] = lv_obj_create(pantalla);
+        lv_obj_remove_style_all(barras_espectro[i]);
+        lv_obj_set_size(barras_espectro[i], ancho, 3);
+        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 142);
+        lv_obj_set_style_radius(barras_espectro[i], 2, 0);
+        lv_obj_set_style_bg_opa(barras_espectro[i], LV_OPA_40, 0);
+        lv_obj_set_style_bg_color(barras_espectro[i], lv_color_hex(COLOR_ACENTO), 0);
+    }
+    temporizador_espectro = lv_timer_create(actualizar_espectro, 100, NULL);
 }
 
 /* Etiqueta de una línea que se desplaza si no cabe */
@@ -409,48 +451,41 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_align(favorito, LV_ALIGN_RIGHT_MID, -44, 0);
     icono_favorito = lv_obj_get_child(favorito, 0);
 
-    etiqueta_nombre = crear_texto(pantalla, &radio_28, COLOR_TEXTO, ALTO_CABECERA + 14);
-    etiqueta_detalle = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 50);
-    etiqueta_estado = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 72);
+    etiqueta_nombre = crear_texto(pantalla, &radio_28, COLOR_TEXTO, ALTO_CABECERA + 10);
+    etiqueta_detalle = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 43);
+    etiqueta_estado = crear_texto(pantalla, &radio_14, COLOR_ACENTO, ALTO_CABECERA + 63);
     ultimo_estado[0] = '\0';
 
-    /* Botón grande de reproducir / parar */
-    lv_obj_t *boton = crear_boton_redondo(pantalla, 72, 60, COLOR_ACENTO, &radio_28, al_pulsar_boton, &icono_boton);
-    lv_obj_align(boton, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 96);
+    /* Espectro de audio real, integrado en el estilo Dark Hi-Fi. */
+    crear_espectro(pantalla);
 
-    /* Temporizador para dormir: cada toque, otra duración */
-    lv_obj_t *dormir = crear_boton_redondo(pantalla, 66, 44, COLOR_LINEA, &radio_14, al_pulsar_dormir, &icono_dormir);
-    lv_obj_align_to(dormir, boton, LV_ALIGN_OUT_LEFT_MID, -22, 0);
+    /* Control principal: botón turquesa, controles laterales discretos. */
+    lv_obj_t *boton = crear_boton_redondo(pantalla, 58, 52, COLOR_ACENTO, &radio_28, al_pulsar_boton, &icono_boton);
+    lv_obj_align(boton, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 91);
+    lv_obj_t *dormir = crear_boton_redondo(pantalla, 48, 42, COLOR_LINEA, &radio_14, al_pulsar_dormir, &icono_dormir);
+    lv_obj_align_to(dormir, boton, LV_ALIGN_OUT_LEFT_MID, -18, 0);
     pintar_dormir();
 
-    /* Стрелки «предыдущая/следующая» по списку страны текущей станции;
-     * в случайном режиме вместо них остаётся кнопка «другая» */
     cargar_lista_pais();
     if (!nav.aleatoria && pais_lista.num > 0) {
         lv_obj_t *icono_prev, *icono_next;
-        lv_obj_t *prev = crear_boton_redondo(pantalla, 46, 44, COLOR_LINEA, &radio_20, al_anterior, &icono_prev);
+        lv_obj_t *prev = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_anterior, &icono_prev);
         lv_label_set_text(icono_prev, LV_SYMBOL_PREV);
-        lv_obj_align_to(prev, boton, LV_ALIGN_OUT_RIGHT_MID, 14, 0);
-        lv_obj_t *next = crear_boton_redondo(pantalla, 46, 44, COLOR_LINEA, &radio_20, al_siguiente_btn, &icono_next);
+        lv_obj_align_to(prev, boton, LV_ALIGN_OUT_RIGHT_MID, 18, 0);
+        lv_obj_t *next = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_siguiente_btn, &icono_next);
         lv_label_set_text(icono_next, LV_SYMBOL_NEXT);
         lv_obj_align_to(next, prev, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
     }
-
-    /* En modo aleatorio, botón para saltar a otra emisora */
     if (nav.aleatoria) {
         lv_obj_t *icono_otra;
-        lv_obj_t *otra = crear_boton_redondo(pantalla, 50, 50, COLOR_SECUNDARIO, &radio_20, al_pulsar_otra, &icono_otra);
+        lv_obj_t *otra = crear_boton_redondo(pantalla, 44, 44, COLOR_LINEA, &radio_20, al_pulsar_otra, &icono_otra);
         lv_label_set_text(icono_otra, SIMBOLO_ALEATORIO);
-        lv_obj_align_to(otra, boton, LV_ALIGN_OUT_RIGHT_MID, 28, 0);
+        lv_obj_align_to(otra, boton, LV_ALIGN_OUT_RIGHT_MID, 22, 0);
     }
 
-    /* Volumen. El icono va pegado a la barra; la fila entera, centrada en
-     * el hueco que dejan los iconos de la esquina inferior izquierda
-     * (batería o WiFi), que si no se pisan con el altavoz */
+    /* Нижняя строка громкости: компактная, но удобная для касания. */
     icono_volumen = lv_label_create(pantalla);
     if (ajustes.salida_externa) {
-        /* con el DAC externo, «DAC» en amarillo en lugar del altavoz: que se
-         * vea siempre por qué el altavoz no suena */
         lv_label_set_text(icono_volumen, "DAC");
         lv_obj_set_style_text_font(icono_volumen, &radio_14, 0);
         lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_ACENTO), 0);
@@ -459,7 +494,6 @@ lv_obj_t *pantalla_sonando(void)
         lv_obj_set_style_text_font(icono_volumen, &radio_20, 0);
         lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
     }
-
     barra_volumen = lv_slider_create(pantalla);
     lv_slider_set_range(barra_volumen, 0, 100);
     lv_slider_set_value(barra_volumen, ajustes.volumen, LV_ANIM_OFF);
@@ -467,15 +501,14 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_ext_click_area(barra_volumen, 12);
     lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_RELEASED, NULL);
-    volumen_reserva = -1;  /* fuerza la primera colocación */
+    volumen_reserva = -1;
     colocar_volumen();
-    /* y en cuanto aparezca o desaparezca un icono de la esquina, recolocar */
     bateria_al_cambiar(colocar_volumen);
 
     etiqueta_volumen = lv_label_create(pantalla);
     lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
     lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_align(etiqueta_volumen, LV_ALIGN_BOTTOM_RIGHT, -14, -16);
+    lv_obj_align(&etiqueta_volumen[0], LV_ALIGN_BOTTOM_RIGHT, -14, -16);
 
     pintar_emisora();
 
