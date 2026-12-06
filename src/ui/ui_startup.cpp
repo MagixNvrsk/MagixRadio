@@ -23,32 +23,9 @@ static lv_timer_t *temporizador;
 /* Resume the last playback mode directly after the startup logo. */
 static void empezar(void)
 {
-    if (!ajustes.reanudar || !ajustes.sonaba || hal_despertado_por_alarma()) {
-        audio_preparar();
-        nav_ir(PANT_MENU);
-        return;
-    }
-
-    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\0') {
-        nav_ir(PANT_ARCHIVOS);
-        if (!ui_archivos_reanudar(ajustes.ultimo_mp3)) {
-            /* No SD card or the saved file was removed: fall back safely. */
-            nav_reiniciar();
-            audio_preparar();
-        }
-        return;
-    }
-
-    if (ajustes.hay_ultima) {
-        nav.emisora = ajustes.ultima.emisora;
-        memset(&nav.pais, 0, sizeof(nav.pais));
-        strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
-        strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
-        nav_reproducir();
-        nav_ir(PANT_SONANDO);
-        return;
-    }
-
+    /* Safe boot: do not start a decoder or network stream during startup.
+     * Automatic resume is temporarily disabled until the boot-loop cause is
+     * confirmed on FNK0104. The saved station and track remain untouched. */
     audio_preparar();
     nav_ir(PANT_MENU);
 }
