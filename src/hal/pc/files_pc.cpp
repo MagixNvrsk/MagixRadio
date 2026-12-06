@@ -186,7 +186,7 @@ int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
     int n = 0;
 #ifdef _WIN32
     WIN32_FIND_DATAA entry;
-    HANDLE search = FindFirstFileA((base + "\\\\*").c_str(), &entry);
+    HANDLE search = FindFirstFileA((base + "\\*").c_str(), &entry);
     if (search == INVALID_HANDLE_VALUE) return -1;
     do {
         const char *name = entry.cFileName;
