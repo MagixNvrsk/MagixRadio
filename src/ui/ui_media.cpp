@@ -195,19 +195,23 @@ static void photo_show_current(void)
     }
 }
 
-static void photo_next(void)
+static void photo_move(int direction)
 {
-    if (display_count <= 0) return;
-    photo_position = (photo_position + 1) % display_count;
-    photo_show_current();
+    if (display_count <= 0 || photo_position < 0) return;
+    for (int step = 1; step <= display_count; ++step) {
+        int p = (photo_position + direction * step) % display_count;
+        if (p < 0) p += display_count;
+        int index = display_map[p];
+        if (types[index] == HAL_SD_JPEG) {
+            photo_position = p;
+            photo_show_current();
+            return;
+        }
+    }
 }
 
-static void photo_previous(void)
-{
-    if (display_count <= 0) return;
-    photo_position = (photo_position + display_count - 1) % display_count;
-    photo_show_current();
-}
+static void photo_next(void) { photo_move(1); }
+static void photo_previous(void) { photo_move(-1); }
 
 static void photo_timer_cb(lv_timer_t *timer)
 {
