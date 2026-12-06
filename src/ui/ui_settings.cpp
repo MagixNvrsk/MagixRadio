@@ -31,17 +31,36 @@
 
 static lv_obj_t *capa;
 
-/* Diagnostic text (reboots and Wi-Fi drops) and its clear-confirmation timeout. */
-static lv_obj_t *etiqueta_diag;
-static char texto_diag[96];
-static lv_timer_t *temporizador_borrar;
+/* Current local date and time, refreshed while the settings overlay is open. */
+static lv_obj_t *etiqueta_reloj;
+static lv_timer_t *temporizador_reloj;
 
-static void quitar_temporizador_borrar(void)
+static void actualizar_reloj(lv_timer_t *t)
 {
-    if (temporizador_borrar != NULL) {
-        lv_timer_del(temporizador_borrar);
-        temporizador_borrar = NULL;
+    (void)t;
+    if (etiqueta_reloj == NULL) return;
+
+    int anio, mes, dia, dia_semana, hora, minuto;
+    char texto[24];
+    if (hal_fecha(&anio, &mes, &dia, &dia_semana) && hal_hora(&hora, &minuto)) {
+        snprintf(texto, sizeof(texto), "%02d.%02d %02d:%02d", dia, mes, hora, minuto);
+    } else {
+        snprintf(texto, sizeof(texto), "%s", TR("--.-- --:--", "--.-- --:--"));
     }
+    lv_label_set_text(etiqueta_reloj, texto);
+}
+
+static void crear_reloj(lv_obj_t *padre)
+{
+    etiqueta_reloj = lv_label_create(padre);
+    lv_obj_set_width(etiqueta_reloj, 112);
+    lv_label_set_long_mode(etiqueta_reloj, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_font(etiqueta_reloj, &radio_14, 0);
+    lv_obj_set_style_text_align(etiqueta_reloj, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_style_text_color(etiqueta_reloj, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_align(etiqueta_reloj, LV_ALIGN_TOP_RIGHT, -8, 14);
+    actualizar_reloj(NULL);
+    temporizador_reloj = lv_timer_create(actualizar_reloj, 15000, NULL);
 }
 
 /* Brief notice at the top (e.g. when switching to the DAC); temporarily covers the title. */
@@ -93,13 +112,16 @@ static void mostrar_aviso(const char *texto)
 
 static void cerrar(void)
 {
-    quitar_temporizador_borrar();
+    if (temporizador_reloj != NULL) {
+        lv_timer_del(temporizador_reloj);
+        temporizador_reloj = NULL;
+    }
+    etiqueta_reloj = NULL;
     if (temporizador_aviso != NULL) {
         lv_timer_del(temporizador_aviso);
         temporizador_aviso = NULL;
     }
     aviso = NULL;  /* se borra con la capa */
-    etiqueta_diag = NULL;
     if (capa != NULL) {
         lv_obj_del_async(capa);
         capa = NULL;
@@ -257,94 +279,10 @@ static void deslizador_apagar(lv_obj_t *padre)
     lv_obj_add_event_cb(d, al_deslizar, LV_EVENT_RELEASED, NULL);
 
     lv_obj_t *etiqueta = lv_label_create(d);
-    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Проведите — выключить"));
+    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Сдвиньте вправо"));
     lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_center(etiqueta);
-}
-
-/* Small diagnostics at the top right, shown only when there is something to report:
- * unexpected reboots (count, last reason and approximate time) and Wi-Fi drops
- * since startup. Tap the text once to request confirmation, then tap again
- * within TIEMPO_BORRAR to clear the counters. A single accidental tap does nothing. */
-#define TIEMPO_BORRAR 3000  /* ms para confirmar */
-
-static void mostrar_diag(const char *texto, uint32_t color)
-{
-    lv_label_set_text(etiqueta_diag, texto);
-    lv_obj_set_style_text_color(etiqueta_diag, lv_color_hex(color), 0);
-    /* One line sits level with the title; two lines are placed above and below it. */
-    lv_obj_align(etiqueta_diag, LV_ALIGN_TOP_RIGHT, -8, strchr(texto, '\n') != NULL ? 6 : 16);
-}
-
-static void al_caducar_borrar(lv_timer_t *t)
-{
-    (void)t;
-    temporizador_borrar = NULL;  /* de una sola vez: LVGL lo borra al acabar */
-    if (etiqueta_diag != NULL) {
-        mostrar_diag(texto_diag, COLOR_SECUNDARIO);
-    }
-}
-
-static void al_tocar_diag(lv_event_t *e)
-{
-    (void)e;
-    if (temporizador_borrar == NULL) {
-        mostrar_diag(TR("Clear? Tap again", "Стереть? Ещё раз"), COLOR_ACENTO);
-        temporizador_borrar = lv_timer_create(al_caducar_borrar, TIEMPO_BORRAR, NULL);
-        lv_timer_set_repeat_count(temporizador_borrar, 1);
-        return;
-    }
-    quitar_temporizador_borrar();
-    hal_reinicios_borrar();
-    hal_red_cortes_borrar();
-    /* Also reset battery detection: if still connected, it reappears in 5 s;
-     * if permanently removed, the crossed-out battery icon stays hidden. */
-    ajustes.bateria_vista = false;
-    ajustes_guardar();
-    /* Hide rather than delete the label while handling its own event. */
-    lv_obj_add_flag(etiqueta_diag, LV_OBJ_FLAG_HIDDEN);
-}
-
-static void diagnostico(lv_obj_t *padre)
-{
-    char *texto = texto_diag;
-    texto[0] = '\0';
-    size_t tam = sizeof(texto_diag);
-    Reinicios r;
-    hal_reinicios(&r);
-    if (r.veces > 0) {
-        if (r.minuto_del_dia >= 0) {
-            snprintf(texto, tam, LV_SYMBOL_REFRESH " %u · %s · %02d:%02d", (unsigned)r.veces, r.motivo,
-                     r.minuto_del_dia / 60, r.minuto_del_dia % 60);
-        } else {
-            snprintf(texto, tam, LV_SYMBOL_REFRESH " %u · %s", (unsigned)r.veces, r.motivo);
-        }
-    }
-    uint16_t cortes = hal_red_cortes();
-    if (cortes > 0) {
-        size_t usado = strlen(texto);
-        snprintf(texto + usado, tam - usado, "%s%s %u", usado > 0 ? "\n" : "",
-                 TR("Wi-Fi drops:", "Обрывы Wi-Fi:"), (unsigned)cortes);
-    }
-    /* Battery switch status, if a battery has ever been connected:
-     * show it on the Wi-Fi-drop line or on a separate line. */
-    if (ajustes.bateria_vista) {
-        size_t usado = strlen(texto);
-        const char *separador = cortes > 0 ? " · " : (usado > 0 ? "\n" : "");
-        snprintf(texto + usado, tam - usado, "%s%s", separador,
-                 bateria_conectada() ? LV_SYMBOL_BATTERY_FULL " ON" : LV_SYMBOL_BATTERY_EMPTY " OFF");
-    }
-    if (texto[0] == '\0') {
-        return;
-    }
-    etiqueta_diag = lv_label_create(padre);
-    lv_obj_set_style_text_font(etiqueta_diag, &radio_14, 0);
-    lv_obj_set_style_text_align(etiqueta_diag, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_add_flag(etiqueta_diag, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_ext_click_area(etiqueta_diag, 10);  /* texto pequeño: algo más de margen para el dedo */
-    lv_obj_add_event_cb(etiqueta_diag, al_tocar_diag, LV_EVENT_CLICKED, NULL);
-    mostrar_diag(texto, COLOR_SECUNDARIO);
 }
 
 static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_event_cb_t accion, void *dato,
@@ -395,7 +333,7 @@ void ui_ajustes_abrir(void)
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
     lv_obj_set_style_text_color(titulo, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_pos(titulo, X_IZQUIERDA + 4, 12);
-    diagnostico(capa);
+    crear_reloj(capa);
 
     /* Large buttons in two columns on the left. */
     const lv_coord_t x1 = X_IZQUIERDA, x2 = X_IZQUIERDA + ANCHO_BOTON + SEPARACION;
