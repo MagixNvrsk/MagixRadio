@@ -64,7 +64,7 @@ static volatile EstadoAudio estado = AUDIO_PARADO;
 static volatile bool sonido_detectado = false;
 static volatile bool fin_de_stream = false;
 static bool en_tono = false;  /* suena el tono de emergencia (solo en la tarea) */
-static bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
+static volatile bool modo_archivo = false;      /* играет mp3 с карты, а не станция */
 static volatile bool en_pausa = false; /* mp3 с карты на паузе */
 static volatile uint32_t pos_seg;       /* позиция и длина текущего MP3, в секундах */
 static volatile uint32_t len_seg;
@@ -651,6 +651,11 @@ bool audio_en_pausa(void)
 bool audio_archivo_sonando(void)
 {
     return modo_archivo && estado == AUDIO_SONANDO;
+}
+
+bool audio_modo_archivo(void)
+{
+    return modo_archivo;
 }
 
 void audio_progreso(int *segundos, int *largo)
