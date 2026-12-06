@@ -1,0 +1,71 @@
+name: Тестовая сборка FNK0104 (SD MP3)
+
+on:
+  push:
+    branches:
+      - fix/sd-mp3-player
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'tools/**'
+      - 'platformio.ini'
+      - 'partitions_16mb.csv'
+      - '.github/workflows/test-fnk0104.yml'
+      - 'docs/test-sd-mp3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-installer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Установить инструменты сборки
+        run: pip install platformio esptool
+      - name: Подготовить шрифты
+        run: python tools/build_fonts.py
+      - name: Собрать прошивку и manifest
+        run: python tools/build_release.py fnk0104
+      - name: Запретить очистку пользовательской памяти
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("docs/firmware/manifest-fnk0104.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["new_install_prompt_erase"] = False
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+          PY
+      - name: Подготовить автономный комплект установщика
+        run: |
+          mkdir -p test-installer/firmware
+          cp docs/test-sd-mp3/index.html test-installer/index.html
+          cp docs/firmware/* test-installer/firmware/
+          cat > test-installer/README.txt <<'EOF'
+          Radio Mundial — тестовая прошивка FNK0104 (SD MP3)
+
+          1. Распакуйте весь архив в одну папку.
+          2. Откройте терминал в этой папке.
+          3. Запустите: python -m http.server 8000
+          4. Откройте в Chrome или Edge: http://localhost:8000
+          5. Нажмите кнопку установки и выберите USB-порт FNK0104.
+
+          Не закрывайте терминал и не отключайте плату во время прошивки.
+          В manifest отключён запрос полного стирания памяти. Настройки NVS не должны стираться;
+          однако тестовую прошивку всё равно используйте на свой риск.
+          EOF
+          ls -lh test-installer test-installer/firmware
+      - name: Загрузить комплект тестового установщика
+        uses: actions/upload-artifact@v4
+        with:
+          name: radio-mundial-fnk0104-sd-mp3-test
+          path: test-installer/
+          if-no-files-found: error
+          retention-days: 14
