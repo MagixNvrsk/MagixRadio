@@ -13,7 +13,7 @@
 На компьютере, из папки проекта:
 
 ```
-python tools/build_stations.py --destino sd --max 100 --probar
+python tools/build_stations.py --dest sd --max 100 --verify
 ```
 
 Команда создаст папку `sd/radio/` (до 100 проверенных станций на страну). Скопируйте папку `radio` в корень карты.
