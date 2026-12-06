@@ -36,7 +36,7 @@
 #define DERIVA_Y 8
 #define FUNDIDO_MS 500
 
-#define COLOR_RELOJ 0xFFE9C2  /* blanco cálido, como una radio de válvulas */
+#define COLOR_RELOJ 0xDDFBFA  /* blanco cálido, como una radio de válvulas */
 
 #define ICONO_UBICACION "\xEF\x8F\x85"  /* f3c5 */
 #define ICONO_HOJA      "\xEF\x81\xAC"  /* f06c */
