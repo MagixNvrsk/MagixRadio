@@ -214,6 +214,21 @@ void red_iniciar(void)
     }
 }
 
+/* Скан идёт синхронно (как в Improv), но в своей фонов задаче: асинхронный
+ * WiFi.scanNetworks(true) в этом ядре опирается на события Wi-Fi и часто
+ * даёт FAILED, а синхронный вызов проверен на этой плате. Пока идёт скан,
+ * редкие попытки подключения (см. red_atender) приостановлены: esp_wifi
+ * не сканирует в середине попытки (busy), и наоборот. */
+
+#define MAX_SCAN_REDES 32
+
+static char ssids_scan[MAX_SCAN_REDES][33];
+static int senales_scan[MAX_SCAN_REDES];
+static bool abiertas_scan[MAX_SCAN_REDES];
+static volatile int num_scan = 0;
+static volatile bool scan_en_curso = false;
+static portMUX_TYPE cerrojo_scan = portMUX_INITIALIZER_UNLOCKED;
+
 void red_atender(void)
 {
     atender_improv();
@@ -249,10 +264,11 @@ void red_atender(void)
                       ultima_senal, (unsigned)cortes);
         estado = RED_CONECTANDO;
         inicio_conexion = millis();
-    } else if (!conectada && estado == RED_CONECTANDO && !con_pmf &&
+    } else if (!conectada && estado == RED_CONECTANDO && !scan_en_curso && !con_pmf &&
                millis() - inicio_conexion > TIEMPO_SIN_PMF) {
         conectar_guardada(true);  // quizá la red exige PMF (WPA3)
-    } else if (!conectada && estado == RED_CONECTANDO && millis() - inicio_conexion > TIEMPO_CONEXION) {
+    } else if (!conectada && estado == RED_CONECTANDO && !scan_en_curso &&
+               millis() - inicio_conexion > TIEMPO_CONEXION) {
         abrir_portal();  // no hay manera: que el usuario revise la WiFi
     }
 }
@@ -302,33 +318,75 @@ void hal_red_cancelar(void)
 
 /* ---------- Скан сетей и прямое подключение ---------- */
 
+static void scan_en_fondo(void)
+{
+    /* Если станция в середине попытки подключиться (после перезагрузки или
+     * с неправильным паролем), скан вернёт busy: прерываем попытку, red_atender
+     * начнёт её заново после скана. К подключённой радио не трогаем: скан
+     * и так идёт без остановки музыки. */
+    if (estado == RED_CONECTANDO) {
+        WiFi.disconnect(false, false);
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+    int encontradas = WIFI_SCAN_FAILED;
+    for (int intento = 0; intento < 3 && encontradas < 0; intento++) {
+        if (intento > 0) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+        encontradas = WiFi.scanNetworks();
+    }
+    int n = 0;
+    if (encontradas > 0) {
+        for (int i = 0; i < encontradas && n < MAX_SCAN_REDES; i++) {
+            strncpy(ssids_scan[n], WiFi.SSID(i).c_str(), sizeof(ssids_scan[0]) - 1);
+            ssids_scan[n][sizeof(ssids_scan[0]) - 1] = '\0';
+            senales_scan[n] = WiFi.RSSI(i);
+            abiertas_scan[n] = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+            n++;
+        }
+        Serial.printf("Скан WiFi: найдено %d сетей\n", encontradas);
+    } else {
+        Serial.println("Скан WiFi: не удался");
+    }
+    WiFi.scanDelete();
+    taskENTER_CRITICAL(&cerrojo_scan);
+    num_scan = n;
+    scan_en_curso = false;
+    taskEXIT_CRITICAL(&cerrojo_scan);
+}
+
+static void scan_tarea(void *)
+{
+    scan_en_fondo();
+    vTaskDelete(NULL);
+}
+
 void hal_red_scan(void)
 {
-    if (estado == RED_PORTAL) {
+    if (estado == RED_PORTAL || scan_en_curso) {
         return;  /* в портале список сетей даёт сам портал */
     }
     WiFi.mode(WIFI_STA);
-    WiFi.scanNetworks(true, true);  /* в фоне, со скрытыми */
+    taskENTER_CRITICAL(&cerrojo_scan);
+    num_scan = 0;
+    scan_en_curso = true;
+    taskEXIT_CRITICAL(&cerrojo_scan);
+    if (xTaskCreatePinnedToCore(scan_tarea, "scan_wifi", 6144, NULL, 1, NULL, 0) != pdPASS) {
+        scan_en_curso = false;  /* не хватило памяти: не зависаем */
+    }
 }
 
 int hal_red_scan_resultado(void)
 {
-    int n = WiFi.scanComplete();
-    if (n == WIFI_SCAN_RUNNING) {
-        return -1;  /* ещё идёт */
-    }
-    if (n < 0) {
-        return 0;   /* WIFI_SCAN_FAILED: считаем, что сетей нет */
-    }
-    return n;
+    return scan_en_curso ? -1 : num_scan;
 }
 
 void hal_red_scan_red(int n, char *ssid, size_t n_ssid, int *senal, bool *abierta)
 {
-    strncpy(ssid, WiFi.SSID(n).c_str(), n_ssid - 1);
+    strncpy(ssid, ssids_scan[n], n_ssid - 1);
     ssid[n_ssid - 1] = '\0';
-    *senal = WiFi.RSSI(n);
-    *abierta = WiFi.encryptionType(n) == WIFI_AUTH_OPEN;
+    *senal = senales_scan[n];
+    *abierta = abiertas_scan[n];
 }
 
 void hal_red_conectar(const char *ssid, const char *clave)
