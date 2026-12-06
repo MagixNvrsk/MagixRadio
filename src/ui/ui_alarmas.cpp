@@ -153,7 +153,15 @@ lv_obj_t *pantalla_alarma(void)
 
     /* Días, de lunes a domingo; ninguno marcado = suena una vez */
     const char *letras = TR("MTWTFSS", "ПВСЧПС");
+    const char *lp = letras;
     for (int i = 0; i < 7; i++) {
+        const char *l = lp;
+        /* символ может занимать два байта (кириллица): шагаем по нему целиком */
+        if ((unsigned char)*l & 0x80) {
+            lp += 2;
+        } else {
+            lp += 1;
+        }
         lv_obj_t *b = lv_btn_create(pantalla);
         lv_obj_set_size(b, 40, 36);
         lv_obj_set_pos(b, 11 + i * 43, 142);
@@ -168,7 +176,14 @@ lv_obj_t *pantalla_alarma(void)
             lv_obj_add_state(b, LV_STATE_CHECKED);
         }
         lv_obj_add_event_cb(b, al_cambiar_dia, LV_EVENT_VALUE_CHANGED, (void *)(uintptr_t)ORDEN_DIAS[i]);
-        char letra[2] = {letras[i], '\0'};
+        char letra[3];
+        letra[0] = *l;
+        if ((unsigned char)*l & 0x80) {
+            letra[1] = *(l + 1);
+            letra[2] = '\0';
+        } else {
+            letra[1] = '\0';
+        }
         lv_obj_t *e = lv_label_create(b);
         lv_label_set_text(e, letra);
         lv_obj_set_style_text_font(e, &radio_20, 0);
