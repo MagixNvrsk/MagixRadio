@@ -1,13 +1,15 @@
 """
-Build the station package downloaded by the radio from Settings, without
-flashing firmware. Run this after build_stations.py.
+Build the station update package downloaded by the radio from Settings.
+Run this after build_stations.py. No firmware flashing is required.
 
-Output (published by GitHub Pages from docs/):
-  docs/emisoras/emisoras.pack   all station files combined into one package
-  docs/emisoras/version.txt     checksum, size and date
+Publish the same package at both paths:
+  docs/stations/       current English endpoint for new firmware
+  docs/emisoras/       legacy endpoint kept for already-flashed radios
 
-Package format (if changed, update actualizar_esp32.cpp as well):
-  one "RM1" line; then, for each file, a "path<TAB>size" line followed by its bytes.
+The package contains one "RM1" header line, followed by one
+"path<TAB>size" line and the corresponding bytes for each file.
+
+If the package format changes, update update_esp32.cpp as well.
 
 Usage:
   python tools/build_station_package.py
@@ -16,30 +18,40 @@ import zlib
 from datetime import date
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
-DATA = RAIZ / "data"
-SALIDA = RAIZ / "docs" / "emisoras"
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+OUTPUT_DIRS = [ROOT / "docs" / "stations", ROOT / "docs" / "emisoras"]
 
 
-def archivos():
-    """Return the files required by the radio: the index, each country and search data."""
-    lista = sorted(p for p in (DATA / "emisoras").iterdir() if p.name != "indice.json")
-    return lista + [DATA / "buscar.txt"]
+def package_files():
+    """Return the station index, country files and search data."""
+    country_files = sorted(
+        path for path in (DATA_DIR / "emisoras").iterdir()
+        if path.name != "indice.json"
+    )
+    return country_files + [DATA_DIR / "buscar.txt"]
 
 
 def main():
-    paquete = bytearray(b"RM1\n")
-    for archivo in archivos():
-        datos = archivo.read_bytes()
-        ruta = archivo.relative_to(DATA).as_posix()
-        paquete += f"{ruta}\t{len(datos)}\n".encode("ascii") + datos
+    package = bytearray(b"RM1\n")
+    files = package_files()
 
-    SALIDA.mkdir(exist_ok=True)
-    (SALIDA / "emisoras.pack").write_bytes(paquete)
-    suma = zlib.crc32(paquete)
-    version = f"{suma:08x} {len(paquete)} {date.today().isoformat()}\n"
-    (SALIDA / "version.txt").write_text(version, encoding="ascii", newline="\n")
-    print(f"{len(archivos())} files, {len(paquete) / 1024:.0f} KB: {version.strip()}")
+    for file_path in files:
+        file_data = file_path.read_bytes()
+        relative_path = file_path.relative_to(DATA_DIR).as_posix()
+        package += f"{relative_path}\t{len(file_data)}\n".encode("ascii") + file_data
+
+    checksum = zlib.crc32(package)
+    version_text = f"{checksum:08x} {len(package)} {date.today().isoformat()}\n"
+
+    for output_dir in OUTPUT_DIRS:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "emisoras.pack").write_bytes(package)
+        (output_dir / "version.txt").write_text(
+            version_text, encoding="ascii", newline="\n"
+        )
+
+    print(f"{len(files)} files, {len(package) / 1024:.0f} KB: {version_text.strip()}")
 
 
 if __name__ == "__main__":
