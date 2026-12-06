@@ -410,6 +410,16 @@ static void dormir(void)
     hal_brillo(BRILLO_REPOSO);
 }
 
+/* Полное отключение экрана: как reposo, но экран потушен совсем (0 %).
+ * Звук продолжает играть; любое касание возвращает экран (reposo_despertar). */
+void reposo_apagar(void)
+{
+    if (capa == NULL) {
+        dormir();
+    }
+    hal_brillo(0);
+}
+
 static void vigilar(lv_timer_t *t)
 {
     (void)t;

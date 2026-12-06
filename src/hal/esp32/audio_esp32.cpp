@@ -185,13 +185,26 @@ static void amplificador(bool encendido)
 
 /* ---------- Avisos de la librería ---------- */
 
+static char ultimo_aviso[64] = "";
+
 void audio_info(const char *info)
 {
     Serial.printf("[audio] %s\n", info);
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    strncpy(ultimo_aviso, info, sizeof(ultimo_aviso) - 1);
+    ultimo_aviso[sizeof(ultimo_aviso) - 1] = '\0';
+    xSemaphoreGive(cerrojo);
     /* Al encontrar la primera trama MP3/AAC ya hay sonido */
     if (strstr(info, "syncword found") || strstr(info, "stream ready")) {
         sonido_detectado = true;
     }
+}
+
+/* Последнее техническое сообщение библиотеки (для диагностики на экране) */
+const char *audio_ultimo_aviso(void)
+{
+    return ultimo_aviso;
 }
 
 void audio_showstreamtitle(const char *texto)
@@ -383,8 +396,13 @@ static void tarea_audio(void *parametro)
                     estado = AUDIO_ERROR;
                     modo_archivo = false;
                 } else {
-                    estado = audio->connecttoFS(FS_TARJETA, ruta) ? AUDIO_SONANDO : AUDIO_ERROR;
-                    if (estado == AUDIO_SONANDO) {
+                    /* CONECTANDO, а не SONANDO: «Играет» появится только
+                     * когда декодер дойдёт до первой аудиокадры, иначе экран
+                     * показывает «Играет» над файлом, который не читается */
+                    bool abierta = audio->connecttoFS(FS_TARJETA, ruta);
+                    inicio_conexion = millis();
+                    estado = abierta ? AUDIO_CONECTANDO : AUDIO_ERROR;
+                    if (abierta) {
                         amplificador(true);
                     } else {
                         modo_archivo = false;
@@ -468,7 +486,8 @@ static void tarea_audio(void *parametro)
             if (fin_de_stream || (!audio->isRunning() && millis() - inicio_conexion > 2000)) {
                 estado = AUDIO_ERROR;  // se cortó o no llegó a arrancar
                 amplificador(false);
-            } else if (estado == AUDIO_CONECTANDO && sonido_detectado) {
+            } else if (estado == AUDIO_CONECTANDO &&
+                       (sonido_detectado || (modo_archivo && audio->getAudioCurrentTime() > 0))) {
                 estado = AUDIO_SONANDO;
             } else if (estado == AUDIO_CONECTANDO && millis() - inicio_conexion > TIEMPO_MAX_CONEXION) {
                 audio->stopSong();

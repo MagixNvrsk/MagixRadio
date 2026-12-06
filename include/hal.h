@@ -272,6 +272,11 @@ bool audio_archivo_sonando(void);
 /* Сколько секунд прошло и длина текущего mp3 (для полосы прогресса) */
 void audio_progreso(int *segundos, int *largo);
 
+/* Последнее техническое сообщение библиотеки звука; если файл с карты не
+ * заиграл, интерфейс показывает его на экране, чтобы было видно, в чём
+ * дело (формат, чтение карты, память). Пустая строка, если ничего не было. */
+const char *audio_ultimo_aviso(void);
+
 /* Título de lo que suena (metadatos ICY), en UTF-8; "" si la emisora no
  * lo envía o aún no ha llegado */
 const char *audio_titulo(void);
