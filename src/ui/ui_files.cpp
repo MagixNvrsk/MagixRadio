@@ -820,14 +820,14 @@ bool ui_archivos_reanudar(const char *ruta)
     if (ruta == NULL || ruta[0] != '/') return false;
     char copia[256];
     strncpy(copia, ruta, sizeof(copia) - 1);
-    copia[sizeof(copia) - 1] = '\\0';
+    copia[sizeof(copia) - 1] = '\0';
 
     char *nombre = strrchr(copia, '/');
-    if (nombre == NULL || nombre[1] == '\\0') return false;
-    *nombre++ = '\\0';
+    if (nombre == NULL || nombre[1] == '\0') return false;
+    *nombre++ = '\0';
     if (strlen(copia) >= sizeof(dir_actual)) return false;
     strncpy(dir_actual, copia, sizeof(dir_actual) - 1);
-    dir_actual[sizeof(dir_actual) - 1] = '\\0';
+    dir_actual[sizeof(dir_actual) - 1] = '\0';
 
     num_entradas = hal_sd_entradas(dir_actual, nombres, tipos, MAX_ENTRADAS);
     if (num_entradas <= 0) return false;
