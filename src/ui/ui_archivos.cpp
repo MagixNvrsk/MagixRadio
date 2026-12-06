@@ -117,7 +117,10 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
 {
     if (size < 16 || size > PORTADA_MAX_JPEG) return;
     const uint32_t posicion_anterior = archivo.position();
-    if (!archivo.seek(pos + 1)) return;
+    if (!archivo.seek(pos)) return;
+
+    const int encoding = archivo.read(); // codificación del texto APIC
+    if (encoding < 0) { archivo.seek(posicion_anterior); return; }
 
     char mime[64] = {};
     size_t n = 0;
@@ -130,14 +133,19 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     }
 
     if (archivo.read() < 0) { archivo.seek(posicion_anterior); return; } // tipo de imagen
-    archivo.seek(pos + 1);
-    const int encoding = archivo.read();
-    while (archivo.position() < pos + size) {
-        int b = archivo.read();
-        if (b < 0) break;
-        if (encoding == 1 || encoding == 2) {
-            if (b == 0 && archivo.read() == 0) break;
-        } else if (b == 0) break;
+    if (encoding == 1 || encoding == 2) {
+        int anterior = -1;
+        while (archivo.position() < pos + size) {
+            int b = archivo.read();
+            if (b < 0) break;
+            if (anterior == 0 && b == 0) break;
+            anterior = b;
+        }
+    } else {
+        while (archivo.position() < pos + size) {
+            int b = archivo.read();
+            if (b <= 0) break;
+        }
     }
 
     const size_t image_pos = archivo.position();
@@ -248,6 +256,7 @@ static void colocar_volumen(void);
 static void al_borrar_pantalla(lv_event_t *e)
 {
     (void)e;
+    limpiar_portada();
     if (vigilante != NULL) {
         lv_timer_del(vigilante);
         vigilante = NULL;

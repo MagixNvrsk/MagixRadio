@@ -386,6 +386,8 @@ static void tarea_audio(void *parametro)
                 en_pausa = false;
                 pos_seg = 0;
                 len_seg = 0;
+                pos_seg = 0;
+                len_seg = 0;
                 sonido_detectado = false;
                 fin_de_stream = false;
                 const char *nombre = ruta;
