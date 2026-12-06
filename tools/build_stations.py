@@ -1,32 +1,29 @@
 """
-build_stations.py — Generate the Radio Mundial station database.
+Generate the Radio Mundial station database.
 
 Download stations from the public radio-browser.info API (no API key),
 filter them for ESP32 playback, and generate:
 
-  data/emisoras/XX.json      stations for each country (XX = código ISO del país)
+  data/emisoras/XX.json      stations for each country (XX = ISO country code)
   data/emisoras/indice.json  station count for each country
   data/buscar.txt            search index: one station per line with
-                             country, position, genres and name (ver más abajo)
+                             country, position, genres and name
 
-Filtros: códec MP3, AAC o AAC+; bitrate <= 192 kbps (o desconocido);
-última comprobación de radio-browser correcta; sin HLS ni listas de
-playback; remove duplicates; sort by popularity (clicks and votes);
-store at most --max stations per country.
+Filters: MP3, AAC or AAC+ codec; bitrate <= 192 kbps (or unknown);
+last successful radio-browser check; no HLS or playlists; remove duplicates;
+sort by popularity (clicks and votes); store at most --max stations per country.
 
-Los nombres se pasan a caracteres que tienen nuestras fuentes (Latin-1):
-los de otros alfabetos se transliteran («Радио Рекорд» -> «Radio Rekord»).
+Names are converted to characters supported by the project fonts (Latin-1):
+characters from other alphabets are transliterated ("Радио Рекорд" -> "Radio Rekord").
 
-Uso:
-  python tools/build_stations.py              genera la base
+Usage:
+  python tools/build_stations.py              generate the database
   python tools/build_stations.py --probar     also test each station with
-                                              ffprobe y como las pide la placa, y
-                                              descarta las que fallan (10-20 minutos)
-  python tools/build_stations.py --max 20     a different per-country limit
-  python tools/build_stations.py --destino sd --max 100 --probar
-                                              large database for the SD card
-                                              (se guarda en sd/radio/)
+                                              ffprobe and as requested by the
+                                              device, discarding failures
+                                              (10-20 minutes)
 """
+
 
 import argparse
 import json
