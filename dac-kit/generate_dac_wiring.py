@@ -70,15 +70,16 @@ def generate(lang,t):
     styles.add(ParagraphStyle(name="SubHeadG",fontName="GuideBold",fontSize=9.5,leading=12,textColor=DARK,spaceBefore=2*mm,spaceAfter=1*mm))
     styles.add(ParagraphStyle(name="BodyG",fontName="Guide",fontSize=8.2,leading=11,textColor=DARK,spaceAfter=1.2*mm))
     styles.add(ParagraphStyle(name="TinyG",fontName="Guide",fontSize=6.8,leading=8.5,textColor=DARK))
+    styles.add(ParagraphStyle(name="HeaderG",fontName="GuideBold",fontSize=6.8,leading=8.5,textColor=colors.white))
     styles.add(ParagraphStyle(name="CodeG",fontName="Courier",fontSize=8,leading=10,leftIndent=5*mm,textColor=BLUE,spaceAfter=1.5*mm))
     styles.add(ParagraphStyle(name="WarnG",fontName="GuideBold",fontSize=8,leading=11,textColor=RED,backColor=colors.HexColor("#FDECEC"),borderPadding=6,spaceBefore=2*mm,spaceAfter=3*mm))
     P=lambda s,st="BodyG":Paragraph(s,styles[st])
     story=[P(t["title"],"TitleG"),P(t["sub"],"SubG"),P(t["intro"]),P(t["warning"],"WarnG"),P(t["wiring"],"HeadG")]
-    rows=[[P(x,"TinyG") for x in t["head"]]]+[[P(x,"TinyG") for x in r] for r in t["rows"]]
+    rows=[[P(x,"HeaderG") for x in t["head"]]]+[[P(x,"TinyG") for x in r] for r in t["rows"]]
     tab=Table(rows,colWidths=[65*mm,38*mm,77*mm],repeatRows=1)
     tab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
     story += [tab,Spacer(1,2*mm),P(t["coltitle"],"SubHeadG")]
-    ctab=Table([[P(x,"TinyG") for x in r] for r in t["colours"]],colWidths=[32*mm,32*mm,32*mm,42*mm,42*mm])
+    ctab=Table([[P(x,"HeaderG" if i==0 else "TinyG") for x in r] for i,r in enumerate(t["colours"])],colWidths=[32*mm,32*mm,32*mm,42*mm,42*mm])
     ctab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
     story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["power"],"HeadG")]
     story += [P("• "+x) for x in t["powertext"]]+[P(t["materials"],"HeadG")]
