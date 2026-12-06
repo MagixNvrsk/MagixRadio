@@ -1,5 +1,5 @@
 """
-Generate src/zonas.h with each country's time zone and daylight-saving rules,
+Generate src/time_zones.h with each country's time zone and daylight-saving rules,
 so the local time of the currently playing station can be displayed.
 
 Each station only identifies its country. For countries with multiple time
@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parent.parent
 PAISES = RAIZ / "data" / "paises.txt"
-DESTINO = RAIZ / "src" / "zonas.h"
+DESTINO = RAIZ / "src" / "time_zones.h"
 
 # Countries whose first database time zone is not the capital's time zone.
 ZONA_PRINCIPAL = {
