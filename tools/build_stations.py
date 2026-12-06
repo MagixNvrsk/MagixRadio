@@ -1,30 +1,30 @@
 """
-build_stations.py — Generador de la base de emisoras de Radio Mundial.
+build_stations.py — Generate the Radio Mundial station database.
 
-Descarga las emisoras de la API pública de radio-browser.info (sin clave),
-las filtra para que las pueda reproducir el ESP32 y genera:
+Download stations from the public radio-browser.info API (no API key),
+filter them for ESP32 playback, and generate:
 
-  data/emisoras/XX.json      emisoras de cada país (XX = código ISO del país)
-  data/emisoras/indice.json  número de emisoras de cada país
-  data/buscar.txt            índice de búsqueda: una emisora por línea con
-                             país, posición, géneros y nombre (ver más abajo)
+  data/emisoras/XX.json      stations for each country (XX = código ISO del país)
+  data/emisoras/indice.json  station count for each country
+  data/buscar.txt            search index: one station per line with
+                             country, position, genres and name (ver más abajo)
 
 Filtros: códec MP3, AAC o AAC+; bitrate <= 192 kbps (o desconocido);
 última comprobación de radio-browser correcta; sin HLS ni listas de
-reproducción; sin duplicados. Se ordenan por popularidad (clics y votos)
-y se guardan como máximo --max por país.
+playback; remove duplicates; sort by popularity (clicks and votes);
+store at most --max stations per country.
 
 Los nombres se pasan a caracteres que tienen nuestras fuentes (Latin-1):
 los de otros alfabetos se transliteran («Радио Рекорд» -> «Radio Rekord»).
 
 Uso:
   python tools/build_stations.py              genera la base
-  python tools/build_stations.py --probar     además prueba cada emisora con
+  python tools/build_stations.py --probar     also test each station with
                                               ffprobe y como las pide la placa, y
                                               descarta las que fallan (10-20 minutos)
-  python tools/build_stations.py --max 20     otro límite por país
+  python tools/build_stations.py --max 20     a different per-country limit
   python tools/build_stations.py --destino sd --max 100 --probar
-                                              base grande para la tarjeta SD
+                                              large database for the SD card
                                               (se guarda en sd/radio/)
 """
 
@@ -47,12 +47,12 @@ from pathlib import Path
 from anyascii import anyascii
 
 # ---------------------------------------------------------------------------
-# Rutas y ajustes
+# Paths and settings
 # ---------------------------------------------------------------------------
 RAIZ = Path(__file__).resolve().parent.parent
 CACHE = RAIZ / "tools" / "cache"
 DATA = RAIZ / "data"
-# Destinos posibles: memoria interna (data/) o tarjeta SD (sd/radio/)
+# Output destinations: internal storage (data/) or SD card (sd/radio/)
 DESTINOS = {"data": DATA, "sd": RAIZ / "sd" / "radio"}
 
 ARCHIVO_BASE = CACHE / "radio-browser.json"
@@ -74,17 +74,15 @@ SEGUNDOS_PRUEBA = 15
 SEGUNDOS_CABECERAS = 8
 VERSION_PRUEBA = 2          # subirla si cambia lo que se comprueba
 
-# Tipos de audio que acepta la librería de la placa (Audio::parseContentType)
+# Audio types accepted by the board library (Audio::parseContentType)
 TIPOS_PLACA = {"audio/mpeg", "audio/mpeg3", "audio/x-mpeg", "audio/x-mpeg-3", "audio/mp3",
                "audio/aac", "audio/x-aac", "audio/aacp"}
 
-# Extensiones de listas de reproducción (no son audio directo)
+# Playlist extensions (not direct audio streams)
 LISTAS = re.compile(r"\.(m3u8?|pls|asx|xspf)(\?|$)", re.IGNORECASE)
 
-# Géneros: letra que se guarda en buscar.txt y palabras de las etiquetas de
-# radio-browser que los identifican (se busca la palabra dentro de cada
-# etiqueta). La misma tabla de letras está en src/datos.cpp: si se cambia
-# aquí, hay que cambiarla allí.
+# Genres: the letter stored in buscar.txt and matching words from radio-browser
+# tags. The same letter table exists in src/datos.cpp; keep both in sync.
 GENEROS = {
     "p": ["pop", "top 40", "top40", "hits", "chart", "adult contemporary"],
     "r": ["rock", "metal", "punk", "alternative", "indie", "grunge"],
@@ -106,7 +104,7 @@ GENEROS = {
 
 
 # ---------------------------------------------------------------------------
-# Descarga
+# Download
 # ---------------------------------------------------------------------------
 def pedir_json(url):
     peticion = urllib.request.Request(url, headers={"User-Agent": AGENTE})
@@ -115,7 +113,7 @@ def pedir_json(url):
 
 
 def descargar_base(forzar=False):
-    """Descarga todas las emisoras activas (una sola petición) y las guarda
+    """Download all active stations (one request) and save them
     en la caché. Si la caché es reciente, la reutiliza."""
     CACHE.mkdir(parents=True, exist_ok=True)
     if not forzar and ARCHIVO_BASE.exists():
@@ -124,33 +122,33 @@ def descargar_base(forzar=False):
             print(f"Usando la base en caché ({horas:.1f} h)")
             return json.loads(ARCHIVO_BASE.read_text(encoding="utf-8"))
 
-    # radio-browser pide elegir uno de sus servidores espejo al azar
+    # radio-browser asks clients to choose one of its mirror servers at random
     servidores = list({s["name"] for s in pedir_json(URL_SERVIDORES)})
     random.shuffle(servidores)
     for servidor in servidores:
-        # Sin "limit" la API devuelve solo 1000 emisoras
+        # Without "limit", the API returns only 1,000 stations
         url = f"https://{servidor}/json/stations?hidebroken=true&limit=200000"
         try:
-            print(f"Descargando emisoras de {servidor}...")
+            print(f"Downloading stations from {servidor}...")
             emisoras = pedir_json(url)
             ARCHIVO_BASE.write_text(json.dumps(emisoras, ensure_ascii=False), encoding="utf-8")
             return emisoras
         except Exception as error:  # probar el siguiente servidor
             print(f"  falló ({error})")
-    sys.exit("No se pudo descargar la base de ningún servidor")
+    sys.exit("Could not download the database from any server")
 
 
 # ---------------------------------------------------------------------------
-# Limpieza de nombres
+# Name cleanup
 # ---------------------------------------------------------------------------
 def es_abyad(c):
-    """True si el carácter es árabe o hebreo (alfabetos sin vocales escritas)."""
+    """True if the character is Arabic or Hebrew (scripts without written vowels)."""
     nombre = unicodedata.name(c, "")
     return nombre.startswith(("ARABIC", "HEBREW"))
 
 
 def limpiar_nombre(nombre):
-    """Deja solo caracteres de Latin-1; translitera los demás y quita emojis."""
+    """Keep Latin-1 characters; transliterate the rest and remove emoji."""
     salida = []
     for c in nombre:
         categoria = unicodedata.category(c)
@@ -161,30 +159,30 @@ def limpiar_nombre(nombre):
         elif ord(c) <= 0xFF:
             salida.append(c)
         elif es_abyad(c):
-            # Árabe y hebreo no escriben vocales: la transliteración da solo
-            # consonantes con signos ` y ' que se quitan para que se lea mejor
+            # Arabic and Hebrew omit written vowels. Transliteration leaves consonants
+            # with ` and ' marks; remove those marks to improve readability.
             salida.append(anyascii(c).replace("`", "").replace("'", ""))
         else:
             salida.append(anyascii(c))
     texto = re.sub(r"\s+", " ", "".join(salida))
     texto = texto.strip(" -|_.,:;*~·•")
-    # Recortar sin partir un carácter de varios bytes en UTF-8
+    # Truncate without splitting a multi-byte UTF-8 character
     while len(texto.encode("utf-8")) > MAX_BYTES_NOMBRE:
         texto = texto[:-1]
     return texto.strip()
 
 
 def clave_nombre(nombre):
-    """Clave para detectar duplicados: sin tildes, mayúsculas ni signos."""
+    """Duplicate-detection key: remove accents, uppercase and punctuation."""
     base = unicodedata.normalize("NFD", nombre).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]", "", base)
 
 
 # ---------------------------------------------------------------------------
-# Filtrado y orden
+# Filtering and sorting
 # ---------------------------------------------------------------------------
 def candidata(e):
-    """Convierte una emisora de radio-browser al formato compacto, o None si
+    """Convert a radio-browser station to the compact format, or return None if
     no sirve para el ESP32."""
     codec = (e.get("codec") or "").upper()
     bitrate = int(e.get("bitrate") or 0)
@@ -202,11 +200,11 @@ def candidata(e):
     if len(url.encode("utf-8")) > MAX_BYTES_URL or not nombre or len(codigo) != 2:
         return None
 
-    # Popularidad: clics recientes y votos; si no se sabe el bitrate, puntúa menos
+    # Popularity: recent clicks and votes; lower the score when bitrate is unknown
     puntos = int(e.get("clickcount") or 0) + int(e.get("votes") or 0) / 10
     if bitrate == 0:
         puntos *= 0.5
-    # Nombres en árabe o hebreo transliterados se leen mal: mejor otras primero
+    # Transliterated Arabic or Hebrew names can be hard to read; rank others first
     if any(es_abyad(c) for c in original):
         puntos *= 0.3
     return {"pais": codigo, "puntos": puntos, "n": nombre, "u": url, "c": codec, "b": bitrate,
@@ -214,7 +212,7 @@ def candidata(e):
 
 
 def generos(etiquetas):
-    """Letras de los géneros (ver GENEROS) a partir de las etiquetas de
+    """Genre letters (see GENEROS), derived from station tags
     radio-browser, separadas por comas. Ej.: "pop,dance,80s" -> "peo"."""
     lista = [t.strip().lower() for t in etiquetas.split(",") if t.strip()]
     return "".join(letra for letra, palabras in GENEROS.items()
@@ -222,14 +220,14 @@ def generos(etiquetas):
 
 
 def clave_busqueda(nombre):
-    """Nombre preparado para buscar: minúsculas, sin tildes y solo letras,
+    """Search-normalized name: lowercase, without accents and letters only,
     números y espacios. El firmware compara con el texto tecleado así."""
     base = unicodedata.normalize("NFD", nombre).encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]", " ", base)).strip()
 
 
 def agrupar_por_pais(emisoras):
-    """Filtra, ordena por popularidad y quita duplicados (misma URL o nombre)."""
+    """Filter, sort by popularity and remove duplicates (same URL or name)."""
     por_pais = {}
     for e in emisoras:
         c = candidata(e)
@@ -251,7 +249,7 @@ def agrupar_por_pais(emisoras):
 
 
 # ---------------------------------------------------------------------------
-# Prueba real con ffprobe
+# Live stream test with ffprobe
 # ---------------------------------------------------------------------------
 def cargar_pruebas():
     if ARCHIVO_PRUEBAS.exists():
@@ -260,9 +258,9 @@ def cargar_pruebas():
 
 
 def responde_a_la_placa(url):
-    """True si el servidor contesta con audio a una petición igual a la de la
+    """True if the server responds with audio to a request matching the board's
     placa. Algunos rechazan según los encabezados: ffprobe no lo detectaría."""
-    # La placa no comprueba los certificados
+    # The board does not validate certificates
     contexto = ssl.create_default_context()
     contexto.check_hostname = False
     contexto.verify_mode = ssl.CERT_NONE
@@ -279,7 +277,7 @@ def responde_a_la_placa(url):
 
 
 def probar_url(url):
-    """True si ffprobe lee audio MP3 o AAC de la URL y el servidor acepta a la placa."""
+    """True if ffprobe reads MP3 or AAC audio from the URL and the server accepts the board."""
     orden = ["ffprobe", "-v", "error", "-rw_timeout", str((SEGUNDOS_PRUEBA - 3) * 1_000_000),
              "-user_agent", AGENTE, "-show_entries", "stream=codec_name", "-of", "csv=p=0", url]
     try:
@@ -290,23 +288,23 @@ def probar_url(url):
 
 
 def filtrar_probando(por_pais, maximo):
-    """Prueba las emisoras en orden de popularidad hasta tener `maximo` buenas
+    """Test stations in popularity order until `maximo` working stations are found
     por país. Los resultados se guardan en caché unos días."""
     if shutil.which("ffprobe") is None:
-        sys.exit("--probar necesita ffprobe (FFmpeg) en el PATH")
+        sys.exit("--probar requires ffprobe (FFmpeg) on PATH")
 
     pruebas = cargar_pruebas()
     caduca = time.time() - DIAS_CACHE_PRUEBAS * 86400
     pruebas = {u: p for u, p in pruebas.items() if p["fecha"] > caduca and p.get("v") == VERSION_PRUEBA}
 
-    # Se prueban algunas más del máximo para cubrir las que fallen
+    # Test extra stations beyond the limit to compensate for failures
     pendientes = []
     for lista in por_pais.values():
         for c in lista[: int(maximo * 1.5)]:
             if c["u"] not in pruebas:
                 pendientes.append(c["u"])
 
-    print(f"Probando {len(pendientes)} emisoras con ffprobe ({HILOS_PRUEBA} a la vez)...")
+    print(f"Testing {len(pendientes)} stations with ffprobe ({HILOS_PRUEBA} at a time)...")
     hechas = 0
     with ThreadPoolExecutor(HILOS_PRUEBA) as grupo:
         for url, ok in zip(pendientes, grupo.map(probar_url, pendientes)):
@@ -326,15 +324,15 @@ def filtrar_probando(por_pais, maximo):
             else:
                 caidas += 1
         por_pais[codigo] = buenas
-    print(f"Descartadas por no responder: {caidas}")
+    print(f"Discarded because they did not respond: {caidas}")
     return por_pais
 
 
 # ---------------------------------------------------------------------------
-# Escritura
+# Writing output
 # ---------------------------------------------------------------------------
 def paises_del_mapa():
-    """Códigos de los países que aparecen en los mapas (data/regiones.json)."""
+    """Country codes included in the maps (data/regiones.json)."""
     indice = json.loads((DATA / "regiones.json").read_text(encoding="utf-8"))
     return {p["codigo"]: p["nombre"] for r in indice["regiones"] for p in r["paises"]}
 
@@ -356,7 +354,7 @@ def guardar(por_pais, maximo, destino):
         if not elegidas:
             continue
         lista = [{k: c[k] for k in ("n", "u", "c", "b")} for c in elegidas]
-        # Una emisora por línea: compacto y fácil de revisar a mano
+        # One station per line: compact and easy to inspect manually
         texto = "[" + ",\n ".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in lista) + "]"
         (salida / f"{codigo}.json").write_text(texto, encoding="utf-8")
         conteo[codigo] = len(lista)
@@ -365,15 +363,14 @@ def guardar(por_pais, maximo, destino):
             buscar.append((c["puntos"], f"{codigo}\t{i}\t{c['g']}\t{clave_busqueda(c['n'])}\t{c['n']}"))
 
     (salida / "indice.json").write_text(json.dumps(conteo, separators=(",", ":")), encoding="utf-8")
-    # La misma información en texto, una línea por país («ES<TAB>30»): el
-    # firmware la lee línea a línea casi sin gastar RAM
+    # The same information as text, one line per country (e.g. "ES<TAB>30");
+    # the firmware reads it line by line with almost no RAM overhead
     (salida / "indice.txt").write_text("".join(f"{c}\t{n}\n" for c, n in sorted(conteo.items())),
                                        encoding="utf-8")
 
-    # Índice de búsqueda, de la más popular del mundo a la menos: así los
-    # primeros resultados que encuentra el firmware son los más conocidos.
-    # Formato de cada línea (separada por tabuladores):
-    #   país  posición-en-XX.json  géneros  nombre-para-buscar  nombre
+    # Search index, ordered from most to least popular worldwide so the firmware
+    # finds well-known stations first. Tab-separated fields:
+    #   country  position-in-XX.json  genres  normalized-name  display-name
     buscar.sort(key=lambda b: -b[0])
     texto_buscar = "\n".join(linea for _, linea in buscar) + "\n"
     (destino / "buscar.txt").write_text(texto_buscar, encoding="utf-8")
@@ -381,29 +378,29 @@ def guardar(por_pais, maximo, destino):
     sin = sorted(nombre for codigo, nombre in mapa.items() if codigo not in conteo)
     con_genero = sum(1 for _, l in buscar if l.split("\t")[2])
     print(f"\nDestino: {destino}")
-    print(f"Países con emisoras: {len(conteo)} de {len(mapa)}")
-    print(f"Emisoras guardadas: {sum(conteo.values())}  ({total_bytes / 1024:.0f} KB)")
-    print(f"Índice de búsqueda: {len(texto_buscar.encode('utf-8')) / 1024:.0f} KB, "
+    print(f"Countries with stations: {len(conteo)} de {len(mapa)}")
+    print(f"Stations saved: {sum(conteo.values())}  ({total_bytes / 1024:.0f} KB)")
+    print(f"Search index: {len(texto_buscar.encode('utf-8')) / 1024:.0f} KB, "
           f"{con_genero} emisoras con algún género")
     for letra in GENEROS:
-        print(f"  género {letra}: {sum(1 for _, l in buscar if letra in l.split(chr(9))[2])}")
-    print(f"Países sin emisoras ({len(sin)}): {', '.join(sin)}")
+        print(f"  genre {letra}: {sum(1 for _, l in buscar if letra in l.split(chr(9))[2])}")
+    print(f"Countries without stations ({len(sin)}): {', '.join(sin)}")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Genera la base de emisoras de Radio Mundial")
-    parser.add_argument("--probar", action="store_true", help="probar cada emisora con ffprobe")
-    parser.add_argument("--max", type=int, default=MAX_POR_PAIS, help="máximo de emisoras por país")
-    parser.add_argument("--descargar", action="store_true", help="descargar la base aunque haya caché")
+    parser.add_argument("--probar", action="store_true", help="test every station with ffprobe")
+    parser.add_argument("--max", type=int, default=MAX_POR_PAIS, help="maximum stations per country")
+    parser.add_argument("--descargar", action="store_true", help="download the database even if a cache exists")
     parser.add_argument("--destino", choices=DESTINOS, default="data",
-                        help="data = memoria interna (por defecto); sd = tarjeta SD (sd/radio/)")
+                        help="data = internal storage (default); sd = SD card (sd/radio/)")
     args = parser.parse_args()
 
     emisoras = descargar_base(args.descargar)
-    print(f"Emisoras en radio-browser: {len(emisoras)}")
+    print(f"Stations in radio-browser: {len(emisoras)}")
 
     por_pais = agrupar_por_pais(emisoras)
-    print(f"Pasan los filtros: {sum(len(l) for l in por_pais.values())} en {len(por_pais)} países")
+    print(f"Pass filters: {sum(len(l) for l in por_pais.values())} en {len(por_pais)} países")
 
     if args.probar:
         por_pais = filtrar_probando(por_pais, args.max)

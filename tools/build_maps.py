@@ -39,7 +39,7 @@ from shapely.ops import unary_union
 from PIL import Image, ImageDraw
 
 # ---------------------------------------------------------------------------
-# Rutas
+# Paths
 # ---------------------------------------------------------------------------
 RAIZ = Path(__file__).resolve().parent.parent
 TOOLS = RAIZ / "tools"
@@ -55,28 +55,28 @@ URL_NATURAL_EARTH = (
 )
 
 # ---------------------------------------------------------------------------
-# Índices fijos de la paleta (los demás son regiones o países)
+# Fixed palette indices (remaining entries represent regions or countries)
 # ---------------------------------------------------------------------------
 IDX_OCEANO = 0
 IDX_BORDE = 1
 IDX_TIERRA_FUERA = 2
 IDX_PRIMERO = 3
 
-# Tamaño de la celda de la rejilla táctil, en píxeles
+# Touch-grid cell size in pixels
 CELDA = 4
-# Distancia máxima (píxeles) para asignar un toque en el mar al país más cercano
+# Maximum pixel distance to assign a sea touch to the nearest country
 RADIO_DEDO = 12
-# Islas con menos área que esto (píxeles²) no se dibujan; si el país entero
-# es así de pequeño, se dibuja como un punto para que se vea
+# Islands smaller than this area (pixels²) are not drawn; if the whole country
+# is this small, draw it as a visible point
 AREA_MINIMA = 6
-# Países pequeños (píxeles²) que tienen prioridad en las zonas táctiles
-# dentro de RADIO_PEQUENO, para que no los tape el vecino (Andorra, Mónaco...)
+# Small countries (pixels²) given touch-zone priority within RADIO_PEQUENO,
+# so neighbouring countries do not cover them (Andorra, Monaco, etc.)
 AREA_PEQUENO = 40
 RADIO_PEQUENO = 6
 
 
 # ---------------------------------------------------------------------------
-# Utilidades
+# Utilities
 # ---------------------------------------------------------------------------
 def hex_a_rgb(color):
     color = color.lstrip("#")
@@ -84,30 +84,30 @@ def hex_a_rgb(color):
 
 
 def variar_luz(rgb, delta):
-    """Aclara (delta > 0) u oscurece (delta < 0) un color."""
+    """Lighten (delta > 0) or darken (delta < 0) a colour."""
     h, l, s = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
     l = max(0.0, min(1.0, l + delta))
     return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
 
 
 def sin_tildes(texto):
-    """Clave de ordenación alfabética que ignora tildes."""
+    """Alphabetical sort key that ignores accents."""
     return unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode().lower()
 
 
 def descargar(escala):
-    """Descarga el GeoJSON de Natural Earth si no está en la caché."""
+    """Download Natural Earth GeoJSON if it is not cached."""
     CACHE.mkdir(parents=True, exist_ok=True)
     archivo = CACHE / f"ne_{escala}_admin_0_countries.geojson"
     if not archivo.exists():
         url = URL_NATURAL_EARTH.format(escala=escala)
-        print(f"Descargando {url}")
+        print(f"Downloading {url}")
         urllib.request.urlretrieve(url, archivo)
     return archivo
 
 
 def partes(geom):
-    """Lista de polígonos de una geometría (Polygon o MultiPolygon)."""
+    """Return the polygons contained in a Polygon or MultiPolygon geometry."""
     if isinstance(geom, Polygon):
         return [geom]
     if isinstance(geom, MultiPolygon):
@@ -116,7 +116,7 @@ def partes(geom):
 
 
 def cruzar_antimeridiano(geom, lon_max):
-    """Si el encuadre pasa de 180°, desplaza +360° las partes que quedan
+    """If the map frame crosses 180°, shift the parts that fall
     al otro lado (Chukotka, Fiyi, Samoa...) para que salgan seguidas."""
     if lon_max <= 180:
         return geom
@@ -130,10 +130,10 @@ def cruzar_antimeridiano(geom, lon_max):
 
 
 # ---------------------------------------------------------------------------
-# Carga de países y asignación a regiones
+# Load countries and assign them to regions
 # ---------------------------------------------------------------------------
 def cargar_paises(escala, config):
-    """Devuelve {codigo: {"nombre", "region", "geom"}} y la tierra sin región."""
+    """Return {code: {"name", "region", "geom"}} and land not assigned to a region."""
     datos = json.loads(descargar(escala).read_text(encoding="utf-8"))
 
     por_subregion = {}
@@ -164,10 +164,10 @@ def cargar_paises(escala, config):
 
 
 # ---------------------------------------------------------------------------
-# Proyecciones: de (lon, lat) a píxeles
+# Projections: from (lon, lat) to pixels
 # ---------------------------------------------------------------------------
 def miller(lat):
-    """Proyección de Miller (como Mercator, pero sin estirar tanto los polos)."""
+    """Miller projection (similar to Mercator, but with less polar stretching)."""
     return 1.25 * math.log(math.tan(math.pi / 4 + 0.4 * math.radians(lat)))
 
 
@@ -189,7 +189,7 @@ def proyeccion_mundo(cfg):
 
 
 def proyeccion_region(encuadre, ancho, alto):
-    """Equirrectangular centrada en la región, corrigiendo el ancho por la
+    """Equirectangular projection centred on the region, correcting width for
     latitud media. El encuadre se amplía para llenar la pantalla sin deformar."""
     lon_min, lat_min, lon_max, lat_max = encuadre
     lon_c, lat_c = (lon_min + lon_max) / 2, (lat_min + lat_max) / 2
@@ -209,24 +209,24 @@ def a_pixeles(geom, proyectar):
 
 
 # ---------------------------------------------------------------------------
-# Dibujo
+# Drawing
 # ---------------------------------------------------------------------------
 def dibujar(lienzo, geom, indice, borde=True):
-    """Dibuja un país o región ya proyectado con su índice de paleta."""
+    """Draw a projected country or region using its palette index."""
     lista = partes(geom)
     grandes = [p for p in lista if p.area >= AREA_MINIMA]
     for p in grandes:
         lienzo.polygon(list(p.exterior.coords), fill=indice,
                        outline=IDX_BORDE if borde else None)
     if not grandes and lista:
-        # País diminuto (Mónaco, Tuvalu...): un punto que se vea y se pueda tocar
+        # Tiny country (Monaco, Tuvalu, etc.): draw a visible, tappable point
         c = max(lista, key=lambda p: p.area).representative_point()
         lienzo.ellipse([c.x - 2, c.y - 2, c.x + 2, c.y + 2], fill=indice,
                        outline=IDX_BORDE if borde else None)
 
 
 def rejilla_zonas(objetivos, ancho, alto):
-    """Rejilla de CELDA×CELDA píxeles: cada celda guarda el índice de lo que
+    """CELDA×CELDA pixel grid: each cell stores the palette index of the
     hay debajo. Si es mar, el más cercano dentro de RADIO_DEDO; si no, 0.
     Los países pequeños mandan dentro de RADIO_PEQUENO."""
     geoms = [g for g, _ in objetivos]
@@ -250,8 +250,8 @@ def rejilla_zonas(objetivos, ancho, alto):
             if len(cerca):
                 celdas[f * cols + c] = indices[cerca[0]]
 
-    # Garantía: todo país visible se queda al menos con un bloque de 3×3
-    # celdas alrededor de su punto interior, aunque los vecinos lo tapen
+    # Guarantee each visible country keeps at least a 3×3 block of cells
+    # around its interior point, even if neighbouring countries overlap it
     for g, indice in objetivos:
         if indice in celdas:
             continue
@@ -265,13 +265,13 @@ def rejilla_zonas(objetivos, ancho, alto):
 
 
 # ---------------------------------------------------------------------------
-# Escritura de archivos
+# File output
 # ---------------------------------------------------------------------------
 LV_IMG_CF_INDEXED_8BIT = 10
 
 
 def guardar_lvgl(imagen, paleta, ruta):
-    """Imagen binaria de LVGL 8: cabecera (4 bytes), paleta de 256 colores en
+    """LVGL 8 binary image: 4-byte header, 256-colour palette in
     formato lv_color32_t (azul, verde, rojo, alfa) y un byte por píxel."""
     ancho, alto = imagen.size
     cabecera = LV_IMG_CF_INDEXED_8BIT | (ancho << 10) | (alto << 21)
@@ -285,13 +285,13 @@ def guardar_lvgl(imagen, paleta, ruta):
 
 
 def guardar_zonas(cols, filas, celdas, ruta):
-    """Zonas táctiles: 'ZN', tamaño de celda, reservado, columnas, filas
+    """Touch zones: 'ZN', cell size, reserved, columns, rows
     (uint16 little-endian) y un byte por celda con el índice tocado."""
     ruta.write_bytes(b"ZN" + struct.pack("<BBHH", CELDA, 0, cols, filas) + celdas)
 
 
 def guardar_preview(imagen, paleta, cols, filas, celdas, nombre):
-    """PNG ampliado ×2 del mapa y otro con las zonas táctiles superpuestas."""
+    """2× enlarged PNG of the map and another with touch zones overlaid."""
     PREVIEW.mkdir(parents=True, exist_ok=True)
     plana = []
     for c in paleta:
@@ -307,7 +307,7 @@ def guardar_preview(imagen, paleta, cols, filas, celdas, nombre):
         for c in range(cols):
             i = celdas[f * cols + c]
             if i:
-                # Un tono distinto por zona (ángulo áureo) para ver bien los límites
+                # A distinct hue per zone (golden angle) makes boundaries easy to see
                 rgb = tuple(round(v * 255) for v in colorsys.hsv_to_rgb((i * 0.618) % 1, 0.7, 1))
                 pinta.rectangle([c * CELDA, f * CELDA, (c + 1) * CELDA - 1, (f + 1) * CELDA - 1], fill=rgb)
     zonas = Image.blend(color, capa, 0.55)
@@ -315,7 +315,7 @@ def guardar_preview(imagen, paleta, cols, filas, celdas, nombre):
 
 
 # ---------------------------------------------------------------------------
-# Generación
+# Generation
 # ---------------------------------------------------------------------------
 def paleta_base(config):
     col = config["colores"]
@@ -341,7 +341,7 @@ def generar_mundo(config, paises, sin_region):
         paleta.append(hex_a_rgb(r["color"]))
         geoms = [cruzar_antimeridiano(p["geom"], lon_max) for p in paises.values() if p["region"] == r["id"]]
         region_px = a_pixeles(unary_union(geoms), proyectar)
-        # Se dibuja país a país para que se vean las fronteras
+        # Draw countries individually so borders remain visible
         for g in sorted(geoms, key=lambda g: -g.area):
             dibujar(lienzo, a_pixeles(g, proyectar), indice)
         objetivos.append((region_px, indice))
@@ -356,7 +356,7 @@ def generar_mundo(config, paises, sin_region):
 
 
 def colorear(geoms):
-    """Coloreado voraz: países vecinos reciben tonos distintos."""
+    """Greedy colouring: neighbouring countries receive different hues."""
     tonos = []
     for i, g in enumerate(geoms):
         vecinos = {tonos[j] for j in range(i) if g.distance(geoms[j]) < 1.5}
@@ -377,7 +377,7 @@ def generar_region(config, region, paises, sin_region):
     lienzo = ImageDraw.Draw(imagen)
     paleta = paleta_base(config)
 
-    # Tierra de alrededor (otras regiones), solo como contexto
+    # Surrounding land (other regions), for context only
     for g in sin_region + [p["geom"] for p in paises.values() if p["region"] != region["id"]]:
         dibujar(lienzo, a_pixeles(cruzar_antimeridiano(g, lon_max), proyectar), IDX_TIERRA_FUERA)
 
@@ -396,7 +396,7 @@ def generar_region(config, region, paises, sin_region):
         lista.append({"codigo": codigo, "nombre": p["nombre"], "en": p["nombre_en"], "indice": indice})
         objetivos.append((g, indice))
 
-    # Grandes primero, para que los enclaves (Lesoto, San Marino...) queden encima
+    # Draw large countries first so enclaves (Lesotho, San Marino, etc.) remain visible
     for (g, indice) in sorted(objetivos, key=lambda o: -o[0].area):
         dibujar(lienzo, g, indice)
 
@@ -406,11 +406,11 @@ def generar_region(config, region, paises, sin_region):
     guardar_zonas(cols, filas, celdas, MAPAS / f"{rid}_zonas.bin")
     guardar_preview(imagen, paleta, cols, filas, celdas, rid)
 
-    # Países que no se pueden tocar en el mapa (quedan fuera del encuadre)
+    # Countries that cannot be tapped on the map (outside the viewport)
     tocables = set(celdas)
     ocultos = [p["nombre"] for p, o in zip(lista, objetivos) if o[1] not in tocables]
     aviso = f" — sin zona táctil: {', '.join(ocultos)}" if ocultos else ""
-    print(f"{rid}: {len(lista)} países, {tam / 1024:.0f} KB{aviso}")
+    print(f"{rid}: {len(lista)} countries, {tam / 1024:.0f} KB{aviso}")
 
     return {
         "id": rid,
@@ -424,7 +424,7 @@ def generar_region(config, region, paises, sin_region):
 
 
 def guardar_indices(indice):
-    """Índices que lee el firmware, pequeños para no agotar la RAM de la
+    """Indexes read by the firmware, kept small to avoid exhausting the
     placa: el completo (regiones.json, también lo usan las herramientas), un
     archivo por región con solo sus países (regiones/<id>.json) y la lista
     de nombres de país en texto, una línea por país con el código, el nombre en español y en inglés (paises.txt)."""
@@ -437,14 +437,14 @@ def guardar_indices(indice):
         (carpeta / f"{r['id']}.json").write_text(json.dumps(r["paises"], **compacto), encoding="utf-8")
         lineas += [f"{p['codigo']}\t{p['nombre']}\t{p['en']}" for p in r["paises"]]
     (DATA / "paises.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    print(f"Índices guardados: regiones.json, regiones/*.json ({len(indice['regiones'])}), paises.txt")
+    print(f"Indexes saved: regiones.json, regiones/*.json ({len(indice['regiones'])}), paises.txt")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Genera los mapas de Radio Mundial")
-    parser.add_argument("--listar", action="store_true", help="solo muestra los países de cada región")
+    parser.add_argument("--listar", action="store_true", help="only list the countries in each region")
     parser.add_argument("--solo-indices", action="store_true",
-                        help="regenera solo los índices a partir del regiones.json existente")
+                        help="regenerate only the indexes from the existing regiones.json")
     args = parser.parse_args()
 
     if args.solo_indices:
