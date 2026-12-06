@@ -3,7 +3,7 @@ name: Сборка прошивки (ruso)
 on:
   workflow_dispatch:
   push:
-    branches: [ruso]
+    branches: [main, ruso]
 
 permissions:
   contents: write
