@@ -1,0 +1,74 @@
+name: Prepare local media converter assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/media-converter-local/index.html'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media-converter-vendor
+  cancel-in-progress: false
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download pinned browser packages
+        run: |
+          mkdir -p /tmp/magix-converter
+          npm install --prefix /tmp/magix-converter --no-save --no-audit --no-fund \
+            @ffmpeg/ffmpeg@0.12.10 \
+            @ffmpeg/core@0.12.10 \
+            @ffmpeg/util@0.12.1 \
+            jszip@3.10.1
+
+      - name: Copy FFmpeg, WASM, worker and ZIP library into Pages folder
+        run: |
+          ROOT=docs/media-converter-local/vendor
+          mkdir -p "$ROOT/ffmpeg" "$ROOT/core" "$ROOT/util" "$ROOT/jszip" "$ROOT/licenses"
+          cp -R /tmp/magix-converter/node_modules/@ffmpeg/ffmpeg/dist/esm/. "$ROOT/ffmpeg/"
+          cp -R /tmp/magix-converter/node_modules/@ffmpeg/core/dist/esm/. "$ROOT/core/"
+          cp -R /tmp/magix-converter/node_modules/@ffmpeg/util/dist/esm/. "$ROOT/util/"
+          cp /tmp/magix-converter/node_modules/jszip/dist/jszip.min.js "$ROOT/jszip/"
+          cp /tmp/magix-converter/node_modules/@ffmpeg/ffmpeg/LICENSE "$ROOT/licenses/ffmpeg.txt"
+          cp /tmp/magix-converter/node_modules/@ffmpeg/core/LICENSE "$ROOT/licenses/ffmpeg-core.txt"
+          cp /tmp/magix-converter/node_modules/@ffmpeg/util/LICENSE "$ROOT/licenses/ffmpeg-util.txt"
+          cp /tmp/magix-converter/node_modules/jszip/LICENSE.markdown "$ROOT/licenses/jszip.txt"
+          cat > "$ROOT/VERSIONS.txt" <<'EOF'
+          @ffmpeg/ffmpeg 0.12.10
+          @ffmpeg/core 0.12.10
+          @ffmpeg/util 0.12.1
+          jszip 3.10.1
+          EOF
+          test -s "$ROOT/ffmpeg/worker.js"
+          test -s "$ROOT/core/ffmpeg-core.js"
+          test -s "$ROOT/core/ffmpeg-core.wasm"
+          test -s "$ROOT/jszip/jszip.min.js"
+
+      - name: Commit vendored assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/media-converter-local/vendor
+          if git diff --cached --quiet; then
+            echo "Vendor assets are already up to date."
+            exit 0
+          fi
+          git commit -m "Add local FFmpeg and WASM assets for media converter"
+          git push origin HEAD:main
