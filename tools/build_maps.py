@@ -8,7 +8,7 @@ Using public Natural Earth data, generate:
   data/mapas/*_zonas.bin          touch-zone grid for each map
   data/regiones.json              region and country index
   data/regiones/<region>.json     countries in each region (read by firmware)
-  data/paises.txt                 country code and name, one per line
+  data/paises.txt                 country code, Russian name and English name
   tools/preview/*.png             previews for review on a PC
 
 Image format: native LVGL 8 indexed-colour binary, 8 bits per pixel
@@ -132,9 +132,19 @@ def cruzar_antimeridiano(geom, lon_max):
 # ---------------------------------------------------------------------------
 # Load countries and assign them to regions
 # ---------------------------------------------------------------------------
+def cargar_nombres_paises():
+    """Load canonical Russian and English country names from data/paises.txt."""
+    nombres = {}
+    for line in (DATA / "paises.txt").read_text(encoding="utf-8").splitlines():
+        codigo, nombre_ru, nombre_en = line.split("\t")
+        nombres[codigo] = (nombre_ru, nombre_en)
+    return nombres
+
+
 def cargar_paises(escala, config):
-    """Return {code: {"name", "region", "geom"}} and land not assigned to a region."""
+    """Return countries with Russian and English names, region and geometry."""
     datos = json.loads(descargar(escala).read_text(encoding="utf-8"))
+    nombres_paises = cargar_nombres_paises()
 
     por_subregion = {}
     por_codigo = {}
@@ -157,8 +167,9 @@ def cargar_paises(escala, config):
         if codigo in paises:  # territorios que comparten código (p. ej. AU)
             paises[codigo]["geom"] = unary_union([paises[codigo]["geom"], geom])
         else:
-            nombre = config["nombres"].get(codigo) or (p.get("NAME_ES") or p["NAME"]).strip()
-            nombre_en = config.get("nombres_en", {}).get(codigo) or (p.get("NAME_EN") or p["NAME"]).strip()
+            if codigo not in nombres_paises:
+                raise ValueError(f"Missing Russian/English names for country code: {codigo}")
+            nombre, nombre_en = nombres_paises[codigo]
             paises[codigo] = {"nombre": nombre, "nombre_en": nombre_en, "region": region, "geom": geom}
     return paises, sin_region
 
@@ -424,10 +435,11 @@ def generar_region(config, region, paises, sin_region):
 
 
 def guardar_indices(indice):
-    """Indexes read by the firmware, kept small to avoid exhausting the
-    placa: el completo (regiones.json, también lo usan las herramientas), un
-    archivo por región con solo sus países (regiones/<id>.json) y la lista
-    de nombres de país en texto, una línea por país con el código, el nombre en español y en inglés (paises.txt)."""
+    """Write the compact indexes read by firmware and the map tools.
+
+    Output includes the full regions.json index, one country list per region,
+    and paises.txt with each country code, Russian name and English name.
+    """
     compacto = {"ensure_ascii": False, "separators": (",", ":")}
     (DATA / "regiones.json").write_text(json.dumps(indice, **compacto), encoding="utf-8")
     carpeta = DATA / "regiones"
