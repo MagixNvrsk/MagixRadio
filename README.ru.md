@@ -12,6 +12,8 @@
 
 **📖 Руководство:** [English](https://magixnvrsk.github.io/MagixRadio/manual/) · [Русский](https://magixnvrsk.github.io/MagixRadio/manual/ru/)
 
+**🎞️ Медиа-конвертер (фото и видео):** https://magixnvrsk.github.io/MagixRadio/media-converter-local/
+
 **🖨️ Корпус 3D:** [MakerWorld](https://makerworld.com/es/models/3568249) · [Printables](https://www.printables.com/model/1905906) (файлы также в [`enclosure/compact`](enclosure/compact))
 
 **🛠️ Пошаговая инструкция по сборке (на английском):** [Instructables](https://www.instructables.com/Radio-Mundial-a-Tiny-Cute-Internet-Radio-With-a-To/) · **🎬 Видео:** [YouTube](https://youtu.be/h7qwVlGDZos)
