@@ -26,6 +26,7 @@
 
 static lv_obj_t *titulo_cabecera;
 static lv_obj_t *etiqueta_nombre;
+static lv_obj_t *etiqueta_pais;
 static lv_obj_t *marco_radio;
 static lv_obj_t *etiqueta_detalle;
 static lv_obj_t *etiqueta_estado;
@@ -36,9 +37,10 @@ static lv_obj_t *icono_volumen;    /* altavoz o «DAC», a la izquierda de la ba
 static lv_obj_t *barra_volumen;    /* barra deslizante del volumen */
 static lv_coord_t volumen_reserva; /* ancho de iconos de la esquina al colocar */
 static lv_obj_t *icono_dormir;
+static lv_obj_t *base_espectro;
 static lv_timer_t *vigilante;
 static lv_timer_t *temporizador_espectro;
-#define NUM_BARRAS_ESPECTRO 24
+#define NUM_BARRAS_ESPECTRO 33
 static lv_obj_t *barras_espectro[NUM_BARRAS_ESPECTRO];
 static uint8_t nivel_espectro[NUM_BARRAS_ESPECTRO];
 static lv_timer_t *temporizador_aviso;
@@ -98,27 +100,16 @@ static void pintar_detalle(void)
 /* Rellena los textos con la emisora de nav (al entrar o al saltar a otra) */
 static void pintar_emisora(void)
 {
-    /* Flecha y toque del país: solo si el código es un país real (no «MI»,
-     * mis emisoras) y su mapa está en el globo; si no, el toque sería
-     * «muerto». Si el nombre guardado difiere del actual (por ejemplo, una
-     * favorita guardada con el nombre de otra versión), se actualiza: así el
-     * toque funciona en vez de ignorarse. */
     Pais pais;
     bool es_pais = strcmp(nav.pais.codigo, "MI") != 0 && datos_buscar_pais(nav.pais.codigo, &pais);
-    if (es_pais) {
-        if (strcmp(pais.nombre, nav.pais.nombre) != 0) {
-            strncpy(nav.pais.nombre, pais.nombre, sizeof(nav.pais.nombre) - 1);
-            nav.pais.nombre[sizeof(nav.pais.nombre) - 1] = '\0';
-        }
-        es_pais = datos_region_de_pais(&nav.indice, nav.pais.codigo) != NULL;
+    if (es_pais && strcmp(pais.nombre, nav.pais.nombre) != 0) {
+        strncpy(nav.pais.nombre, pais.nombre, sizeof(nav.pais.nombre) - 1);
+        nav.pais.nombre[sizeof(nav.pais.nombre) - 1] = '\0';
     }
-    if (es_pais) {
-        lv_label_set_text_fmt(titulo_cabecera, "%s  " LV_SYMBOL_RIGHT, nav.pais.nombre);
-        lv_obj_add_flag(titulo_cabecera, LV_OBJ_FLAG_CLICKABLE);
-    } else {
-        lv_label_set_text(titulo_cabecera, nav.pais.nombre);
-        lv_obj_clear_flag(titulo_cabecera, LV_OBJ_FLAG_CLICKABLE);
-    }
+    es_pais = es_pais && datos_region_de_pais(&nav.indice, nav.pais.codigo) != NULL;
+    lv_label_set_text(etiqueta_pais, nav.pais.nombre);
+    if (es_pais) lv_obj_add_flag(etiqueta_pais, LV_OBJ_FLAG_CLICKABLE);
+    else lv_obj_clear_flag(etiqueta_pais, LV_OBJ_FLAG_CLICKABLE);
     lv_label_set_text(etiqueta_nombre, nav.emisora.nombre);
     pintar_detalle();
     pintar_favorito();
@@ -341,20 +332,15 @@ static void al_mover_volumen(lv_event_t *e)
     }
 }
 
-/* Coloca la fila del volumen (icono y barra): centrada en el hueco que
- * dejan libres los iconos de la esquina inferior izquierda (batería o
- * WiFi, bateria.cpp), para que el altavoz no se pise con ellos; sin
- * iconos, en el centro de la pantalla. Solo se toca si la reserva cambió:
- * recolocar la barra con el dedo encima la movería bajo el dedo */
+/* La fila inferior queda reservada para volumen y temporizador. */
 static void colocar_volumen(void)
 {
     lv_coord_t reserva = bateria_hay() ? bateria_reserva_ancho() : 0;
-    if (reserva == volumen_reserva) {
-        return;
-    }
-    volumen_reserva = reserva;
-    lv_obj_align(barra_volumen, LV_ALIGN_BOTTOM_MID, reserva / 2, -20);
-    lv_obj_align_to(icono_volumen, barra_volumen, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+    lv_obj_set_width(barra_volumen, 146);
+    lv_obj_set_pos(barra_volumen, 42 + (reserva > 0 ? 8 : 0), 220);
+    lv_obj_set_pos(icono_volumen, 10, 218);
+    lv_obj_set_pos(etiqueta_volumen, 196 + (reserva > 0 ? 8 : 0), 218);
+    if (icono_dormir != NULL) lv_obj_set_pos(icono_dormir, 260, 218);
 }
 
 static void al_borrar(lv_event_t *e)
@@ -376,38 +362,51 @@ static void al_borrar(lv_event_t *e)
     datos_liberar_emisoras(&pais_lista);
 }
 
-/* Espectro compacto: usa el pico de audio real que entrega el HAL.
- * La caída gradual evita que las barras parpadeen y no añade carga al decodificador. */
+/* Espectro ancho con envolvente suave: ataque y caída progresivos.
+ * No se cambia la opacidad en cada muestra, así se evita el parpadeo visual. */
 static void actualizar_espectro(lv_timer_t *t)
 {
     (void)t;
     uint8_t pico = audio_nivel();
+    if (pico < 7) pico = 0; /* puerta de ruido */
     for (int i = 0; i < NUM_BARRAS_ESPECTRO; i++) {
-        int forma = 42 + ((i * 17 + 11) % 53);
+        int forma = 58 + ((i * 19 + 7) % 39);
         uint8_t objetivo = (uint8_t)((pico * forma) / 100);
-        if (objetivo > nivel_espectro[i]) nivel_espectro[i] = objetivo;
-        else nivel_espectro[i] = nivel_espectro[i] > 5 ? nivel_espectro[i] - 5 : 0;
-        int alto = 3 + (nivel_espectro[i] * 10) / 255;
+        if (objetivo > nivel_espectro[i]) {
+            nivel_espectro[i] = (uint8_t)((nivel_espectro[i] * 4 + objetivo * 6) / 10);
+        } else {
+            nivel_espectro[i] = (uint8_t)((nivel_espectro[i] * 8 + objetivo * 2) / 10);
+        }
+        int alto = 2 + (nivel_espectro[i] * 34) / 255;
         lv_obj_set_height(barras_espectro[i], alto);
-        lv_obj_set_y(barras_espectro[i], 132 - alto);
-        lv_obj_set_style_bg_opa(barras_espectro[i], pico ? LV_OPA_COVER : LV_OPA_40, 0);
+        lv_obj_set_y(barras_espectro[i], 177 - alto);
     }
 }
 
 static void crear_espectro(lv_obj_t *pantalla)
 {
-    const int ancho = 5, paso = 8;
-    const int x0 = (PANTALLA_ANCHO - (NUM_BARRAS_ESPECTRO - 1) * paso - ancho) / 2;
+    const int ancho = 6, paso = 9;
+    const int x0 = (PANTALLA_ANCHO - ((NUM_BARRAS_ESPECTRO - 1) * paso + ancho)) / 2;
+    base_espectro = lv_obj_create(pantalla);
+    lv_obj_remove_style_all(base_espectro);
+    lv_obj_set_size(base_espectro, PANTALLA_ANCHO - 24, 1);
+    lv_obj_set_pos(base_espectro, 12, 178);
+    lv_obj_set_style_bg_color(base_espectro, lv_color_hex(COLOR_LINEA), 0);
+    lv_obj_set_style_bg_opa(base_espectro, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(base_espectro, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+
     for (int i = 0; i < NUM_BARRAS_ESPECTRO; i++) {
         barras_espectro[i] = lv_obj_create(pantalla);
         lv_obj_remove_style_all(barras_espectro[i]);
-        lv_obj_set_size(barras_espectro[i], ancho, 3);
-        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 129);
+        lv_obj_set_size(barras_espectro[i], ancho, 2);
+        lv_obj_set_pos(barras_espectro[i], x0 + i * paso, 175);
         lv_obj_set_style_radius(barras_espectro[i], 2, 0);
-        lv_obj_set_style_bg_opa(barras_espectro[i], LV_OPA_40, 0);
-        lv_obj_set_style_bg_color(barras_espectro[i], lv_color_hex(COLOR_ACENTO), 0);
+        lv_obj_set_style_bg_opa(barras_espectro[i], LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(barras_espectro[i],
+            lv_color_hex(i < 5 || i > NUM_BARRAS_ESPECTRO - 6 ? 0x087AAB : COLOR_ACENTO), 0);
+        lv_obj_clear_flag(barras_espectro[i], LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     }
-    temporizador_espectro = lv_timer_create(actualizar_espectro, 100, NULL);
+    temporizador_espectro = lv_timer_create(actualizar_espectro, 80, NULL);
 }
 
 /* Etiqueta de una línea que se desplaza si no cabe */
@@ -445,72 +444,106 @@ lv_obj_t *pantalla_sonando(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
-    lv_obj_t *cabecera = comun_cabecera(pantalla, nav.pais.nombre, true, &titulo_cabecera);
-    lv_obj_add_event_cb(titulo_cabecera, al_tocar_pais, LV_EVENT_CLICKED, NULL);
-    lv_obj_set_ext_click_area(titulo_cabecera, 8);
-    lv_obj_t *favorito = comun_boton_cabecera(cabecera, SIMBOLO_ESTRELLA, al_pulsar_favorito);
-    lv_obj_align(favorito, LV_ALIGN_RIGHT_MID, -44, 0);
-    icono_favorito = lv_obj_get_child(favorito, 0);
 
-    /* Radio artwork tile: match the rounded teal frame used by MP3 covers. */
+    /* Branded top strip, matching the reference layout. */
+    lv_obj_t *cabecera = comun_cabecera(pantalla, "MAGIX RADIO", true, &titulo_cabecera);
+    lv_obj_set_style_text_color(titulo_cabecera, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_style_text_align(titulo_cabecera, LV_TEXT_ALIGN_LEFT, 0);
+
+    /* Station artwork tile: layered signal rings and a broadcast mast motif. */
     marco_radio = lv_obj_create(pantalla);
     lv_obj_remove_style_all(marco_radio);
-    lv_obj_set_size(marco_radio, 58, 58);
-    lv_obj_set_pos(marco_radio, 12, ALTO_CABECERA + 12);
-    lv_obj_set_style_radius(marco_radio, 12, 0);
-    lv_obj_set_style_bg_color(marco_radio, lv_color_hex(COLOR_LINEA), 0);
+    lv_obj_set_size(marco_radio, 96, 96);
+    lv_obj_set_pos(marco_radio, 12, 40);
+    lv_obj_set_style_radius(marco_radio, 13, 0);
+    lv_obj_set_style_bg_color(marco_radio, lv_color_hex(0x071D3D), 0);
     lv_obj_set_style_bg_opa(marco_radio, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(marco_radio, 2, 0);
     lv_obj_set_style_border_color(marco_radio, lv_color_hex(COLOR_ACENTO), 0);
-    lv_obj_set_style_border_opa(marco_radio, LV_OPA_70, 0);
     lv_obj_clear_flag(marco_radio, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *icono_radio = lv_label_create(marco_radio);
-    lv_label_set_text(icono_radio, LV_SYMBOL_AUDIO);
-    lv_obj_set_style_text_font(icono_radio, &radio_28, 0);
-    lv_obj_set_style_text_color(icono_radio, lv_color_hex(COLOR_ACENTO), 0);
-    lv_obj_center(icono_radio);
+    for (int i = 0; i < 3; i++) {
+        lv_obj_t *anillo = lv_obj_create(marco_radio);
+        lv_obj_remove_style_all(anillo);
+        int lado = 30 + i * 20;
+        lv_obj_set_size(anillo, lado, lado);
+        lv_obj_align(anillo, LV_ALIGN_TOP_MID, 0, 7 + i * 2);
+        lv_obj_set_style_radius(anillo, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_border_width(anillo, 1, 0);
+        lv_obj_set_style_border_color(anillo, lv_color_hex(i == 0 ? COLOR_ACENTO : 0x1686D4), 0);
+        lv_obj_set_style_border_opa(anillo, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_opa(anillo, LV_OPA_TRANSP, 0);
+        lv_obj_clear_flag(anillo, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    }
+    lv_obj_t *torre = lv_label_create(marco_radio);
+    lv_label_set_text(torre, LV_SYMBOL_WIFI);
+    lv_obj_set_style_text_font(torre, &radio_28, 0);
+    lv_obj_set_style_text_color(torre, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_align(torre, LV_ALIGN_CENTER, 0, 19);
 
-    etiqueta_nombre = crear_texto(pantalla, &radio_20, COLOR_TEXTO, ALTO_CABECERA + 10);
-    lv_obj_set_width(etiqueta_nombre, 226);
-    lv_obj_align(etiqueta_nombre, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 10);
+    /* Live badge, large station name and country. */
+    lv_obj_t *live = lv_label_create(pantalla);
+    lv_label_set_text(live, LV_SYMBOL_OK " LIVE");
+    lv_obj_set_style_text_font(live, &radio_14, 0);
+    lv_obj_set_style_text_color(live, lv_color_hex(COLOR_VERDE), 0);
+    lv_obj_set_pos(live, 120, 42);
+
+    etiqueta_nombre = crear_texto(pantalla, &radio_20, COLOR_TEXTO, 62);
+    lv_obj_set_width(etiqueta_nombre, 188);
+    lv_obj_align(etiqueta_nombre, LV_ALIGN_TOP_LEFT, 120, 62);
     lv_obj_set_style_text_align(etiqueta_nombre, LV_TEXT_ALIGN_LEFT, 0);
-    etiqueta_detalle = crear_texto(pantalla, &radio_14, COLOR_SECUNDARIO, ALTO_CABECERA + 39);
-    lv_obj_set_width(etiqueta_detalle, 226);
-    lv_obj_align(etiqueta_detalle, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 39);
-    lv_obj_set_style_text_align(etiqueta_detalle, LV_TEXT_ALIGN_LEFT, 0);
-    etiqueta_estado = crear_texto(pantalla, &radio_14, COLOR_ACENTO, ALTO_CABECERA + 59);
-    lv_obj_set_width(etiqueta_estado, 226);
-    lv_obj_align(etiqueta_estado, LV_ALIGN_TOP_LEFT, 82, ALTO_CABECERA + 59);
-    lv_obj_set_style_text_align(etiqueta_estado, LV_TEXT_ALIGN_LEFT, 0);
+
+    etiqueta_pais = lv_label_create(pantalla);
+    lv_label_set_long_mode(etiqueta_pais, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(etiqueta_pais, 188);
+    lv_obj_set_style_text_font(etiqueta_pais, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta_pais, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(etiqueta_pais, 120, 91);
+    lv_obj_add_event_cb(etiqueta_pais, al_tocar_pais, LV_EVENT_CLICKED, NULL);
+
+    etiqueta_detalle = lv_label_create(pantalla);
+    lv_label_set_long_mode(etiqueta_detalle, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(etiqueta_detalle, 188);
+    lv_obj_set_style_text_font(etiqueta_detalle, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta_detalle, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(etiqueta_detalle, 120, 111);
+
+    etiqueta_estado = lv_label_create(pantalla);
+    lv_label_set_long_mode(etiqueta_estado, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(etiqueta_estado, 188);
+    lv_obj_set_style_text_font(etiqueta_estado, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta_estado, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_pos(etiqueta_estado, 120, 130);
     ultimo_estado[0] = '\0';
 
-    /* Live spectrum sits in its own strip above the transport controls. */
+    /* Full-width audio analyser below the station information. */
     crear_espectro(pantalla);
 
-    lv_obj_t *boton = crear_boton_redondo(pantalla, 58, 48, COLOR_ACENTO, &radio_28, al_pulsar_boton, &icono_boton);
-    lv_obj_align(boton, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 106);
-    lv_obj_t *dormir = crear_boton_redondo(pantalla, 48, 42, COLOR_LINEA, &radio_14, al_pulsar_dormir, &icono_dormir);
-    lv_obj_align_to(dormir, boton, LV_ALIGN_OUT_LEFT_MID, -18, 0);
-    pintar_dormir();
-
+    /* Transport controls: previous, large play/stop, next/shuffle and favorite. */
     cargar_lista_pais();
-    if (!nav.aleatoria && pais_lista.num > 0) {
-        lv_obj_t *icono_prev, *icono_next;
-        lv_obj_t *prev = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_anterior, &icono_prev);
-        lv_label_set_text(icono_prev, LV_SYMBOL_PREV);
-        lv_obj_align_to(prev, boton, LV_ALIGN_OUT_RIGHT_MID, 18, 0);
-        lv_obj_t *next = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_siguiente_btn, &icono_next);
-        lv_label_set_text(icono_next, LV_SYMBOL_NEXT);
-        lv_obj_align_to(next, prev, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
-    }
-    if (nav.aleatoria) {
-        lv_obj_t *icono_otra;
-        lv_obj_t *otra = crear_boton_redondo(pantalla, 44, 44, COLOR_LINEA, &radio_20, al_pulsar_otra, &icono_otra);
-        lv_label_set_text(icono_otra, SIMBOLO_ALEATORIO);
-        lv_obj_align_to(otra, boton, LV_ALIGN_OUT_RIGHT_MID, 22, 0);
-    }
+    lv_obj_t *ico_prev, *ico_main, *ico_next, *ico_fav;
+    lv_obj_t *prev = crear_boton_redondo(pantalla, 36, 36, COLOR_LINEA, &radio_20, al_anterior, &ico_prev);
+    lv_label_set_text(ico_prev, LV_SYMBOL_PREV);
+    lv_obj_set_style_text_color(ico_prev, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_pos(prev, 43, 183);
 
-    /* Нижняя строка громкости: компактная, но удобная для касания. */
+    lv_obj_t *principal = crear_boton_redondo(pantalla, 50, 42, COLOR_ACENTO, &radio_28, al_pulsar_boton, &ico_main);
+    lv_obj_set_pos(principal, 91, 180);
+    icono_boton = ico_main;
+
+    lv_obj_t *siguiente = crear_boton_redondo(pantalla, 36, 36, COLOR_LINEA, &radio_20,
+        nav.aleatoria ? al_pulsar_otra : al_siguiente_btn, &ico_next);
+    lv_label_set_text(ico_next, nav.aleatoria ? SIMBOLO_ALEATORIO : LV_SYMBOL_NEXT);
+    lv_obj_set_style_text_color(ico_next, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_pos(siguiente, 153, 183);
+
+    lv_obj_t *favorito = crear_boton_redondo(pantalla, 36, 36, COLOR_LINEA, &radio_20,
+        al_pulsar_favorito, &ico_fav);
+    lv_label_set_text(ico_fav, SIMBOLO_ESTRELLA);
+    icono_favorito = ico_fav;
+    lv_obj_set_pos(favorito, 201, 183);
+    pintar_favorito();
+
+    /* Volume and sleep timer share a compact bottom strip. */
     icono_volumen = lv_label_create(pantalla);
     if (ajustes.salida_externa) {
         lv_label_set_text(icono_volumen, "DAC");
@@ -519,31 +552,36 @@ lv_obj_t *pantalla_sonando(void)
     } else {
         lv_label_set_text(icono_volumen, LV_SYMBOL_VOLUME_MID);
         lv_obj_set_style_text_font(icono_volumen, &radio_20, 0);
-        lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
+        lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_TEXTO), 0);
     }
+
     barra_volumen = lv_slider_create(pantalla);
     lv_slider_set_range(barra_volumen, 0, 100);
     lv_slider_set_value(barra_volumen, ajustes.volumen, LV_ANIM_OFF);
-    lv_obj_set_width(barra_volumen, 190);
-    lv_obj_set_ext_click_area(barra_volumen, 12);
+    lv_obj_set_height(barra_volumen, 8);
+    lv_obj_set_ext_click_area(barra_volumen, 10);
     lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(barra_volumen, al_mover_volumen, LV_EVENT_RELEASED, NULL);
+
+    etiqueta_volumen = lv_label_create(pantalla);
+    lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
+    lv_obj_set_style_text_font(etiqueta_volumen, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_TEXTO), 0);
+
+    icono_dormir = lv_label_create(pantalla);
+    lv_obj_set_style_text_font(icono_dormir, &radio_14, 0);
+    lv_obj_set_style_text_color(icono_dormir, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_add_flag(icono_dormir, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(icono_dormir, al_pulsar_dormir, LV_EVENT_CLICKED, NULL);
+    pintar_dormir();
+
     volumen_reserva = -1;
     colocar_volumen();
     bateria_al_cambiar(colocar_volumen);
 
-    etiqueta_volumen = lv_label_create(pantalla);
-    lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
-    lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_align(&etiqueta_volumen[0], LV_ALIGN_BOTTOM_RIGHT, -14, -16);
-
     pintar_emisora();
 
-    /* Si ya sonaba esta misma emisora no se reinicia; si no, se pone */
     EstadoAudio estado = audio_estado();
-    /* nav.hay_sonando remembers the last radio station even while an SD MP3
-     * is playing. Do not mistake the local decoder state for a live station:
-     * returning from the file player must explicitly reconnect the radio. */
     bool misma = nav.hay_sonando && !audio_modo_archivo() &&
                  strcmp(nav.sonando.url, nav.emisora.url) == 0;
     if (misma && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO)) {
