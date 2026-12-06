@@ -1,10 +1,11 @@
 /**
  * Главное меню: открывается после логотипа и служит домом.
  *
- * Два больших пункта — «Радио» (карта мира) и «Плеер» (mp3 с карты) — и
- * два значка внизу: «Настройки» (та же панель, что по долгому нажатию
- * заголовка) и «Выключение» (глубокий сон; чтобы не выключить случайно,
- * выключение нужно подтвердить вторым касанием в течение 3 секунд).
+ * Четыре крупные кнопки со значками: «Радио» (карта мира), «Плеер» (mp3 с
+ * карты), «Настройки» (та же панель, что по долгому нажатию заголовка) и
+ * «Выключение» (глубокий сон; чтобы не выключить случайно, выключение нужно
+ * подтвердить вторым касанием в течение 3 секунд). Текста на кнопках нет:
+ * значки крупные и понятные, полоса батареи внизу остаётся свободной.
  *
  * Звук глобальный: если играет станция или файл, в меню они продолжают
  * звучать — навигация их не трогает.
@@ -21,9 +22,9 @@
 #include <string.h>
 
 /* Полоса внизу для значков батареи и Wi-Fi (рисуются на слое поверх) */
-#define Y_FILA_1 40
-#define Y_FILA_2 132
-#define ALTO_BOTON 82
+#define Y_FILA_1 36
+#define Y_FILA_2 118
+#define ALTO_BOTON 74
 
 static lv_obj_t *pantalla_actual;
 static lv_obj_t *boton_apagar;
@@ -53,7 +54,6 @@ static void quitar_confirmacion(lv_timer_t *t)
     (void)t;
     confirmacion = NULL;
     if (etiqueta_apagar != NULL && boton_apagar != NULL) {
-        lv_label_set_text(etiqueta_apagar, TR(LV_SYMBOL_POWER " Power off", LV_SYMBOL_POWER " Выключение"));
         lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(COLOR_LINEA), 0);
     }
 }
@@ -65,8 +65,6 @@ static void al_apagar(lv_event_t *e)
     if (confirmacion == NULL) {
         confirmacion = lv_timer_create(quitar_confirmacion, 3000, NULL);
         if (etiqueta_apagar != NULL && boton_apagar != NULL) {
-            lv_label_set_text(etiqueta_apagar,
-                              TR(LV_SYMBOL_POWER " Tap again to confirm", LV_SYMBOL_POWER " Ещё раз — выключить"));
             lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(COLOR_ERROR), 0);
         }
     } else {
@@ -92,8 +90,7 @@ static void al_ajustes(lv_event_t *e)
     ui_ajustes_abrir();
 }
 
-static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *texto, const lv_font_t *fuente,
-                              lv_event_cb_t accion)
+static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *icono, lv_event_cb_t accion)
 {
     lv_obj_t *b = lv_btn_create(pantalla_actual);
     lv_obj_set_size(b, 148, ALTO_BOTON);
@@ -104,10 +101,8 @@ static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *texto, con
     lv_obj_set_style_shadow_width(b, 0, 0);
     lv_obj_add_event_cb(b, accion, LV_EVENT_CLICKED, NULL);
     lv_obj_t *etiqueta = lv_label_create(b);
-    lv_label_set_text(etiqueta, texto);
-    lv_label_set_long_mode(etiqueta, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_width(etiqueta, 148 - 20);
-    lv_obj_set_style_text_font(etiqueta, fuente, 0);
+    lv_label_set_text(etiqueta, icono);
+    lv_obj_set_style_text_font(etiqueta, &radio_28, 0);
     lv_obj_center(etiqueta);
     return b;
 }
@@ -121,14 +116,11 @@ lv_obj_t *pantalla_menu(void)
 
     comun_cabecera(pantalla_actual, TR("Menu", "Меню"), false, NULL);
 
-    boton_grande(8, Y_FILA_1, TR("Radio", "Радио"), &radio_28, al_radio);
-    boton_grande(164, Y_FILA_1, TR("Player", "Плеер"), &radio_28, al_pleer);
+    boton_grande(8, Y_FILA_1, LV_SYMBOL_VOLUME_MAX, al_radio);
+    boton_grande(164, Y_FILA_1, LV_SYMBOL_AUDIO, al_pleer);
 
-    boton_grande(8, Y_FILA_2, TR(LV_SYMBOL_SETTINGS " Settings", LV_SYMBOL_SETTINGS " Настройки"),
-                 &radio_20, al_ajustes);
-    boton_apagar = boton_grande(164, Y_FILA_2,
-                 TR(LV_SYMBOL_POWER " Power off", LV_SYMBOL_POWER " Выключение"),
-                 &radio_20, al_apagar);
+    boton_grande(8, Y_FILA_2, LV_SYMBOL_SETTINGS, al_ajustes);
+    boton_apagar = boton_grande(164, Y_FILA_2, LV_SYMBOL_POWER, al_apagar);
     etiqueta_apagar = lv_obj_get_child(boton_apagar, 0);
 
     lv_obj_add_event_cb(pantalla_actual, al_borrar, LV_EVENT_DELETE, NULL);

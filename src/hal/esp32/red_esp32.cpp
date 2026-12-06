@@ -203,6 +203,7 @@ void red_iniciar(void)
 
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);  // sin ahorro de energía: el audio no se corta
+    WiFi.setAutoReconnect(true);  // связь восстанавливается сама без циклов
     WiFi.setHostname("radio-mundial");
     configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com");
 
@@ -329,9 +330,9 @@ static void scan_en_fondo(void)
         vTaskDelay(pdMS_TO_TICKS(200));
     }
     int encontradas = WIFI_SCAN_FAILED;
-    for (int intento = 0; intento < 3 && encontradas < 0; intento++) {
+    for (int intento = 0; intento < 2 && encontradas < 0; intento++) {
         if (intento > 0) {
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            vTaskDelay(pdMS_TO_TICKS(500));
         }
         encontradas = WiFi.scanNetworks();
     }
