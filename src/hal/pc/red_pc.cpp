@@ -5,6 +5,7 @@
 #include "hal.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static EstadoRed estado = RED_CONECTADA;
 
@@ -49,4 +50,39 @@ void hal_red_configurar(void)
 void hal_red_cancelar(void)
 {
     estado = RED_CONECTADA;
+}
+
+/* ---------- Скан сетей и прямое подключение (имитация) ---------- */
+
+static const char *REDES_PC[] = {"MiCasa", "Vecino-2.4G", "CafeBar"};
+
+static int paso_scan;
+
+void hal_red_scan(void)
+{
+    paso_scan = 0;
+}
+
+int hal_red_scan_resultado(void)
+{
+    if (paso_scan == 0) {
+        paso_scan = 1;
+        return -1;  /* «ещё ищем», как на плате */
+    }
+    return 3;
+}
+
+void hal_red_scan_red(int n, char *ssid, size_t n_ssid, int *senal, bool *abierta)
+{
+    strncpy(ssid, REDES_PC[n], n_ssid - 1);
+    ssid[n_ssid - 1] = '\0';
+    *senal = -50 - n * 12;
+    *abierta = n == 2;
+}
+
+void hal_red_conectar(const char *ssid, const char *clave)
+{
+    (void)ssid;
+    (void)clave;
+    estado = RED_CONECTADA;  /* в симуляторе подключаемся сразу */
 }

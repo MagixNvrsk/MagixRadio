@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 72 px
  * Bpp: 4
- * Opts: --bpp 4 --size 72 --no-compress --font D:\INTERNET RADIO ESP32\tools\cache\Montserrat-Medium.ttf -r 0x20,0x2D,0x30-0x3A,0xB0 --format lvgl --force-fast-kern-format -o D:\INTERNET RADIO ESP32\src\fuentes\radio_reloj_72.c
+ * Opts: --bpp 4 --size 72 --no-compress --font /repo/rm/tools/cache/Montserrat-Medium.ttf -r 0x20,0x2D,0x30-0x3A,0xB0 --format lvgl --force-fast-kern-format -o /repo/rm/src/fuentes/radio_reloj_72.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

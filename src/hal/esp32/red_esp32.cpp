@@ -300,6 +300,53 @@ void hal_red_cancelar(void)
     }
 }
 
+/* ---------- Скан сетей и прямое подключение ---------- */
+
+void hal_red_scan(void)
+{
+    if (estado == RED_PORTAL) {
+        return;  /* в портале список сетей даёт сам портал */
+    }
+    WiFi.mode(WIFI_STA);
+    WiFi.scanNetworks(true, true);  /* в фоне, со скрытыми */
+}
+
+int hal_red_scan_resultado(void)
+{
+    int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) {
+        return -1;  /* ещё идёт */
+    }
+    if (n < 0) {
+        return 0;   /* WIFI_SCAN_FAILED: считаем, что сетей нет */
+    }
+    return n;
+}
+
+void hal_red_scan_red(int n, char *ssid, size_t n_ssid, int *senal, bool *abierta)
+{
+    strncpy(ssid, WiFi.SSID(n).c_str(), n_ssid - 1);
+    ssid[n_ssid - 1] = '\0';
+    *senal = WiFi.RSSI(n);
+    *abierta = WiFi.encryptionType(n) == WIFI_AUTH_OPEN;
+}
+
+void hal_red_conectar(const char *ssid, const char *clave)
+{
+    Serial.printf("Conectando directamente a «%s»...\n", ssid);
+    if (estado == RED_PORTAL) {
+        gestor.stopConfigPortal();
+    }
+    WiFi.mode(WIFI_STA);
+    /* Креды сохраняются в NVS сами (persistent включён по умолчанию):
+     * эта сеть станет сохранённой и подхватится после перезагрузки */
+    WiFi.disconnect(false, false);
+    WiFi.begin(ssid, clave);
+    con_pmf = false;           /* тот же порядок, что у сохранённой WiFi */
+    estado = RED_CONECTANDO;
+    inicio_conexion = millis();
+}
+
 /* Descarga http (el tiempo y la ubicación). Se llama desde una tarea en
  * segundo plano, nunca desde la interfaz. */
 char *hal_http_get(const char *url)
