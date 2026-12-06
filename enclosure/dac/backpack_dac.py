@@ -357,7 +357,7 @@ def para_imprimir(p):
 
 if __name__ == "__main__":
     pieza = backpack()
-    cq.exporters.export(pieza, str(AQUI / "backpack_dac_montaje.step"))  # en ejes del frontal
+    cq.exporters.export(pieza, str(AQUI / "backpack_dac_assembly.step"))  # en ejes del frontal
     imp = para_imprimir(pieza)
     bb = imp.val().BoundingBox()
     imp = imp.translate((0, 0, -bb.zmin))
