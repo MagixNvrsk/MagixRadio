@@ -20,6 +20,7 @@ Usage:
 
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -52,9 +53,21 @@ BOARDS = {
 
 
 def firmware_version():
-    """Read the firmware version from include/brand.h (for example, v0.1 -> 0.1)."""
+    """Generate one version shared by the firmware and installer manifest."""
     text = (ROOT / "include" / "brand.h").read_text(encoding="utf-8")
-    return re.search(r'BRAND_VERSION\s+"v?([^"]+)"', text).group(1)
+    base = re.search(r'BRAND_BASE_VERSION\s+"v?([^"]+)"', text).group(1)
+    build_number = os.environ.get("GITHUB_RUN_NUMBER") or os.environ.get("RADIO_BUILD_NUMBER") or "local"
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", build_number):
+        raise ValueError(f"Invalid build number: {build_number!r}")
+    version = f"v{base}_M{build_number}"
+    generated = ROOT / "include" / "build_version.h"
+    generated.write_text(
+        "#pragma once\n"
+        f'#define BRAND_VERSION "{version}"\n',
+        encoding="utf-8",
+    )
+    print(f"Generated firmware version: {version}")
+    return version
 
 
 def run_command(command):
