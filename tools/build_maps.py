@@ -164,7 +164,7 @@ def load_countries(escala, config):
         if len(codigo) != 2 or region is None:
             sin_region.append(geom)  # se dibuja como tierra, pero no se puede tocar
             continue
-        if codigo in paises:  # territorios que comparten código (p. ej. AU)
+        if codigo in paises:  # territories that share a country code (e.g. AU)
             paises[codigo]["geom"] = unary_union([paises[codigo]["geom"], geom])
         else:
             if codigo not in nombres_paises:
@@ -201,7 +201,7 @@ def world_projection(cfg):
 
 def region_projection(encuadre, ancho, alto):
     """Equirectangular projection centred on the region, correcting width for
-    latitud media. El encuadre se amplía para llenar la pantalla sin deformar."""
+    mean latitude. The frame is expanded to fill the screen without distortion."""
     lon_min, lat_min, lon_max, lat_max = encuadre
     lon_c, lat_c = (lon_min + lon_max) / 2, (lat_min + lat_max) / 2
     k = math.cos(math.radians(lat_c))
@@ -238,8 +238,8 @@ def draw_geometry(lienzo, geom, indice, borde=True):
 
 def build_touch_grid(objetivos, ancho, alto):
     """CELL_SIZE×CELL_SIZE pixel grid: each cell stores the palette index of the
-    hay debajo. Si es mar, el más cercano dentro de FINGER_RADIUS; si no, 0.
-    Los países pequeños mandan dentro de SMALL_RADIUS."""
+    underneath. If it is ocean, use the nearest country within FINGER_RADIUS; otherwise 0.
+    Small countries take priority within SMALL_RADIUS."""
     geoms = [g for g, _ in objetivos]
     indices = [i for _, i in objetivos]
     arbol = shapely.STRtree(geoms)
@@ -283,7 +283,7 @@ LV_IMG_CF_INDEXED_8BIT = 10
 
 def save_lvgl_image(imagen, paleta, ruta):
     """LVGL 8 binary image: 4-byte header, 256-colour palette in
-    formato lv_color32_t (azul, verde, rojo, alfa) y un byte por píxel."""
+    lv_color32_t format (blue, green, red, alpha), followed by one byte per pixel."""
     ancho, alto = imagen.size
     cabecera = LV_IMG_CF_INDEXED_8BIT | (ancho << 10) | (alto << 21)
     datos = bytearray(struct.pack("<I", cabecera))
@@ -297,7 +297,7 @@ def save_lvgl_image(imagen, paleta, ruta):
 
 def save_touch_zones(cols, filas, celdas, ruta):
     """Touch zones: 'ZN', cell size, reserved, columns, rows
-    (uint16 little-endian) y un byte por celda con el índice tocado."""
+    (uint16 little-endian), followed by one byte per cell containing the touched index."""
     ruta.write_bytes(b"ZN" + struct.pack("<BBHH", CELL_SIZE, 0, cols, filas) + celdas)
 
 
@@ -472,7 +472,7 @@ def main():
             print(f"\n{r['nombre']} ({len(nombres)}): {', '.join(nombres)}")
         return
 
-    # El mapamundi usa la escala 1:110m (menos detalle, bordes más limpios)
+    # The world map uses the 1:110m scale (less detail, cleaner borders)
     paises_110, sin_region_110 = load_countries("110m", config)
     mundo = generate_world_map(config, paises_110, sin_region_110)
 
