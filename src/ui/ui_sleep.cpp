@@ -271,7 +271,12 @@ static void actualizar_reloj(void)
     /* In SD-player mode, put the filename in the main line instead of the
      * last radio station name. Radio metadata remains on the second line. */
     lv_label_set_text(emisora, archivo ? titulo : (suena ? nav.sonando.nombre : ""));
-    if (strcmp(titulo, ultimo_titulo) != 0) {
+    if (archivo) {
+        if (ultimo_titulo[0] != '\0') {
+            ultimo_titulo[0] = '\0';
+            lv_label_set_text(cancion, "");
+        }
+    } else if (strcmp(titulo, ultimo_titulo) != 0) {
         strcpy(ultimo_titulo, titulo);
         lv_label_set_text(cancion, titulo);
     }
