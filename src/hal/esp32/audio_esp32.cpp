@@ -609,7 +609,8 @@ const char *audio_titulo(void)
     static char copia[160];
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
-    strcpy(copia, estado == AUDIO_SONANDO ? titulo : "");
+    /* Keep the SD filename available to the screensaver while paused. */
+    strcpy(copia, (modo_archivo || estado == AUDIO_SONANDO) ? titulo : "");
     xSemaphoreGive(cerrojo);
     return copia;
 }
