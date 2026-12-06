@@ -64,18 +64,18 @@ def register_fonts():
     pdfmetrics.registerFont(TTFont("GuideBold",str(bold)))
 
 
-def wiring_diagram():
+def wiring_diagram(lang):
     d=Drawing(500,190)
     # Main device blocks
     d.add(Rect(5,48,125,120,rx=5,ry=5,fillColor=colors.HexColor("#E8EEF7"),strokeColor=BLUE,strokeWidth=1.2))
     d.add(Rect(185,48,145,120,rx=5,ry=5,fillColor=colors.HexColor("#F4F6F8"),strokeColor=BLUE,strokeWidth=1.2))
     d.add(Rect(390,82,105,52,rx=5,ry=5,fillColor=colors.HexColor("#F8F1E5"),strokeColor=BLUE,strokeWidth=1.2))
     d.add(String(67,151,"FNK0104",fontName="Helvetica-Bold",fontSize=11,textAnchor="middle",fillColor=BLUE))
-    d.add(String(67,136,"P3 · audio pins",fontSize=8,textAnchor="middle"))
-    d.add(String(67,68,"P4 · power",fontSize=8,textAnchor="middle"))
+    d.add(String(67,136,"P3 · сигналы" if lang=="ru" else "P3 · audio pins",fontName="Guide" if lang=="ru" else "Helvetica",fontSize=8,textAnchor="middle"))
+    d.add(String(67,68,"P4 · питание" if lang=="ru" else "P4 · power",fontName="Guide" if lang=="ru" else "Helvetica",fontSize=8,textAnchor="middle"))
     d.add(String(257,151,"PCM5102A DAC",fontName="Helvetica-Bold",fontSize=11,textAnchor="middle",fillColor=BLUE))
     d.add(String(257,136,"WCMCU-5102",fontSize=8,textAnchor="middle"))
-    d.add(String(442,113,"3.5 mm jack",fontName="Helvetica-Bold",fontSize=9,textAnchor="middle"))
+    d.add(String(442,113,"гнездо 3,5 мм" if lang=="ru" else "3.5 mm jack",fontName="GuideBold" if lang=="ru" else "Helvetica-Bold",fontSize=9,textAnchor="middle"))
     d.add(String(442,98,"L · G · R",fontSize=8,textAnchor="middle"))
     # Signal wiring
     wires=[(143,"IO2 → DIN", "DIN", "#E67E22",145),
@@ -92,8 +92,8 @@ def wiring_diagram():
     d.add(String(136,43,"GND → GND",fontSize=7))
     # Output
     d.add(Line(330,108,390,108,strokeColor=colors.HexColor("#777777"),strokeWidth=2.8))
-    d.add(String(360,116,"stereo",fontSize=7,textAnchor="middle",fillColor=colors.HexColor("#555555")))
-    d.add(String(250,20,"IO3, SCL and SDA: NOT CONNECTED — INSULATE",fontName="Helvetica-Bold",fontSize=8,textAnchor="middle",fillColor=colors.HexColor("#B42318")))
+    d.add(String(360,116,"стерео" if lang=="ru" else "stereo",fontName="Guide" if lang=="ru" else "Helvetica",fontSize=7,textAnchor="middle",fillColor=colors.HexColor("#555555")))
+    d.add(String(250,20,"IO3, SCL и SDA: НЕ ПОДКЛЮЧАТЬ — ИЗОЛИРОВАТЬ" if lang=="ru" else "IO3, SCL and SDA: NOT CONNECTED — INSULATE",fontName="GuideBold" if lang=="ru" else "Helvetica-Bold",fontSize=8,textAnchor="middle",fillColor=colors.HexColor("#B42318")))
     return d
 
 def generate(lang,t):
@@ -115,7 +115,7 @@ def generate(lang,t):
     story += [tab,Spacer(1,2*mm),P(t["coltitle"],"SubHeadG")]
     ctab=Table([[P(x,"HeaderG" if i==0 else "TinyG") for x in r] for i,r in enumerate(t["colours"])],colWidths=[32*mm,32*mm,32*mm,42*mm,42*mm])
     ctab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
-    story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["diagram_title"],"HeadG"),wiring_diagram(),P(t["power"],"HeadG")]
+    story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["diagram_title"],"HeadG"),wiring_diagram(lang),P(t["power"],"HeadG")]
     story += [P("• "+x) for x in t["powertext"]]+[P(t["materials"],"HeadG")]
     story += [P("• "+x) for x in t["items"]]+[PageBreak(),P(t["steps"],"TitleG")]
     for h,items in zip(t["stepheads"],t["stepslist"]):
