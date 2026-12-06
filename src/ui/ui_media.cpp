@@ -21,7 +21,9 @@ static lv_obj_t *hint;
 static char directory[120];
 static char names[MEDIA_MAX][MEDIA_NAME];
 static uint8_t types[MEDIA_MAX];
+static uint8_t display_map[MEDIA_MAX];
 static int count;
+static int display_count;
 static bool video_mode;
 static int extra_rows;
 
@@ -42,8 +44,9 @@ static void media_back(lv_event_t *e)
 
 static void media_selected(uint16_t row)
 {
-    int index = (int)row - extra_rows;
-    if (index < 0 || index >= count) return;
+    int visible = (int)row - extra_rows;
+    if (visible < 0 || visible >= display_count) return;
+    int index = display_map[visible];
 
     if (types[index] == HAL_SD_CARPETA) {
         char path[160];
@@ -79,9 +82,10 @@ static void media_load(void)
     }
 
     list = comun_lista(screen, media_selected);
-    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 30);
+    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 22);
 
     extra_rows = 0;
+    display_count = 0;
     if (count < 0) {
         comun_lista_agregar(list, LV_SYMBOL_WARNING,
             TR("Insert a FAT32 SD card", "Вставьте карту памяти FAT32"), NULL, true);
@@ -95,6 +99,7 @@ static void media_load(void)
             const char *icon = types[i] == HAL_SD_CARPETA ? LV_SYMBOL_DIRECTORY
                 : (video_mode ? LV_SYMBOL_VIDEO : LV_SYMBOL_IMAGE);
             comun_lista_agregar(list, icon, names[i], NULL, false);
+            display_map[display_count++] = (uint8_t)i;
             shown++;
         }
         if (shown == 0) {
