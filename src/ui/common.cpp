@@ -193,7 +193,8 @@ static void al_dibujar_celda(lv_event_t *e)
     lv_table_get_selected_cell(tabla, &f, &c);
     if (f == fila && lv_obj_has_state(tabla, LV_STATE_PRESSED) && dsc->rect_dsc != NULL &&
         !lv_table_has_cell_ctrl(tabla, fila, 0, FILA_APAGADA)) {
-        dsc->rect_dsc->bg_color = lv_color_hex(COLOR_LINEA);
+        dsc->rect_dsc->bg_color = lv_color_hex(0x163343);
+        dsc->rect_dsc->bg_opa = LV_OPA_COVER;
     }
 }
 
