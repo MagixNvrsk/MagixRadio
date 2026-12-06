@@ -42,6 +42,12 @@ const char *hal_red_portal(void)
     return "RadioMundial-PC00";
 }
 
+/* The PC simulator does not model Wi-Fi disconnect reasons. */
+int hal_red_motivo_fallo(void)
+{
+    return 0;
+}
+
 void hal_red_configurar(void)
 {
     estado = RED_PORTAL;
