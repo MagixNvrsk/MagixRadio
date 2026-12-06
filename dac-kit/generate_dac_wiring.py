@@ -1,249 +1,103 @@
-"""Genera DAC_WIRING_FNK0104_ES.pdf: cómo conectar la Freenove FNK0104
-(2,8") al DAC PCM5102A (WCMCU-5102) con salida de línea por jack (para un
-amplificador, altavoces con AUX o auriculares), alimentado desde el 3V3 del
-conector I2C (P4) para que funcione igual con batería, y cómo comprobar los
-cables con los firmwares del kit.
+#!/usr/bin/env python3
+"""Generate English and Russian FNK0104 / PCM5102A wiring guides."""
+from pathlib import Path
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
 
-Uso:  python generate_dac_wiring.py      (necesita matplotlib)
-"""
-import pathlib
+ROOT=Path(__file__).resolve().parent
+BLUE=colors.HexColor("#1F4E79")
+PALE=colors.HexColor("#E8EEF7")
+RED=colors.HexColor("#B42318")
+DARK=colors.HexColor("#24292F")
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
-from matplotlib.patches import FancyBboxPatch, Rectangle
+GUIDES={
+"en":{
+"title":"FNK0104 to external DAC — wiring and test guide",
+"sub":"Freenove FNK0104 (2.8-inch) + PCM5102A (WCMCU-5102) line output",
+"intro":"Connect the FNK0104 to a PCM5102A I2S DAC and a panel-mounted 3.5 mm stereo jack. The line output can feed an amplifier, powered AUX speakers or headphones. Verify the wiring with the test firmware before using the radio firmware.",
+"warning":"POWER OFF before connecting or changing wires. Never connect DAC 3.3V and VCC at the same time. Verify every wire with a multimeter; colours are not guaranteed.",
+"wiring":"Signal and power connections","head":["FNK0104 connector","Pin","DAC connection"],
+"rows":[["P3 — IO2 IO3 IO14 IO21","IO2","DIN"],["P3 — IO2 IO3 IO14 IO21","IO14","BCK"],["P3 — IO2 IO3 IO14 IO21","IO21","LCK"],["P3 — IO2 IO3 IO14 IO21","IO3","Do not connect; insulate"],["P4 — I2C, pin 1","3V3","3.3V regulated supply"],["P4 — I2C, pin 2","GND","GND"],["P4 — I2C","SCL, SDA","Do not connect; insulate both"],["P2 — UART","—","Not used"],["DAC configuration","SCK (sometimes marked SCL)","GND — required"],["DAC configuration","FLT, DMP, FMT","GND"],["DAC configuration","XMT","3.3V"],["DAC power","VCC","Leave disconnected when using 3.3V"],["DAC output pads","L / G / R","Jack tip / sleeve / ring"]],
+"coltitle":"Typical cable colours — always verify",
+"colours":[["Connector","Red","Black","Yellow","Green"],["I2C (P4)","3.3V","GND","SCL — insulate","SDA — insulate"],["IO (P3)","IO2 → DIN","IO3 — insulate","IO14 → BCK","IO21 → LCK"]],
+"colourwarn":"Important: black on the IO cable is IO3, NOT ground. Red is IO2, NOT power. Never rely on colours alone.",
+"power":"Power and battery","powertext":["Preferred: power DAC 3.3V from P4 3V3. This is regulated and stable on battery. Leave DAC VCC disconnected.","If the DAC has no 3.3V pin, VCC may be powered from P2 UART 5V. On battery alone this pin carries battery voltage (about 3.5–4.2 V), not 5 V.","Use one lithium cell or multiple 18650 cells in parallel (1S) with protection. Never connect cells in series. Charging current is about 300 mA, so large packs take many hours."],
+"materials":"What you need","items":["Freenove FNK0104 board with 2.8-inch display","PCM5102A DAC module (WCMCU-5102)","Panel-mount 3.5 mm stereo jack","Two 1.25 mm, 4-pin cables (one is included)","Digital multimeter"],
+"steps":"Step-by-step","stepheads":["1. Identify ground and 3.3V on P4","2. Identify audio wires on P3","3. Connect the DAC (power OFF)","4. Test the audio output","5. Use the radio firmware"],
+"stepslist":[["With the board OFF, use continuity mode to find the wire connected to the USB-C metal shell: GND. Mark it.","Power on. Measure DC voltage relative to GND. The wire at about 3.3 V is 3V3. Mark it.","Do not connect P4 SCL or SDA to the DAC. Insulate both; this bus is used by the touchscreen and other devices."],["Connect the second cable to P3, marked IO2 IO3 IO14 IO21.","Flash the identify firmware:","pio run -e identify -t upload","Measure each wire against GND. RED LED = IO2 → DIN; GREEN = IO14 → BCK; BLUE = IO21 → LCK.","IO3 is unused. Insulate it; do not connect it to ground."],["IO2 → DIN; IO14 → BCK; IO21 → LCK; P4 3V3 → DAC 3.3V; P4 GND → DAC GND.","Connect the panel jack: L → tip, R → ring, G → sleeve. The built-in FNK0104 jack remains available.","Confirm SCK → GND and FLT/DMP/FMT/XMT straps. Start with low amplifier or headphone volume."],["Flash the tone firmware:","pio run -e tone -t upload","The test repeats one beep on the left, two on the right, and three on both channels. The LED indicates the active group.","If the channels are correct and clean, the wiring is ready. Start at low volume."],["Install Radio Mundial v0.6.0 or later.","In Settings, select DAC output using the speaker icon.","PCM5102A is line-level, not a headphone amplifier. Begin at low volume."]],
+"trouble":"Troubleshooting","problems":[["No sound","Check common GND, SCK → GND, and about 3.3 V between DAC 3.3V and GND. Confirm AUX input and DAC output selection."],["Distorted or intermittent sound","Check IO14 → BCK and IO21 → LCK; they may be swapped. Check every wire."],["Left and right reversed","Check jack wiring: L → tip and R → ring."],["Hum or background noise","Test on battery with USB disconnected. If noise disappears, a ground-loop audio isolator may help."],["Touchscreen stops responding","P4 SCL or SDA may touch another connection. Insulate both wires."],["Board will not boot","Make sure IO3 is unconnected. Disconnect DAC, boot, then reconnect only with power off."]],
+"thanks":"Thanks to Jay (@jsissom) for identifying the SCK and 3.3V wiring details.",
+"license":"License: see LICENSE-CONTENIDO.md in the repository."
+},
+"ru":{
+"title":"FNK0104 и внешний ЦАП — схема подключения и проверка",
+"sub":"Freenove FNK0104 (экран 2,8") + PCM5102A (WCMCU-5102), линейный выход",
+"intro":"Подключение FNK0104 к внешнему ЦАП PCM5102A I2S и панельному стереогнезду 3,5 мм. Линейный выход можно подключить к усилителю, активным колонкам с AUX или наушникам. Перед установкой основной прошивки проверьте соединения тестовыми программами.",
+"warning":"Перед подключением и перестановкой проводов ПОЛНОСТЬЮ ОТКЛЮЧАЙТЕ ПИТАНИЕ. Не соединяйте одновременно 3.3V и VCC ЦАП. Проверяйте каждый провод мультиметром — цветам доверять нельзя.",
+"wiring":"Соединения сигналов и питания","head":["Разъём FNK0104","Контакт","Подключение к ЦАП"],
+"rows":[["P3 — IO2 IO3 IO14 IO21","IO2","DIN"],["P3 — IO2 IO3 IO14 IO21","IO14","BCK"],["P3 — IO2 IO3 IO14 IO21","IO21","LCK"],["P3 — IO2 IO3 IO14 IO21","IO3","Не подключать, изолировать"],["P4 — I2C, контакт 1","3V3","3.3V, стабилизированное питание"],["P4 — I2C, контакт 2","GND","GND"],["P4 — I2C","SCL, SDA","Не подключать, оба провода изолировать"],["P2 — UART","—","Не используется"],["Настройка ЦАП","SCK (на некоторых платах SCL)","GND — обязательно"],["Настройка ЦАП","FLT, DMP, FMT","GND"],["Настройка ЦАП","XMT","3.3V"],["Питание ЦАП","VCC","Оставить свободным при питании 3.3V"],["Выходные площадки ЦАП","L / G / R","Кончик / корпус / кольцо штекера"]],
+"coltitle":"Типичные цвета проводов — обязательно проверьте",
+"colours":[["Разъём","Красный","Чёрный","Жёлтый","Зелёный"],["I2C (P4)","3.3V","GND","SCL — изолировать","SDA — изолировать"],["IO (P3)","IO2 → DIN","IO3 — изолировать","IO14 → BCK","IO21 → LCK"]],
+"colourwarn":"Важно: чёрный провод кабеля IO — IO3, а НЕ земля. Красный — IO2, а НЕ питание. Не полагайтесь только на цвет.",
+"power":"Питание и аккумулятор","powertext":["Рекомендуется питать контакт 3.3V ЦАП от P4 3V3. Это стабилизированное напряжение, работающее и от аккумулятора. Контакт VCC ЦАП оставить свободным.","Если на ЦАП нет контакта 3.3V, VCC можно подключить к P2 UART 5V. При работе только от аккумулятора там будет напряжение батареи (примерно 3,5–4,2 В), а не 5 В.","Используйте один литиевый элемент или несколько 18650 параллельно (1S) с защитой. Последовательное соединение запрещено. Ток зарядки около 300 мА, поэтому ёмкие сборки заряжаются много часов."],
+"materials":"Что потребуется","items":["Плата Freenove FNK0104 с экраном 2,8 дюйма","Модуль ЦАП PCM5102A (WCMCU-5102)","Панельное стереогнездо 3,5 мм","Два четырёхконтактных кабеля 1,25 мм (один в комплекте)","Цифровой мультиметр"],
+"steps":"Пошаговое подключение","stepheads":["1. Найдите землю и 3.3V на P4","2. Определите сигнальные провода P3","3. Подключите ЦАП (питание выключено)","4. Проверьте звук","5. Используйте основную прошивку радио"],
+"stepslist":[["При выключенной плате включите прозвонку. Провод, соединённый с металлическим корпусом USB-C, — GND. Пометьте его.","Включите плату. Измерьте постоянное напряжение относительно GND. Провод с напряжением около 3,3 В — 3V3. Пометьте его.","Не подключайте SCL и SDA P4 к ЦАП. Изолируйте оба провода: шина используется сенсорным экраном и другими устройствами."],["Подключите второй кабель к P3 с маркировкой IO2 IO3 IO14 IO21.","Загрузите тестовую прошивку identify:","pio run -e identify -t upload","Измерьте провода относительно GND. КРАСНЫЙ светодиод = IO2 → DIN; ЗЕЛЁНЫЙ = IO14 → BCK; СИНИЙ = IO21 → LCK.","IO3 не используется. Изолируйте его; не соединяйте с землёй."],["IO2 → DIN; IO14 → BCK; IO21 → LCK; P4 3V3 → 3.3V ЦАП; P4 GND → GND ЦАП.","Подключите панельное гнездо: L → кончик, R → кольцо, G → корпус. Штатное гнездо FNK0104 также останется доступным.","Проверьте SCK → GND и перемычки FLT/DMP/FMT/XMT. Установите низкую громкость усилителя или наушников."],["Загрузите тестовую прошивку tone:","pio run -e tone -t upload","Повторяются группы сигналов: один — в левом канале, два — в правом, три — в обоих. Светодиод показывает текущую группу.","Если каналы звучат правильно и без искажений, подключение выполнено верно. Начинайте с низкой громкости."],["Установите Radio Mundial версии 0.6.0 или новее.","В настройках выберите выход DAC с помощью значка динамика.","PCM5102A выдаёт линейный сигнал, а не усиленный сигнал для наушников. Начинайте с низкой громкости."]],
+"trouble":"Поиск неисправностей","problems":[["Нет звука","Проверьте общую землю GND, SCK → GND и напряжение около 3,3 В между 3.3V и GND ЦАП. Убедитесь, что усилитель включён на AUX и выбран выход DAC."],["Искажённый или прерывистый звук","Проверьте IO14 → BCK и IO21 → LCK: их могли поменять местами. Проверьте каждый провод."],["Левый и правый каналы перепутаны","Проверьте гнездо: L → кончик штекера, R → кольцо."],["Фоновый гул или шум","Проверьте работу от аккумулятора при отключённом USB. Если шум исчез, может помочь аудиоизолятор земляной петли."],["Не работает сенсорный экран","Возможно, SCL или SDA P4 касаются другого контакта. Изолируйте оба провода."],["Плата не загружается","Убедитесь, что IO3 никуда не подключён. Отключите ЦАП, запустите плату и подключайте ЦАП только при выключенном питании."]],
+"thanks":"Благодарность Jay (@jsissom) за уточнение подключения SCK и питания 3.3V.",
+"license":"Лицензия: см. LICENSE-CONTENIDO.md в репозитории."
+}
+}
 
-SALIDA = pathlib.Path(__file__).with_name("DAC_WIRING_FNK0104_ES.pdf")
-A4_H = (11.69, 8.27)
-A4_V = (8.27, 11.69)
-ROJO, NEGRO, NARANJA, VERDE, AZUL, GRIS = ("#d62728", "#222222", "#ff7f0e", "#2ca02c",
-                                           "#1f77b4", "#7f7f7f")
-TITULO = "#1f4e79"
+def register_fonts():
+    regular=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    bold=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    if not regular.exists() or not bold.exists():
+        raise RuntimeError("Install fonts-dejavu-core to generate Unicode PDFs.")
+    pdfmetrics.registerFont(TTFont("Guide",str(regular)))
+    pdfmetrics.registerFont(TTFont("GuideBold",str(bold)))
 
+def generate(lang,t):
+    styles=getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="TitleG",fontName="GuideBold",fontSize=19,leading=23,textColor=BLUE,spaceAfter=4*mm))
+    styles.add(ParagraphStyle(name="SubG",fontName="Guide",fontSize=9.5,leading=13,textColor=colors.HexColor("#555555"),spaceAfter=4*mm))
+    styles.add(ParagraphStyle(name="HeadG",fontName="GuideBold",fontSize=13,leading=16,textColor=BLUE,spaceBefore=2*mm,spaceAfter=2*mm))
+    styles.add(ParagraphStyle(name="SubHeadG",fontName="GuideBold",fontSize=9.5,leading=12,textColor=DARK,spaceBefore=2*mm,spaceAfter=1*mm))
+    styles.add(ParagraphStyle(name="BodyG",fontName="Guide",fontSize=8.2,leading=11,textColor=DARK,spaceAfter=1.2*mm))
+    styles.add(ParagraphStyle(name="TinyG",fontName="Guide",fontSize=6.8,leading=8.5,textColor=DARK))
+    styles.add(ParagraphStyle(name="CodeG",fontName="Courier",fontSize=8,leading=10,leftIndent=5*mm,textColor=BLUE,spaceAfter=1.5*mm))
+    styles.add(ParagraphStyle(name="WarnG",fontName="GuideBold",fontSize=8,leading=11,textColor=RED,backColor=colors.HexColor("#FDECEC"),borderPadding=6,spaceBefore=2*mm,spaceAfter=3*mm))
+    P=lambda s,st="BodyG":Paragraph(s,styles[st])
+    story=[P(t["title"],"TitleG"),P(t["sub"],"SubG"),P(t["intro"]),P(t["warning"],"WarnG"),P(t["wiring"],"HeadG")]
+    rows=[[P(x,"TinyG") for x in t["head"]]]+[[P(x,"TinyG") for x in r] for r in t["rows"]]
+    tab=Table(rows,colWidths=[65*mm,38*mm,77*mm],repeatRows=1)
+    tab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
+    story += [tab,Spacer(1,2*mm),P(t["coltitle"],"SubHeadG")]
+    ctab=Table([[P(x,"TinyG") for x in r] for r in t["colours"]],colWidths=[32*mm,32*mm,32*mm,42*mm,42*mm])
+    ctab.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),BLUE),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#AAB4C0")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
+    story += [ctab,P(t["colourwarn"],"WarnG"),PageBreak(),P(t["power"],"HeadG")]
+    story += [P("• "+x) for x in t["powertext"]]+[P(t["materials"],"HeadG")]
+    story += [P("• "+x) for x in t["items"]]+[PageBreak(),P(t["steps"],"TitleG")]
+    for h,items in zip(t["stepheads"],t["stepslist"]):
+        story.append(P(h,"SubHeadG"))
+        for line in items: story.append(P(line,"CodeG" if line.startswith("pio run") else "BodyG"))
+    story += [PageBreak(),P(t["trouble"],"TitleG")]
+    for h,b in t["problems"]: story.append(KeepTogether([P(h,"SubHeadG"),P(b)]))
+    story += [Spacer(1,4*mm),P(t["thanks"]),P(t["license"],"TinyG")]
+    out=ROOT/f"DAC_WIRING_FNK0104_{lang.upper()}.pdf"
+    doc=SimpleDocTemplate(str(out),pagesize=A4,rightMargin=16*mm,leftMargin=16*mm,topMargin=14*mm,bottomMargin=14*mm,title=t["title"],author="Radio Mundial")
+    def footer(canvas,document):
+        canvas.saveState();canvas.setFont("Guide",7);canvas.setFillColor(colors.grey)
+        canvas.drawString(16*mm,8*mm,"Radio Mundial · FNK0104 / PCM5102A")
+        canvas.drawRightString(A4[0]-16*mm,8*mm,str(document.page));canvas.restoreState()
+    doc.build(story,onFirstPage=footer,onLaterPages=footer)
+    print(out)
 
-def caja(ax, x, y, w, h, titulo, sub="", color="#e8eef7"):
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=2",
-                                fc=color, ec="#333", lw=1.2))
-    ax.text(x + w / 2, y + h - 3, titulo, ha="center", va="top", fontsize=11, weight="bold")
-    if sub:
-        ax.text(x + w / 2, y + h - 8, sub, ha="center", va="top", fontsize=7.5, color="#444")
-
-
-def conector(ax, x, y, nombre, pines, arriba=True):
-    """Conector de 4 pines de 1,25 mm dibujado en horizontal; devuelve las x de los pines."""
-    ax.add_patch(Rectangle((x - 1, y - 2.2), 4 * 5 + 2, 4.4, fc="white", ec="#333", lw=1))
-    xs = []
-    for i, p in enumerate(pines):
-        px = x + 2.5 + i * 5
-        ax.plot(px, y, "s", ms=6, mfc="#ddd", mec="#333", zorder=5)
-        # Las etiquetas van en el lado contrario al de los cables, para que no las tapen
-        ax.text(px, y + (-3.5 if arriba else 3.5), p, ha="center", va="top" if arriba else "bottom",
-                fontsize=6.5, family="monospace")
-        xs.append(px)
-    ax.text(x + 10, y + (-11 if arriba else 11), nombre, ha="center", va="center", fontsize=8,
-            weight="bold")
-    return xs
-
-
-def cable(ax, pts, color, lw=2.2):
-    xs, ys = zip(*pts)
-    ax.plot(xs, ys, color=color, lw=lw, solid_capstyle="round", zorder=3)
-
-
-def pagina_esquema(pdf):
-    fig = plt.figure(figsize=A4_H)
-    ax = fig.add_axes([0.02, 0.02, 0.96, 0.9])
-    ax.set_xlim(0, 200)
-    ax.set_ylim(0, 125)
-    ax.axis("off")
-    fig.text(0.03, 0.955, "Radio Mundial — FNK0104 → DAC PCM5102A → salida de línea (jack)",
-             fontsize=15, weight="bold", color=TITULO)
-    fig.text(0.03, 0.925, "Vista de los conectores tal como los rotula la serigrafía de la placa. "
-             "El orden real de los colores del cable se comprueba con el firmware «identificar».",
-             fontsize=9, color="#444")
-
-    # Placa FNK0104
-    caja(ax, 5, 25, 70, 70, "")
-    ax.text(40, 62, "Freenove FNK0104", ha="center", fontsize=12, weight="bold")
-    ax.text(40, 56, "ESP32-S3, pantalla 2,8\" (vista por detrás)", ha="center", fontsize=8,
-            color="#444")
-    xs_io = conector(ax, 30, 95, "«IO2 IO3 IO14 IO21» (P3)", ["IO2", "IO3", "IO14", "IO21"])
-    xs_iic = conector(ax, 30, 25, "«I2C» (P4)", ["3V3", "GND", "SCL", "SDA"], arriba=False)
-    ax.text(8, 47, "USB-C o batería (BAT): una celda de litio,\n"
-            "o varias 18650 EN PARALELO (1S), nunca en serie", fontsize=7.5, ha="left",
-            va="center", color="#444")
-
-    # DAC
-    caja(ax, 100, 20, 42, 80, "DAC PCM5102A", "WCMCU-5102 (puentes ya soldados)")
-    pines_dac = ["LCK", "DIN", "BCK", "GND", "3.3V"]
-    ys_dac = {}
-    for i, p in enumerate(pines_dac):
-        y = 82 - i * 11
-        ax.plot(100, y, "o", ms=6, mfc="white", mec="#333", zorder=5)
-        ax.text(103, y, p, va="center", fontsize=9, family="monospace")
-        ys_dac[p] = y
-    ax.text(121, 30, "SCK («SCL» en la WCMCU) → GND (obligatorio)\nFLT, DMP, FMT → GND · XMT → 3.3V",
-            fontsize=6.5, ha="center", color="#444")
-    ax.text(121, 23, "VCC del DAC: SIN CONECTAR\n(se alimenta por su pin 3.3V)", fontsize=6.5,
-            ha="center", color=ROJO)
-
-    # Cables de señal
-    io2, io3, io14, io21 = xs_io
-    cable(ax, [(io2, 97), (io2, 118), (90, 118), (90, ys_dac["DIN"]), (100, ys_dac["DIN"])], NARANJA)
-    cable(ax, [(io14, 97), (io14, 115), (93, 115), (93, ys_dac["BCK"]), (100, ys_dac["BCK"])], AZUL)
-    cable(ax, [(io21, 97), (io21, 112), (96, 112), (96, ys_dac["LCK"]), (100, ys_dac["LCK"])], VERDE)
-    # Alimentación: 3V3 regulado de la placa, estable también solo con batería
-    v33, gnd, scl, sda = xs_iic
-    cable(ax, [(v33, 23), (v33, 8), (84, 8), (84, ys_dac["3.3V"]), (100, ys_dac["3.3V"])], ROJO)
-    cable(ax, [(gnd, 23), (gnd, 5), (87, 5), (87, ys_dac["GND"]), (100, ys_dac["GND"])], NEGRO)
-
-    # Salida: jack de panel hacia cualquier equipo con entrada AUX
-    caja(ax, 160, 45, 36, 30, "Jack 3,5 mm", "de panel, en la carcasa", color="#f3eee2")
-    cable(ax, [(142, 60), (160, 60)], GRIS, lw=3)
-    ax.text(151, 66, "L · G · R\n(pads de abajo\ndel DAC)", ha="center", fontsize=6.5)
-    ax.text(178, 38, "L → punta · R → anillo\nG → manga", ha="center", fontsize=7)
-    ax.text(178, 28, "→ AUX de un amplificador,\naltavoces o auriculares\n(volumen bajo al empezar)",
-            ha="center", fontsize=7, color="#444")
-
-    # Equivalencia entre la serigrafía de la placa y los nombres de la guía
-    ax.text(40, 75, "Serigrafía de la placa → nombre en esta guía:\n"
-            "«IO2 IO3 IO14 IO21» = P3 (señales de audio)\n"
-            "«I2C» = P4 (alimentación del DAC)\n"
-            "«UART» = P2 (no se usa en este montaje)",
-            ha="center", va="center", fontsize=7, color="#1f4e79",
-            bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#9ab"))
-
-    # Leyenda
-    ley = [(NARANJA, "IO2 → DIN (datos)"), (AZUL, "IO14 → BCK (reloj de bit)"),
-           (VERDE, "IO21 → LCK (izquierda/derecha)"), (ROJO, "3V3 (P4) → 3.3V del DAC"),
-           (NEGRO, "GND (P4) → GND"), ("white", "IO3, SCL y SDA: sin conectar (aislar)")]
-    for i, (c, t) in enumerate(ley):
-        ax.plot([150, 158], [108 - i * 5] * 2, color=c, lw=3)
-        ax.text(160, 108 - i * 5, t, va="center", fontsize=8)
-    pdf.savefig(fig)
-    plt.close(fig)
-
-
-def pagina_texto(pdf, titulo, bloques):
-    fig = plt.figure(figsize=A4_V)
-    fig.text(0.07, 0.955, "Radio Mundial Boombox — conexión FNK0104 → DAC", fontsize=9, color=GRIS)
-    fig.text(0.07, 0.93, titulo, fontsize=16, weight="bold", color=TITULO, va="top")
-    y = 0.885
-    for cab, lineas in bloques:
-        fig.text(0.07, y, cab, fontsize=11.5, weight="bold", color=TITULO, va="top")
-        y -= 0.026
-        for l in lineas:
-            if l.startswith("$ "):
-                fig.text(0.09, y, l, fontsize=8.6, va="top", family="monospace")
-            else:
-                fig.text(0.1 if l.startswith("   ") else 0.08, y, l.strip(), fontsize=9.4, va="top")
-            y -= 0.0205
-        y -= 0.011
-    pdf.savefig(fig)
-    plt.close(fig)
-
-
-def main():
-    with PdfPages(SALIDA) as pdf:
-        pagina_esquema(pdf)
-        pagina_texto(pdf, "Paso a paso", [
-            ("0. Antes de empezar: mira tu placa DAC", [
-                "• SCK a GND (en la WCMCU-5102 se llama «SCL»): con un cable o con el estaño",
-                "   que lo une a GND. Sin esto el DAC no suena (o suena mal).",
-                "• FLT, DMP y FMT a GND, y XMT al pin 3.3V del propio DAC.",
-                "• Alimentación por el pin «3.3V» del DAC, desde el 3V3 del conector I2C (P4):",
-                "   es la tensión regulada de la placa y no cambia aunque la batería baje.",
-                "   El pin VCC del DAC queda SIN CONECTAR (nunca 3.3V y VCC a la vez).",
-                "• Si tu DAC no tiene pin 3.3V: VCC al «5V» del conector UART (P2), que en este",
-                "   montaje no se usa. Ojo: solo con batería ese «5V» da la tensión de la batería",
-                "   (3,5-4,2 V), no 5 V.",
-            ]),
-            ("Material", [
-                "• FNK0104 de 2,8\" con táctil, el DAC PCM5102A (WCMCU-5102) y un jack de",
-                "   3,5 mm de panel. Opcional: batería de litio de una celda (o 18650 en",
-                "   PARALELO, con protección) en el conector BAT de la placa.",
-                "• DOS cables de 1,25 mm de 4 pines a Dupont: el kit trae uno; hace falta otro.",
-                "• Polímetro.",
-            ]),
-            ("1. Identificar el cable del conector «I2C» (P4)", [
-                "1. Enchufa un cable en el conector I2C (pines 3V3, GND, SCL, SDA).",
-                "2. Con la placa APAGADA, polímetro en continuidad: el cable que pita con la",
-                "   carcasa metálica del USB-C es GND. Márcalo con cinta negra.",
-                "3. Enciende la placa. En tensión continua, negro en GND: el cable que da",
-                "   ~3,3 V es 3V3. Márcalo con cinta roja.",
-                "4. SCL y SDA son el bus del táctil y del audio: AÍSLALOS BIEN. Si tocan algo,",
-                "   la pantalla dejará de responder.",
-            ]),
-            ("2. Identificar los cables del conector de los IO (P3)", [
-                "1. Enchufa el otro cable en el conector de serigrafía IO2 IO3 IO14 IO21.",
-                "2. Flashea el firmware «identificar» (desde la carpeta kit_dac):",
-                "$ pio run -e identificar -t upload",
-                "3. Polímetro en tensión continua, negro en el GND del paso 1. Prueba cada cable:",
-                "   LED ROJO  → el que da 3,3 V es IO2  → irá a DIN",
-                "   LED VERDE → el que da 3,3 V es IO14 → irá a BCK",
-                "   LED AZUL  → el que da 3,3 V es IO21 → irá a LCK",
-                "   El cuarto cable (IO3) no da nunca 3,3 V: aíslalo, no se usa.",
-                "4. Marca cada cable (cinta o rotulador).",
-            ]),
-        ])
-        pagina_texto(pdf, "Paso a paso (continuación)", [
-            ("Colores habituales del cable del kit (COMPRUÉBALOS siempre)", [
-                "Con el cable de 1,25 mm del kit (rojo, negro, amarillo, verde) y el pin 1",
-                "marcado con un triángulo a la izquierda del conector (comprobado con el",
-                "polímetro y «identificar» en la placa del autor):",
-                "   Conector I2C:   rojo = 3.3V   negro = GND   amarillo = SCL   verde = SDA",
-                "   Conector IO:    rojo = IO2    negro = IO3   amarillo = IO14  verde = IO21",
-                "OJO: en el conector IO el cable NEGRO NO ES MASA (es IO3: aislarlo) y el",
-                "ROJO NO ES ALIMENTACIÓN (es IO2, va a DIN). Confírmalo con los pasos 1 y 2.",
-            ]),
-            ("3. Conectar el DAC (con todo APAGADO)", [
-                "IO2 → DIN   IO14 → BCK   IO21 → LCK   3V3 (P4) → 3.3V   GND (P4) → GND",
-                "Jack de panel a los pads L, G, R de abajo del DAC:",
-                "   L → punta   R → anillo   G → manga (el jack de la propia placa sigue valiendo).",
-                "Antes de encender: volumen del equipo conectado BAJO.",
-            ]),
-            ("4. Tono de prueba", [
-                "$ pio run -e tono -t upload",
-                "Se repite: 440 Hz solo IZQUIERDO (LED rojo), 660 Hz solo DERECHO (verde),",
-                "550 Hz por los DOS (azul) y 2 s de silencio. Sube el mando poco a poco.",
-                "Si los tres suenan donde deben, los cables están bien.",
-            ]),
-            ("5. La radio", [
-                "Instala Radio Mundial v0.6.0 o posterior desde la web. En Ajustes, el icono",
-                "del altavoz (columna de la derecha) pasa a «DAC»: la radio suena por el jack.",
-                "Con auriculares, empieza con el volumen bajo: el DAC da salida de línea.",
-            ]),
-        ])
-        pagina_texto(pdf, "Si algo no va", [
-            ("No suena nada con el tono", [
-                "• ¿GND conectado? Sin GND común el DAC no recibe nada. Es lo primero.",
-                "• ¿SCK a GND? Si queda al aire, el DAC no saca sonido o hace ruido.",
-                "• ¿Llega tensión al DAC? Entre su pin 3.3V y GND: ~3,3 V.",
-                "• ¿En Ajustes está elegido «DAC»? ¿El equipo conectado, encendido y en AUX?",
-                "• Cambia IO2 (DIN) y IO21 (LCK) de sitio si dudas: es el error más típico.",
-            ]),
-            ("Suena distorsionado, como «robótico» o a medias", [
-                "• BCK y LCK intercambiados: revisa IO14 → BCK e IO21 → LCK.",
-                "• Algún cable Dupont flojo: aprieta o cambia el cable.",
-            ]),
-            ("Izquierdo y derecho cambiados", [
-                "• Revisa el jack de panel: L a la punta y R al anillo.",
-            ]),
-            ("Zumbido o ruido de fondo agudo", [
-                "• Ruido de masa entre la radio y el equipo: prueba solo con batería (sin USB).",
-                "   Si así desaparece, un aislador de masa en el cable de audio lo quita.",
-            ]),
-            ("La pantalla no responde al tacto tras conectar el DAC", [
-                "• SCL o SDA del conector I2C tocan algo: aíslalos bien.",
-            ]),
-            ("La placa no arranca tras conectar el DAC", [
-                "• Revisa que el cable de IO3 esté libre (no conectado a nada).",
-                "• Desconecta el DAC, arranca, y vuelve a conectarlo con la placa apagada.",
-            ]),
-        ])
-    print(f"Creado {SALIDA}")
-
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__":
+    register_fonts()
+    for language,content in GUIDES.items(): generate(language,content)
