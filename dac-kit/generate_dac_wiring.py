@@ -91,7 +91,7 @@ def generate(lang,t):
     for h,b in t["problems"]: story.append(KeepTogether([P(h,"SubHeadG"),P(b)]))
     story += [Spacer(1,4*mm),P(t["thanks"]),P(t["license"],"TinyG")]
     out=ROOT/f"DAC_WIRING_FNK0104_{lang.upper()}.pdf"
-    doc=SimpleDocTemplate(str(out),pagesize=A4,rightMargin=16*mm,leftMargin=16*mm,topMargin=14*mm,bottomMargin=14*mm,title=t["title"],author="Radio Mundial")
+    doc=SimpleDocTemplate(str(out),pagesize=A4,rightMargin=16*mm,leftMargin=16*mm,topMargin=14*mm,bottomMargin=14*mm,title=t["title"],author="Radio Mundial",invariant=1)
     def footer(canvas,document):
         canvas.saveState();canvas.setFont("Guide",7);canvas.setFillColor(colors.grey)
         canvas.drawString(16*mm,8*mm,"Radio Mundial · FNK0104 / PCM5102A")
