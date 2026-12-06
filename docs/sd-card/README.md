@@ -1,23 +1,23 @@
-# Карта microSD (необязательно)
+# microSD card (optional)
 
-Радио работает и без карты. Если вставить microSD (формат FAT32), доступны:
+The radio works without a card. Insert a FAT32-formatted microSD card to enable:
 
-| На карте | Для чего |
+| On the card | Purpose |
 |---|---|
-| `mis_emisoras.csv` | Ваши собственные станции. Появляются в **Поиск → Мои станции (SD)**. Пример в этой папке. |
-| `radio/` | База станций большего размера. Если есть, радио использует её вместо встроенной. |
-| `radio_mundial_ajustes.json` | Автоматическая копия ваших избранных и настроек. После перепрошивки платы они восстановятся сами. |
+| `my_stations.csv` | Your own stations. They appear under **Search → My stations (SD)**. A sample file is included in this folder. |
+| `radio/` | An expanded station database. When present, the radio uses it instead of the built-in database. |
+| `radio_mundial_ajustes.json` | Automatic backup of your favourites and settings. They are restored after reflashing the board. |
 
-## Создать большую базу (`radio/`)
+## Build an expanded station database (`radio/`)
 
-На компьютере, из папки проекта:
+On your computer, from the project folder, run:
 
-```
+```bash
 python tools/build_stations.py --destino sd --max 100 --probar
 ```
 
-Команда создаст папку `sd/radio/` (до 100 проверенных станций на страну). Скопируйте папку `radio` в корень карты.
+This creates `sd/radio/` with up to 100 verified stations per country. Copy the `radio` folder to the root of the microSD card.
 
-## В симуляторе на ПК
+## PC simulator
 
-Папка `sd/` проекта играет роль карты: если она есть, симулятор работает как будто карта вставлена. Удалите её (или переименуйте), чтобы проверить без карты.
+The project's `sd/` folder acts as the card. If it exists, the simulator behaves as if a card is inserted. Remove or rename it to test without a card.
