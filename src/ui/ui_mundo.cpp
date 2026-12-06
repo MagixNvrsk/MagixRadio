@@ -153,11 +153,19 @@ static void al_tocar_mapa(lv_event_t *e)
 static void al_tocar_pie(lv_event_t *e)
 {
     (void)e;
-    if (nav.hay_sonando && ajustes.hay_ultima) {
+    if (!nav.hay_sonando) {
+        return;
+    }
+    if (ajustes.hay_ultima) {
         nav.emisora = ajustes.ultima.emisora;
         memset(&nav.pais, 0, sizeof(nav.pais));
         strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
         strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
+        nav.aleatoria = false;
+        nav_ir(PANT_SONANDO);
+    } else {
+        /* última no recordada: abrir lo que suena ahora mismo */
+        nav.emisora = nav.sonando;
         nav.aleatoria = false;
         nav_ir(PANT_SONANDO);
     }

@@ -88,10 +88,20 @@ static void pintar_detalle(void)
 /* Rellena los textos con la emisora de nav (al entrar o al saltar a otra) */
 static void pintar_emisora(void)
 {
-    /* «Mis emisoras» usa un código propio («SD») que no es un país: solo
-     * vale si el nombre coincide con el del país de ese código */
+    /* Flecha y toque del país: solo si el código es un país real (no «MI»,
+     * mis emisoras) y su mapa está en el globo; si no, el toque sería
+     * «muerto». Si el nombre guardado difiere del actual (por ejemplo, una
+     * favorita guardada con el nombre de otra versión), se actualiza: así el
+     * toque funciona en vez de ignorarse. */
     Pais pais;
-    bool es_pais = datos_buscar_pais(nav.pais.codigo, &pais) && strcmp(pais.nombre, nav.pais.nombre) == 0;
+    bool es_pais = strcmp(nav.pais.codigo, "MI") != 0 && datos_buscar_pais(nav.pais.codigo, &pais);
+    if (es_pais) {
+        if (strcmp(pais.nombre, nav.pais.nombre) != 0) {
+            strncpy(nav.pais.nombre, pais.nombre, sizeof(nav.pais.nombre) - 1);
+            nav.pais.nombre[sizeof(nav.pais.nombre) - 1] = '\0';
+        }
+        es_pais = datos_region_de_pais(&nav.indice, nav.pais.codigo) != NULL;
+    }
     if (es_pais) {
         lv_label_set_text_fmt(titulo_cabecera, "%s  " LV_SYMBOL_RIGHT, nav.pais.nombre);
         lv_obj_add_flag(titulo_cabecera, LV_OBJ_FLAG_CLICKABLE);
