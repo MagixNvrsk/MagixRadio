@@ -222,6 +222,10 @@ static void al_acabar_aviso(lv_timer_t *t)
 /* Botón del temporizador: «Zz» o los minutos que quedan */
 static void pintar_dormir(void)
 {
+    /* El control Zz está oculto/eliminado en esta pantalla; el vigilante
+     * sigue ejecutándose, así que nunca debemos pasar un objeto NULL a LVGL. */
+    if (icono_dormir == NULL) return;
+
     int resto = alarmas_dormir_restante();
     if (resto == 0) {
         lv_label_set_text(icono_dormir, "Zz");
