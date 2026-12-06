@@ -76,7 +76,7 @@ static lv_obj_t *etiqueta_volumen;
 static lv_obj_t *icono_volumen;
 static lv_coord_t reserva_volumen;
 static lv_timer_t *temporizador_espectro_pleer;
-#define BARRAS_ESPECTRO_PLEER 31
+#define BARRAS_ESPECTRO_PLEER 15
 static lv_obj_t *barras_espectro_pleer[BARRAS_ESPECTRO_PLEER];
 static uint8_t niveles_espectro_pleer[BARRAS_ESPECTRO_PLEER];
 static uint8_t envolvente_espectro_pleer;
@@ -502,18 +502,13 @@ static void crear_panel(void)
 /* Ставит ряд громкости, когда у батарейного значка другой размер */
 static void colocar_volumen(void)
 {
-    lv_coord_t reserva = bateria_hay() ? bateria_reserva_ancho() : 0;
-    reserva_volumen = reserva;
-    lv_coord_t x = reserva + 8;
-    lv_coord_t ancho = PANTALLA_ANCHO - x - 68;
-    if (ancho > 220) ancho = 220;
-    if (ancho < 130) ancho = 130;
-    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, x, 211);
+    reserva_volumen = 0;
+    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, 8, 211);
     if (slider_volumen != NULL) {
-        lv_obj_set_pos(slider_volumen, x + 28, 219);
-        lv_obj_set_size(slider_volumen, ancho, 8);
+        lv_obj_set_pos(slider_volumen, 38, 219);
+        lv_obj_set_size(slider_volumen, PANTALLA_ANCHO - 82, 8);
     }
-    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, x + 32 + ancho, 211);
+    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 211);
 }
 
 /* Анализатор MP3: сглаженная огибающая без резкого мигания столбцов. */
@@ -545,8 +540,9 @@ static void actualizar_espectro_pleer(lv_timer_t *t)
 
 static void crear_espectro_pleer(void)
 {
-    const int paso = 9, ancho = 5;
-    const int x0 = (PANTALLA_ANCHO - BARRAS_ESPECTRO_PLEER * paso) / 2;
+    /* 15 barras en la columna derecha: la portada (izquierda) queda libre. */
+    const int paso = 12, ancho = 7;
+    const int x0 = 122;
     for (int i = 0; i < BARRAS_ESPECTRO_PLEER; i++) {
         barras_espectro_pleer[i] = lv_obj_create(pantalla_actual);
         lv_obj_remove_style_all(barras_espectro_pleer[i]);
