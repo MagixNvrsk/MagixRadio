@@ -149,6 +149,14 @@ void ui_arranque(void)
     lv_obj_align(firma, LV_ALIGN_TOP_MID, 0, y + 38);
     lv_obj_fade_in(firma, TIEMPO_FUNDIDO, TIEMPO_FUNDIDO);
 
+    /* Подпись русской версии — под автором оригинала */
+    lv_obj_t *fork = lv_label_create(pantalla);
+    lv_label_set_text(fork, MARCA_FORK);
+    lv_obj_set_style_text_font(fork, &radio_14, 0);
+    lv_obj_set_style_text_color(fork, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_align(fork, LV_ALIGN_TOP_MID, 0, y + 64);
+    lv_obj_fade_in(fork, TIEMPO_FUNDIDO, TIEMPO_FUNDIDO);
+
     lv_obj_t *version = lv_label_create(pantalla);
     lv_label_set_text(version, MARCA_VERSION);
     lv_obj_set_style_text_color(version, lv_color_hex(COLOR_SECUNDARIO), 0);
