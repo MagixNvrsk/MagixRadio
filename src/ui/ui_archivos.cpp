@@ -477,7 +477,7 @@ static void crear_interfaz(void)
 
 static void reproducir(int i)
 {
-    char ruta[160];
+    char ruta[256];
     hal_sd_ruta(dir_actual, nombres[i], ruta, sizeof(ruta));
     reproducida = i;
     pedida_repro = true;
