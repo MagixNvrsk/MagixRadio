@@ -29,6 +29,7 @@ typedef enum {
     PANT_RECIENTES,
     PANT_ACTUALIZAR,
     PANT_UBICACION,
+    PANT_RED,
 } Pantalla;
 
 /* Lo elegido hasta ahora en el recorrido */
@@ -71,6 +72,8 @@ lv_obj_t *pantalla_favoritos(void);
 lv_obj_t *pantalla_recientes(void);
 lv_obj_t *pantalla_actualizar(void);
 lv_obj_t *pantalla_ubicacion(void);
+/* Выбор Wi-Fi сети на самой радио: скан, список, пароль */
+lv_obj_t *pantalla_red(void);
 lv_obj_t *pantalla_buscar(void);
 lv_obj_t *pantalla_genero(void);
 lv_obj_t *pantalla_mis_emisoras(void);

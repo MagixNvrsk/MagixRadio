@@ -150,7 +150,7 @@ static void al_wifi(lv_event_t *e)
 {
     (void)e;
     cerrar();
-    hal_red_configurar();
+    nav_ir(PANT_RED);  /* скан сетей на самой радио; портал по QR — из его шапки */
 }
 
 /* Texto del botón de la luz según el modo elegido */

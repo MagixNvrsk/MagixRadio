@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 64 px
  * Bpp: 4
- * Opts: --bpp 4 --size 64 --no-compress --font D:\INTERNET RADIO ESP32\tools\cache\FontAwesome5-Solid+Brands+Regular.woff -r 0xF185,0xF186,0xF0C2,0xF6C4,0xF6C3,0xF73D,0xF740,0xF2DC,0xF0E7,0xF75F,0xF06C --format lvgl --force-fast-kern-format -o D:\INTERNET RADIO ESP32\src\fuentes\radio_iconos_64.c
+ * Opts: --bpp 4 --size 64 --no-compress --font /repo/rm/tools/cache/FontAwesome5-Solid+Brands+Regular.woff -r 0xF185,0xF186,0xF0C2,0xF6C4,0xF6C3,0xF73D,0xF740,0xF2DC,0xF0E7,0xF75F,0xF06C --format lvgl --force-fast-kern-format -o /repo/rm/src/fuentes/radio_iconos_64.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

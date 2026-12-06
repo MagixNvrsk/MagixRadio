@@ -148,6 +148,21 @@ void hal_segundo_plano(void (*tarea)(void));
 /* Cierra el portal sin cambiar nada (vuelve a la WiFi guardada) */
 void hal_red_cancelar(void);
 
+/* ---------- Скан сетей и прямое подключение из меню ---------- */
+
+/* Запускает скан Wi-Fi сетей в фоне (экран не блокируется) */
+void hal_red_scan(void);
+
+/* -1: скан ещё идёт; иначе — число найденных сетей (0 и больше) */
+int hal_red_scan_resultado(void);
+
+/* Данные n-й сети: имя (UTF-8), уровень сигнала в dBm и есть ли пароль */
+void hal_red_scan_red(int n, char *ssid, size_t n_ssid, int *senal, bool *abierta);
+
+/* Подключиться к сети напрямую: с паролем или без. Подключение сохраняется
+ * в памяти платы и станет сетью по умолчанию. Результат — hal_red_estado(). */
+void hal_red_conectar(const char *ssid, const char *clave);
+
 /* ---------- Ajustes persistentes ---------- */
 
 /* Lee los ajustes guardados (texto JSON). NULL si no hay. Liberar con free(). */
