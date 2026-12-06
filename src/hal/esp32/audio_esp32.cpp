@@ -507,7 +507,10 @@ static void tarea_audio(void *parametro)
                     continue;
                 }
             }
-            if (fin_de_stream || (!audio->isRunning() && millis() - inicio_conexion > 2000)) {
+            /* A paused SD decoder may report !isRunning(); that is not a stream failure. */
+            const bool pausa_archivo = modo_archivo && en_pausa;
+            if (!pausa_archivo && (fin_de_stream ||
+                (!audio->isRunning() && millis() - inicio_conexion > 2000))) {
                 estado = AUDIO_ERROR;  // se cortó o no llegó a arrancar
                 amplificador(false);
             } else if (estado == AUDIO_CONECTANDO &&
