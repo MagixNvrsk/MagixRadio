@@ -356,8 +356,8 @@ int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
 /* El navegador musical conserva su contrato anterior: carpetas + MP3. */
 int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max)
 {
-    char nombres[96][72];
-    uint8_t tipos[96];
+    static char nombres[96][72];
+    static uint8_t tipos[96];
     int count = hal_sd_medias(dir, nombres, tipos, 96);
     if (count < 0) return count;
     int out = 0;
