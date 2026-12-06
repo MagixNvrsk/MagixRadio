@@ -284,19 +284,19 @@ void ui_inicio(void)
                                              true, &radio_14);
     lv_disp_set_theme(disp, tema);
 
-    printf("[boot] UI: loading settings\\n");
+    printf("[boot] UI: loading settings\n");
     ajustes_cargar();
-    printf("[boot] UI: settings loaded\\n");
+    printf("[boot] UI: settings loaded\n");
     /* Iconos de batería y WiFi, encima de cualquier pantalla. DESPUÉS de
      * cargar los ajustes: la batería puede guardarlos (bateria_vista) y,
      * antes de cargarlos, se guardarían vacíos y se perdería todo */
-    printf("[boot] UI: battery init start\\n");
+    printf("[boot] UI: battery init start\n");
     bateria_iniciar();
-    printf("[boot] UI: battery init complete\\n");
+    printf("[boot] UI: battery init complete\n");
     audio_salida(ajustes.salida_externa);
     audio_volumen(ajustes.volumen);
 
-    printf("[boot] UI: region index load start\\n");
+    printf("[boot] UI: region index load start\n");
     if (!datos_cargar_indice(&nav.indice)) {
         lv_obj_t *error = lv_label_create(lv_scr_act());
         lv_label_set_text(error, "data/regiones.json not found\nRun tools/build_maps.py");
