@@ -630,9 +630,11 @@ bool audio_pausa(void)
 {
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
+    /* Pause must not cancel a pending station or SD-file connection.
+     * In particular, a quick tap while an MP3 is opening used to clear
+     * hay_ruta_pedida, so the decoder never started and the UI returned
+     * to the file list after the connection timed out. */
     pausa_pedida = true;
-    hay_url_pedida = false;
-    hay_ruta_pedida = false;
     xSemaphoreGive(cerrojo);
     return en_pausa;  /* что станется после переключения */
 }
