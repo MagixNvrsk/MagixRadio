@@ -385,3 +385,49 @@ void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
         snprintf(destino, tam, "/%s/%s", directorio, nombre);
     }
 }
+
+/* Abrir un fichero de la SD sin cargarlo entero en memoria. */
+struct HalSdArchivo {
+    File f;
+};
+
+HalSdArchivo *hal_sd_archivo_abrir(const char *ruta)
+{
+    if (!sd_montada || ruta == NULL) return NULL;
+    const char *relativa = ruta[0] == '/' ? ruta + 1 : ruta;
+    File f = TARJETA.open(String("/") + relativa, FILE_READ);
+    if (!f || f.isDirectory()) {
+        if (f) f.close();
+        return NULL;
+    }
+    HalSdArchivo *archivo = new HalSdArchivo;
+    if (archivo == NULL) {
+        f.close();
+        return NULL;
+    }
+    archivo->f = f;
+    return archivo;
+}
+
+size_t hal_sd_archivo_leer(HalSdArchivo *archivo, void *destino, size_t bytes)
+{
+    return archivo != NULL && archivo->f ? archivo->f.read((uint8_t *)destino, bytes) : 0;
+}
+
+bool hal_sd_archivo_seek(HalSdArchivo *archivo, uint32_t posicion)
+{
+    return archivo != NULL && archivo->f && archivo->f.seek(posicion);
+}
+
+uint32_t hal_sd_archivo_tamano(HalSdArchivo *archivo)
+{
+    return archivo != NULL && archivo->f ? (uint32_t)archivo->f.size() : 0;
+}
+
+void hal_sd_archivo_cerrar(HalSdArchivo *archivo)
+{
+    if (archivo != NULL) {
+        archivo->f.close();
+        delete archivo;
+    }
+}
