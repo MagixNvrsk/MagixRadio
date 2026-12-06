@@ -419,7 +419,10 @@ static lv_obj_t *boton_icono(lv_obj_t *padre, lv_coord_t x, const char *simbolo,
     lv_obj_set_size(b, 44, 30);
     lv_obj_set_pos(b, x, 28);
     lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_LINEA), 0);
-    lv_obj_set_style_radius(b, 6, 0);
+    lv_obj_set_style_radius(b, 10, 0);
+    lv_obj_set_style_border_width(b, 1, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(b, LV_OPA_30, 0);
     lv_obj_add_event_cb(b, accion, LV_EVENT_CLICKED, NULL);
     lv_obj_t *ic = lv_label_create(b);
     lv_label_set_text(ic, simbolo);
@@ -436,6 +439,9 @@ static lv_obj_t *boton_redondo(lv_obj_t *padre, int ancho, int alto, uint32_t co
     lv_obj_set_size(boton, ancho, alto);
     lv_obj_set_style_radius(boton, alto / 2, 0);
     lv_obj_set_style_bg_color(boton, lv_color_hex(color), 0);
+    lv_obj_set_style_border_width(boton, color == COLOR_ACENTO ? 0 : 1, 0);
+    lv_obj_set_style_border_color(boton, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(boton, LV_OPA_30, 0);
     lv_obj_set_style_transform_width(boton, -3, LV_STATE_PRESSED);
     lv_obj_set_style_transform_height(boton, -3, LV_STATE_PRESSED);
     lv_obj_add_event_cb(boton, accion, LV_EVENT_CLICKED, NULL);
@@ -465,6 +471,7 @@ static void crear_panel(void)
     lv_obj_set_style_bg_color(barra, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
     lv_obj_set_style_bg_color(barra, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
     lv_obj_set_style_radius(barra, 5, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(barra, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(barra, 5, LV_PART_INDICATOR);
 
     etiqueta_tiempo = lv_label_create(panel_pleer);
@@ -510,14 +517,17 @@ static void crear_pleer(void)
     lv_obj_set_pos(marco_portada, 10, ALTO_CABECERA + 10);
     lv_obj_set_style_bg_color(marco_portada, lv_color_hex(COLOR_LINEA), 0);
     lv_obj_set_style_bg_opa(marco_portada, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(marco_portada, 8, 0);
+    lv_obj_set_style_radius(marco_portada, 14, 0);
+    lv_obj_set_style_border_width(marco_portada, 2, 0);
+    lv_obj_set_style_border_color(marco_portada, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_border_opa(marco_portada, LV_OPA_70, 0);
     lv_obj_clear_flag(marco_portada, LV_OBJ_FLAG_SCROLLABLE);
     img_portada = lv_img_create(marco_portada);
     lv_obj_center(img_portada);
     icono_portada = lv_label_create(marco_portada);
     lv_label_set_text(icono_portada, LV_SYMBOL_AUDIO);
     lv_obj_set_style_text_font(icono_portada, &radio_28, 0);
-    lv_obj_set_style_text_color(icono_portada, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_style_text_color(icono_portada, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_center(icono_portada);
 
     et_pleer_nombre = lv_label_create(pantalla_actual);
@@ -548,6 +558,7 @@ static void crear_pleer(void)
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
     lv_obj_set_style_radius(barra_pleer, 5, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(barra_pleer, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(barra_pleer, 5, LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_KNOB);
     lv_obj_set_style_radius(barra_pleer, LV_RADIUS_CIRCLE, LV_PART_KNOB);
