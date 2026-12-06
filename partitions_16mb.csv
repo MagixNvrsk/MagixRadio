@@ -1,9 +1,9 @@
-# Tabla de particiones para placas con 16 MB de flash (Freenove FNK0104)
-# Los datos (6 MB; la base completa ocupa unos 2 MB) van justo detrás del
-# programa: así el archivo del instalador web acaba en 9 MB y no en 16.
-# app1 queda reservada para actualizar el programa por WiFi más adelante.
-# «usuario» guarda las emisoras propias («Mis emisoras»): está fuera del
-# archivo del instalador, así que sobrevive a reinstalaciones.
+# Partition table for boards with 16 MB flash (Freenove FNK0104).
+# The filesystem (6 MB; the complete station database uses about 2 MB) is
+# placed directly after the firmware, keeping the web installer under 9 MB.
+# app1 is reserved for a future over-the-air firmware update feature.
+# The legacy "usuario" partition stores user stations and is excluded from
+# the installer image, so it survives firmware reinstalls.
 # Name,    Type, SubType,  Offset,   Size
 nvs,       data, nvs,      0x9000,   0x5000,
 otadata,   data, ota,      0xe000,   0x2000,
