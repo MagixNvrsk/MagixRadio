@@ -350,7 +350,9 @@ static void al_siguiente(lv_event_t *e)
 static void al_pausa_btn(lv_event_t *e)
 {
     (void)e;
-    if (!pedida_repro && reproducida >= 0) {
+    /* If the decoder has failed, Play/Pause retries the selected track.
+     * Never let a transient decoder error navigate away from the player. */
+    if (reproducida >= 0 && (!pedida_repro || audio_estado() == AUDIO_ERROR)) {
         reproducir(reproducida);
         return;
     }
@@ -804,11 +806,13 @@ static void vigilar(lv_timer_t *t)
         return;
     }
     if (pedida_repro && estado == AUDIO_ERROR) {
-        pedida_repro = false;
-        reproducida = -1;
-        modo_pleer = false;
-        fallo_repro = true;
-        crear_interfaz();
+        /* Keep the selected track and player visible. A tap on Play retries it. */
+        actualizar_icono_pausa();
+        if (modo_pleer && et_pleer_estado != NULL) {
+            lv_label_set_text(et_pleer_estado,
+                              TR("Playback error — tap Play to retry",
+                                 "Ошибка воспроизведения — нажмите Play для повтора"));
+        }
         return;
     }
     if (pedida_repro && (audio_archivo_sonando() || audio_en_pausa() || estado == AUDIO_CONECTANDO)) {
