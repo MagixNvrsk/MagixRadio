@@ -20,29 +20,37 @@
 static Imagen logo;
 static lv_timer_t *temporizador;
 
-/* Behave like a real radio: resume the last station at power-up,
- * but only if it was playing. If the user stopped it, stay silent;
- * otherwise an unexpected overnight reboot could start playback. */
-static void reanudar(void)
-{
-    if (!ajustes.reanudar || !ajustes.hay_ultima || !ajustes.sonaba || hal_despertado_por_alarma()) {
-        /* If waking for an alarm, stay silent until it rings. Prepare audio now,
-         * though, or the alarm would be inaudible when playback is created later. */
-        audio_preparar();
-        return;
-    }
-    nav.emisora = ajustes.ultima.emisora;
-    memset(&nav.pais, 0, sizeof(nav.pais));
-    strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
-    strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
-    nav_reproducir();
-}
-
-/* After the logo, show the main menu and resume the previous station if needed. */
+/* Resume the last playback mode directly after the startup logo. */
 static void empezar(void)
 {
+    if (!ajustes.reanudar || !ajustes.sonaba || hal_despertado_por_alarma()) {
+        audio_preparar();
+        nav_ir(PANT_MENU);
+        return;
+    }
+
+    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\\0') {
+        nav_ir(PANT_ARCHIVOS);
+        if (!ui_archivos_reanudar(ajustes.ultimo_mp3)) {
+            /* No SD card or the saved file was removed: fall back safely. */
+            nav_reiniciar();
+            audio_preparar();
+        }
+        return;
+    }
+
+    if (ajustes.hay_ultima) {
+        nav.emisora = ajustes.ultima.emisora;
+        memset(&nav.pais, 0, sizeof(nav.pais));
+        strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
+        strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
+        nav_reproducir();
+        nav_ir(PANT_SONANDO);
+        return;
+    }
+
+    audio_preparar();
     nav_ir(PANT_MENU);
-    reanudar();
 }
 
 /* ---------- First boot: language selection ---------- */
