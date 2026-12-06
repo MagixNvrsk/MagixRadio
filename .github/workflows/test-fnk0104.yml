@@ -14,9 +14,13 @@ on:
       - '.github/workflows/test-fnk0104.yml'
       - 'docs/test-sd-mp3/**'
       - 'docs/install/**'
-      - 'docs/instalar/**'
       - 'docs/manual/**'
-      - 'docs/mis-emisoras.js'
+      - 'docs/my-stations.js'
+      - 'docs/sd-card/**'
+      - 'docs/stations/**'
+      - 'docs/firmware/**'
+      - 'dac-kit/**'
+      - 'enclosure/**'
       - 'README.md'
       - 'README.ru.md'
   workflow_dispatch:
@@ -34,6 +38,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Check Python tool syntax
+        run: python -m compileall -q tools
       - name: Install build tools
         run: pip install platformio esptool
       - name: Install SDL2 development files
@@ -54,6 +60,8 @@ jobs:
           data["new_install_prompt_erase"] = False
           p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
           PY
+      - name: Build station update package
+        run: python tools/build_station_package.py
       - name: Prepare standalone installer package
         run: |
           mkdir -p test-installer/firmware
