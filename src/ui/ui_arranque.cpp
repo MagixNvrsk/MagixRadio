@@ -38,10 +38,10 @@ static void reanudar(void)
     nav_reproducir();
 }
 
-/* Después del logo: el mapamundi y, si había una emisora, que vuelva a sonar */
+/* Después del logo: el menú principal y, si había una emisora, que vuelva a sonar */
 static void empezar(void)
 {
-    nav_ir(PANT_MUNDO);
+    nav_ir(PANT_MENU);
     reanudar();
 }
 

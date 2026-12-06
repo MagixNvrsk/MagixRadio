@@ -14,6 +14,7 @@
 #include <lvgl.h>
 
 typedef enum {
+    PANT_MENU,
     PANT_MUNDO,
     PANT_REGION,
     PANT_PAISES,
@@ -61,6 +62,7 @@ void nav_ir_al_pais(void);
 void nav_reiniciar(void);
 
 /* Constructores de cada pantalla (devuelven un objeto pantalla de LVGL) */
+lv_obj_t *pantalla_menu(void);
 lv_obj_t *pantalla_mundo(void);
 lv_obj_t *pantalla_region(void);
 lv_obj_t *pantalla_paises(void);
