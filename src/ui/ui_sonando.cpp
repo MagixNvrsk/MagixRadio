@@ -54,7 +54,7 @@ static void mostrar_estado(const char *texto, uint32_t color)
  * altavoz se queda en silencio y conviene que se note) */
 static const char *texto_sonando(void)
 {
-    return ajustes.salida_externa ? TR("Playing on the DAC", "Sonando por el DAC") : TR("Playing", "Sonando");
+    return ajustes.salida_externa ? TR("Playing on the DAC", "Звук через DAC") : TR("Playing", "Играет");
 }
 
 static void pintar_favorito(void)
@@ -75,7 +75,7 @@ static void pintar_detalle(void)
     const char *regla = datos_zona_pais(nav.pais.codigo);
     int hora, minuto;
     if (regla != NULL && hal_hora_en(regla, &hora, &minuto)) {
-        snprintf(texto, sizeof(texto), TR("Local time %02d:%02d · %s", "Hora local %02d:%02d · %s"), hora, minuto, calidad);
+        snprintf(texto, sizeof(texto), TR("Local time %02d:%02d · %s", "Местное время %02d:%02d · %s"), hora, minuto, calidad);
     } else {
         snprintf(texto, sizeof(texto), "%s", calidad);
     }
@@ -115,7 +115,7 @@ static void empezar(void)
     nav_reproducir();
     llego_a_sonar = false;
     lv_label_set_text(icono_boton, LV_SYMBOL_STOP);
-    mostrar_estado(TR("Connecting...", "Conectando..."), COLOR_SECUNDARIO);
+    mostrar_estado(TR("Connecting...", "Соединение..."), COLOR_SECUNDARIO);
 }
 
 static void parar(void)
@@ -124,7 +124,7 @@ static void parar(void)
     ajustes_recordar_parada();  /* parada a propósito: que no vuelva a sonar sola */
     nav.hay_sonando = false;
     lv_label_set_text(icono_boton, LV_SYMBOL_PLAY);
-    mostrar_estado(TR("Stopped", "Parado"), COLOR_SECUNDARIO);
+    mostrar_estado(TR("Stopped", "Остановлено"), COLOR_SECUNDARIO);
 }
 
 static void siguiente_aleatoria(void)
@@ -190,7 +190,7 @@ static void vigilar(lv_timer_t *t)
         break;
     }
     case AUDIO_CONECTANDO:
-        mostrar_estado(TR("Connecting...", "Conectando..."), COLOR_SECUNDARIO);
+        mostrar_estado(TR("Connecting...", "Соединение..."), COLOR_SECUNDARIO);
         break;
     case AUDIO_ERROR:
     case AUDIO_PARADO:
@@ -204,10 +204,10 @@ static void vigilar(lv_timer_t *t)
         nav.hay_sonando = false;
         lv_label_set_text(icono_boton, LV_SYMBOL_PLAY);
         if (nav.aleatoria) {
-            mostrar_estado(TR("Not responding: finding another...", "No responde: buscando otra..."), COLOR_ERROR);
+            mostrar_estado(TR("Not responding: finding another...", "Не отвечает: ищем другую..."), COLOR_ERROR);
         } else {
-            mostrar_estado(llego_a_sonar ? TR("The station dropped", "Se ha cortado la emisora")
-                                         : TR("This station could not be played", "No se pudo reproducir esta emisora"),
+            mostrar_estado(llego_a_sonar ? TR("The station dropped", "Станция прервалась")
+                                         : TR("This station could not be played", "Не удалось воспроизвести станцию"),
                            COLOR_ERROR);
         }
         printf("Fallo: %s\n", nav.emisora.nombre);
@@ -243,7 +243,7 @@ static void al_pulsar_favorito(lv_event_t *e)
     bool ahora = ajustes_alternar_favorito(&nav.emisora, &nav.pais);
     pintar_favorito();
     if (!ahora && ajustes.num_favoritos >= MAX_FAVORITOS && !ajustes_es_favorito(nav.emisora.url)) {
-        mostrar_estado(TR("You already have 20 favorites: remove one", "Ya tienes 20 favoritos: quita alguno"), COLOR_ERROR);
+        mostrar_estado(TR("You already have 20 favorites: remove one", "Уже 20 избранных: уберите один"), COLOR_ERROR);
     }
 }
 
@@ -393,7 +393,7 @@ lv_obj_t *pantalla_sonando(void)
     if (misma && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO)) {
         lv_label_set_text(icono_boton, LV_SYMBOL_STOP);
         llego_a_sonar = (estado == AUDIO_SONANDO);
-        mostrar_estado(llego_a_sonar ? texto_sonando() : TR("Connecting...", "Conectando..."),
+        mostrar_estado(llego_a_sonar ? texto_sonando() : TR("Connecting...", "Соединение..."),
                        llego_a_sonar ? COLOR_ACENTO : COLOR_SECUNDARIO);
     } else {
         empezar();
