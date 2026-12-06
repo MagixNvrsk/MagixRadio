@@ -1,7 +1,7 @@
 // «My stations / Mis emisoras»: the user's own stations, added from the
 // install page and sent to the radio over USB (Web Serial).
 //
-// Protocol (see src/hal/esp32/mis_emisoras_usb.cpp), one line each way:
+// Protocol (see src/hal/esp32/my_stations_usb.cpp), one line each way:
 //   RM?             -> "RM=name\turl\tcodec\tkbps" per station, then "RM."
 //   RM-             -> "RM>0"     start a new list
 //   RM+n\tu\tc\tb   -> "RM>k"     add a station
