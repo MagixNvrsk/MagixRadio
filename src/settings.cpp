@@ -1,7 +1,7 @@
 #include "settings.h"
 #include "hal.h"
 #include "light.h"
-#include "idioma.h"
+#include "language.h"
 
 #include <ArduinoJson.h>
 #include <stdio.h>

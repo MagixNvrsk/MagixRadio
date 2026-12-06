@@ -15,7 +15,7 @@
 #include "comun.h"
 #include "battery.h"
 #include "hal.h"
-#include "idioma.h"
+#include "language.h"
 
 #include <lvgl.h>
 #include <stdio.h>

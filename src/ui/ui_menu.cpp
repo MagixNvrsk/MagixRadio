@@ -16,7 +16,7 @@
 #include "hal.h"
 #include "alarms.h"
 #include "settings.h"
-#include "idioma.h"
+#include "language.h"
 
 #include <lvgl.h>
 #include <string.h>

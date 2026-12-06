@@ -21,7 +21,7 @@
 #include "settings.h"
 #include "alarms.h"
 #include "hal.h"
-#include "idioma.h"
+#include "language.h"
 #include "time.h"
 
 #include <lvgl.h>

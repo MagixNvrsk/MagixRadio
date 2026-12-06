@@ -7,7 +7,7 @@
 #include "comun.h"
 #include "settings.h"
 #include "hal.h"
-#include "idioma.h"
+#include "language.h"
 
 #include <lvgl.h>
 #include <string.h>

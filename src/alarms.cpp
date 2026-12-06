@@ -1,7 +1,7 @@
 #include "alarms.h"
 #include "settings.h"
 #include "hal.h"
-#include "idioma.h"
+#include "language.h"
 #include "ui/nav.h"
 #include "ui/ui.h"
 
