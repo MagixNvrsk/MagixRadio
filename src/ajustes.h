@@ -22,11 +22,11 @@ typedef struct {
 
 typedef struct {
     uint8_t hora, minuto;
-    uint8_t dias;             /* bit 0 domingo .. bit 6 sábado; 0 = una vez */
+    uint8_t dias;             /* bit 0 Sunday .. bit 6 Saturday; 0 = once */
     bool activa;
     uint8_t volumen;          /* 0..100, al que llega al sonar */
-    bool con_emisora;         /* false: suena la última emisora escuchada */
-    bool amanecer;            /* el LED sube poco a poco antes de sonar */
+    bool con_emisora;         /* false: play the last station listened to */
+    bool amanecer;            /* LED brightness gradually increases before the alarm rings */
     EmisoraGuardada emisora;
 } Alarma;
 
@@ -38,17 +38,17 @@ typedef struct {
 
 typedef struct {
     uint8_t volumen;          /* 0..100 */
-    uint16_t reposo_s;        /* segundos sin tocar hasta el reposo (0 = nunca) */
-    bool reanudar;            /* al arrancar, volver a poner la última emisora */
-    bool sonaba;              /* la última vez sonaba: si el usuario la paró, al
-                                 arrancar (o tras un reinicio) no vuelve a sonar */
-    bool idioma_elegido;      /* false: el primer arranque pregunta el idioma */
+    uint16_t reposo_s;        /* seconds without input before sleep (0 = never) */
+    bool reanudar;            /* resume the last station on startup */
+    bool sonaba;              /* whether it was playing last time: if the user stopped it, do not
+                                 resume playback on startup or after a reboot */
+    bool idioma_elegido;      /* false: ask for the language on first startup */
     bool ruso;                /* true: Russian; false: English */
     uint8_t luz;              /* ModoLuz (luz.h): apagada, estado o al ritmo */
-    uint8_t luz_brillo;       /* intensidad del LED: 0 baja, 1 media, 2 alta */
-    bool salida_externa;      /* audio por un DAC externo (I2S) en lugar del altavoz */
-    bool bateria_vista;       /* alguna vez hubo batería conectada: solo entonces se
-                                 avisa de que el interruptor está apagado */
+    uint8_t luz_brillo;       /* LED brightness: 0 low, 1 medium, 2 high */
+    bool salida_externa;      /* audio through an external DAC (I2S) instead of the speaker */
+    bool bateria_vista;       /* a battery has been connected at least once; only then warn that
+                                 its power switch is off */
     bool hay_ultima;
     EmisoraGuardada ultima;
     EmisoraGuardada favoritos[MAX_FAVORITOS];
