@@ -1,0 +1,59 @@
+name: Сборка прошивки (ruso)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ruso]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Установка инструментов
+        run: pip install platformio esptool
+      - name: Шрифты с кириллицей
+        run: python tools/build_fonts.py
+      - name: Прошивка
+        run: pio run -e fnk0104
+      - name: Образ данных
+        run: pio run -e fnk0104 -t buildfs
+      - name: Разбор на части для установщика
+        run: python tools/build_release.py fnk0104
+      - name: Единый образ для esptool
+        run: |
+          cd docs/firmware
+          (python -m esptool --chip esp32s3 merge_bin \
+            -o radio-mundial-fnk0104-completo.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 radio-mundial-fnk0104-arranque.bin \
+            0x8000 radio-mundial-fnk0104-particiones.bin \
+            0xe000 radio-mundial-fnk0104-otadata.bin \
+            0x10000 radio-mundial-fnk0104-programa.bin \
+            0x310000 radio-mundial-fnk0104-datos.bin \
+            || echo "merge недоступен — обходимся частями")
+          ls -la
+      - name: Коммит прошивки в ветку
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/firmware
+          git diff --cached --quiet || (git commit -m "Firmware [skip ci]" && git push)
+      - name: Публикация релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete firmware-ru -y || true
+          gh release create firmware-ru docs/firmware/* \
+            --title "Прошивка с русским интерфейсом" \
+            --notes "Русифицированная прошивка Radio Mundial для Freenove FNK0104 (ESP32-S3). Частей для esptool: arranque 0x0, particiones 0x8000, otadata 0xe000, programa 0x10000, datos 0x310000; manifest для веб-установщика и полный образ прилагаются." \
+            --target "$GITHUB_SHA"
