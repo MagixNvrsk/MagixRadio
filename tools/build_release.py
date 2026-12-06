@@ -1,22 +1,21 @@
 """
-build_release.py — Prepare firmware images for the web installer.
+build_release.py — Prepare firmware images for the ESP Web Tools installer.
 
 For each board:
-  1. build the firmware and data image (maps and stations) with PlatformIO;
-  2. copia por separado el arranque, la tabla de particiones, el
-     firmware y los datos, cada uno con su dirección, sin tocar la partición
-     «nvs» (así una reinstalación conserva los ajustes del usuario);
-  3. write the manifest consumed by ESP Web Tools.
+  1. Build firmware and filesystem images with PlatformIO.
+  2. Export each flash image at its own address, preserving the NVS partition
+     so reinstalling firmware does not erase user settings.
+  3. Write the manifest consumed by ESP Web Tools.
 
-Output (published by GitHub Pages from docs/):
-  docs/firmware/radio-mundial-<placa>-<pieza>.bin
-  docs/firmware/manifest-<placa>.json
+Output (published from docs/):
+  docs/firmware/radio-mundial-<board>-<image>.bin
+  docs/firmware/manifest-<board>.json
 
 Requirements: PlatformIO (pio) and esptool (python -m pip install esptool).
 
 Usage:
-  python tools/build_release.py            todas las placas
-  python tools/build_release.py fnk0104    solo una
+  python tools/build_release.py            all boards
+  python tools/build_release.py fnk0104    one board
 """
 
 import csv
@@ -26,114 +25,131 @@ import subprocess
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
-SALIDA = RAIZ / "docs" / "firmware"  # used by /install/ (English) and /install/ru/ (Russian)
-BOOT_APP0 = Path.home() / ".platformio" / "packages" / "framework-arduinoespressif32" / \
-    "tools" / "partitions" / "boot_app0.bin"
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_DIR = ROOT / "docs" / "firmware"
+BOOT_APP0_PATH = (
+    Path.home()
+    / ".platformio"
+    / "packages"
+    / "framework-arduinoespressif32"
+    / "tools"
+    / "partitions"
+    / "boot_app0.bin"
+)
 
-# Published boards. "family" is the chip-family name used by ESP Web Tools.
-PLACAS = {
+BOARDS = {
     "fnk0104": {
-        "nombre": 'Freenove FNK0104 (ESP32-S3, 2,8")',
+        "name": 'Freenove FNK0104 (ESP32-S3, 2.8")',
         "chip": "esp32s3",
-        "familia": "ESP32-S3",
-        "particiones": "particiones_16mb.csv",
-        "tam_flash": "16MB",
-        "modo_flash": "dio",  # el arranque cambia a QIO solo, como al flashear con pio
-        "frec_flash": "80m",
-        "arranque": 0x0,      # en el ESP32-S3 el arranque va en 0x0
+        "chip_family": "ESP32-S3",
+        "partition_table": "particiones_16mb.csv",
+        "flash_size": "16MB",
+        "flash_mode": "dio",
+        "flash_frequency": "80m",
+        "bootloader_offset": 0x0,
     },
 }
 
 
-def version():
-    """Read the firmware version from include/marca.h (e.g. v0.1 -> 0.1)."""
-    texto = (RAIZ / "include" / "marca.h").read_text(encoding="utf-8")
-    return re.search(r'MARCA_VERSION\s+"v?([^"]+)"', texto).group(1)
+def firmware_version():
+    """Read the firmware version from include/marca.h (for example, v0.1 -> 0.1)."""
+    text = (ROOT / "include" / "marca.h").read_text(encoding="utf-8")
+    return re.search(r'MARCA_VERSION\s+"v?([^"]+)"', text).group(1)
 
 
-def ejecutar(orden):
-    print("  $", " ".join(str(o) for o in orden))
-    subprocess.run(orden, check=True, cwd=RAIZ)
+def run_command(command):
+    print("  $", " ".join(str(item) for item in command))
+    subprocess.run(command, check=True, cwd=ROOT)
 
 
-def particiones(archivo):
-    """Return {name: (offset, size)} entries from a partition-table CSV."""
-    resultado = {}
-    with open(RAIZ / archivo, encoding="utf-8") as f:
-        for fila in csv.reader(l for l in f if l.strip() and not l.startswith("#")):
-            nombre, _, _, posicion, tamano = [c.strip() for c in fila[:5]]
-            resultado[nombre] = (int(posicion, 0), int(tamano, 0))
-    return resultado
+def read_partition_table(filename):
+    """Return {partition_name: (offset, size)} from a partition-table CSV."""
+    result = {}
+    with open(ROOT / filename, encoding="utf-8") as file:
+        for row in csv.reader(line for line in file if line.strip() and not line.startswith("#")):
+            name, _, _, offset, size = [column.strip() for column in row[:5]]
+            result[name] = (int(offset, 0), int(size, 0))
+    return result
 
 
-def preparar(placa, cfg, ver):
-    print(f"\n== {cfg['nombre']} ({placa}) ==")
-    ejecutar(["pio", "run", "-e", placa])
-    ejecutar(["pio", "run", "-e", placa, "-t", "buildfs"])
+def prepare_board(board_id, config, version):
+    print(f"\n== {config['name']} ({board_id}) ==")
+    run_command(["pio", "run", "-e", board_id])
+    run_command(["pio", "run", "-e", board_id, "-t", "buildfs"])
 
-    build = RAIZ / ".pio" / "build" / placa
-    tabla = particiones(cfg["particiones"])
-    pos_app = tabla["app0"][0]
-    pos_datos = tabla["spiffs"][0]
-    pos_otadata = tabla["otadata"][0]
+    build_dir = ROOT / ".pio" / "build" / board_id
+    partitions = read_partition_table(config["partition_table"])
+    app_offset = partitions["app0"][0]
+    filesystem_offset = partitions["spiffs"][0]
+    otadata_offset = partitions["otadata"][0]
 
-    # Write each image at its own offset. Do NOT merge everything into one file
-    # starting at address 0: that would overwrite the NVS partition (filled
-    # with 0xFF) and erase user settings (favourites, alarms, language and Wi-Fi).
-    SALIDA.mkdir(parents=True, exist_ok=True)
-    viejo = SALIDA / f"radio-mundial-{placa}.bin"  # legacy single-file format
-    if viejo.exists():
-        viejo.unlink()
-    piezas = [
-        ("arranque", cfg["arranque"], build / "bootloader.bin"),
-        ("particiones", 0x8000, build / "partitions.bin"),
-        ("otadata", pos_otadata, BOOT_APP0),  # arrancar siempre desde app0
-        ("programa", pos_app, build / "firmware.bin"),
-        ("datos", pos_datos, build / "littlefs.bin"),
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    legacy_image = OUTPUT_DIR / f"radio-mundial-{board_id}.bin"
+    if legacy_image.exists():
+        legacy_image.unlink()
+
+    images = [
+        ("bootloader", config["bootloader_offset"], build_dir / "bootloader.bin"),
+        ("partitions", 0x8000, build_dir / "partitions.bin"),
+        ("otadata", otadata_offset, BOOT_APP0_PATH),
+        ("firmware", app_offset, build_dir / "firmware.bin"),
+        ("filesystem", filesystem_offset, build_dir / "littlefs.bin"),
     ]
-    partes = []
-    for nombre, posicion, origen in piezas:
-        destino = SALIDA / f"radio-mundial-{placa}-{nombre}.bin"
-        if nombre == "arranque":
-            # With a single image, merge-bin writes flash mode, frequency and size
-            # (and its SHA digest) into the boot header, just as PlatformIO does.
-            ejecutar([sys.executable, "-m", "esptool", "--chip", cfg["chip"], "merge-bin", "-o", destino,
-                      "--flash-mode", cfg["modo_flash"], "--flash-freq", cfg["frec_flash"],
-                      "--flash-size", cfg["tam_flash"], hex(posicion), origen])
+
+    parts = []
+    for image_name, offset, source in images:
+        destination = OUTPUT_DIR / f"radio-mundial-{board_id}-{image_name}.bin"
+        if image_name == "bootloader":
+            # merge-bin writes flash mode, frequency, size and the SHA digest
+            # into the boot header, matching PlatformIO's normal upload process.
+            run_command([
+                sys.executable, "-m", "esptool", "--chip", config["chip"],
+                "merge-bin", "-o", destination,
+                "--flash-mode", config["flash_mode"],
+                "--flash-freq", config["flash_frequency"],
+                "--flash-size", config["flash_size"],
+                hex(offset), source,
+            ])
         else:
-            destino.write_bytes(origen.read_bytes())
-        partes.append({"path": destino.name, "offset": posicion})
-        print(f"  {hex(posicion):>9}  {destino.name} ({destino.stat().st_size / 1024:.0f} KB)")
+            destination.write_bytes(source.read_bytes())
 
-    fin_nvs = tabla["nvs"][0] + tabla["nvs"][1]
-    assert all(not (p["offset"] < fin_nvs and p["offset"] + (SALIDA / p["path"]).stat().st_size > tabla["nvs"][0])
-               for p in partes), "una pieza pisa la partición nvs"
+        parts.append({"path": destination.name, "offset": offset})
+        print(f"  {hex(offset):>9}  {destination.name} ({destination.stat().st_size / 1024:.0f} KB)")
 
-    # ESP Web Tools detects Improv automatically. After installation, if the
-    # radio responds, it offers Wi-Fi setup. The radio needs a few seconds to boot.
+    nvs_start, nvs_size = partitions["nvs"]
+    nvs_end = nvs_start + nvs_size
+    assert all(
+        not (
+            part["offset"] < nvs_end
+            and part["offset"] + (OUTPUT_DIR / part["path"]).stat().st_size > nvs_start
+        )
+        for part in parts
+    ), "A firmware image overlaps the NVS partition."
+
     manifest = {
         "name": "Radio Mundial",
-        "version": ver,
+        "version": version,
         "new_install_prompt_erase": True,
         "new_install_improv_wait_time": 15,
         "builds": [{
-            "chipFamily": cfg["familia"],
-            "parts": partes,
+            "chipFamily": config["chip_family"],
+            "parts": parts,
         }],
     }
-    (SALIDA / f"manifest-{placa}.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False),
-                                                    encoding="utf-8")
+    (OUTPUT_DIR / f"manifest-{board_id}.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
 
 def main():
-    elegidas = sys.argv[1:] or list(PLACAS)
-    ver = version()
-    print(f"Radio Mundial {ver}")
-    for placa in elegidas:
-        if placa not in PLACAS:
-            sys.exit(f"Unknown board: {placa} (hay: {', '.join(PLACAS)})")
-        preparar(placa, PLACAS[placa], ver)
+    selected_boards = sys.argv[1:] or list(BOARDS)
+    version = firmware_version()
+    print(f"Radio Mundial {version}")
+    for board_id in selected_boards:
+        if board_id not in BOARDS:
+            sys.exit(f"Unknown board: {board_id} (available: {', '.join(BOARDS)})")
+        prepare_board(board_id, BOARDS[board_id], version)
 
 
 if __name__ == "__main__":
