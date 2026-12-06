@@ -147,7 +147,7 @@ lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, 
     lv_obj_set_size(indicador_audio, 6, 6);
     lv_obj_set_style_radius(indicador_audio, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(indicador_audio, LV_OPA_COVER, 0);
-    lv_obj_set_pos(indicador_audio, x_titulo > 12 ? x_titulo - 8 : 3, 4);
+    lv_obj_set_pos(indicador_audio, con_atras ? 48 : 30, 4);
     lv_obj_clear_flag(indicador_audio, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     actualizar_indicador_audio(NULL);
     if (temporizador_indicador_audio != NULL) lv_timer_del(temporizador_indicador_audio);
