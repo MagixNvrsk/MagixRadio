@@ -211,19 +211,22 @@ static void actualizar_portada(void)
     uint16_t *nueva = portada_pendiente;
     portada_pendiente = NULL;
     portEXIT_CRITICAL(&portada_mux);
-    if (nueva == NULL) return;
-
-    lv_img_set_src(img_portada, NULL);
-    if (portada_visible != NULL) free(portada_visible);
-    portada_visible = nueva;
-    memset(&portada_desc, 0, sizeof(portada_desc));
-    portada_desc.header.cf = LV_IMG_CF_TRUE_COLOR;
-    portada_desc.header.w = PORTADA_LADO;
-    portada_desc.header.h = PORTADA_LADO;
-    portada_desc.data_size = PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t);
-    portada_desc.data = (const uint8_t *)portada_visible;
-    lv_img_set_src(img_portada, &portada_desc);
-    if (icono_portada != NULL) lv_obj_add_flag(icono_portada, LV_OBJ_FLAG_HIDDEN);
+    if (nueva != NULL) {
+        lv_img_set_src(img_portada, NULL);
+        if (portada_visible != NULL) free(portada_visible);
+        portada_visible = nueva;
+        memset(&portada_desc, 0, sizeof(portada_desc));
+        portada_desc.header.cf = LV_IMG_CF_TRUE_COLOR;
+        portada_desc.header.w = PORTADA_LADO;
+        portada_desc.header.h = PORTADA_LADO;
+        portada_desc.data_size = PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t);
+        portada_desc.data = (const uint8_t *)portada_visible;
+    }
+    /* Al volver del explorador, reutilizamos la imagen que ya está en PSRAM. */
+    if (portada_visible != NULL) {
+        lv_img_set_src(img_portada, &portada_desc);
+        if (icono_portada != NULL) lv_obj_add_flag(icono_portada, LV_OBJ_FLAG_HIDDEN);
+    }
 #endif
 }
 
@@ -256,7 +259,6 @@ static void colocar_volumen(void);
 static void al_borrar_pantalla(lv_event_t *e)
 {
     (void)e;
-    limpiar_portada();
     if (vigilante != NULL) {
         lv_timer_del(vigilante);
         vigilante = NULL;
