@@ -205,3 +205,10 @@ void audio_progreso(int *segundos, int *largo)
     *segundos = pausa_pc ? 0 : (int)((hal_millis() - inicio_pc) / 1000);
     *largo = 180;
 }
+
+void audio_seek(int segundos)
+{
+    if (segundos < 0) segundos = 0;
+    if (segundos > 180) segundos = 180;
+    inicio_pc = hal_millis() - (uint32_t)segundos * 1000;
+}
