@@ -781,7 +781,10 @@ static void vigilar(lv_timer_t *t)
     (void)t;
     actualizar_portada();
     EstadoAudio estado = audio_estado();
-    if (pedida_repro && reproducida >= 0 && estado == AUDIO_PARADO) {
+    /* A paused decoder may temporarily report AUDIO_PARADO on some
+     * library/board combinations. Do not interpret that as end-of-file:
+     * keep the player screen and the selected track while paused. */
+    if (pedida_repro && reproducida >= 0 && estado == AUDIO_PARADO && !audio_en_pausa()) {
         /* файл доиграл: следующий mp3 этой папки, а их нет — стоп */
         int siguiente = -1;
         for (int i = reproducida + 1; i < num_entradas; i++) {
