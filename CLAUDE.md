@@ -49,7 +49,7 @@ The project has its own name, logo and visual identity. Do not use another produ
    - Generates the world map, regional maps and touch-zone indexes.
 3. Generated data is stored in `data/` and uploaded to the board's filesystem.
 
-Key shared modules now use English filenames, including `include/language.h`: `settings.*`, `data.*`, `time.*`, `light.*`, `alarms.*`, `time_zones.h`, `ui/battery.h`, and `ui/ui_*.cpp`. Hardware-specific implementations also use English names such as `display_esp32.cpp`, `files_esp32.cpp`, `update_esp32.cpp` and `my_stations_usb.cpp`.
+Key shared modules now use English filenames, including `include/language.h`: `settings.*`, `data.*`, `time.*`, `light.*`, `alarms.*`, `time_zones.h`, `ui/battery.h`, and `ui/ui_*.cpp`. Hardware-specific implementations also use English names such as `board.h`, `touch.h`, `display_esp32.cpp`, `files_esp32.cpp`, `network_esp32.cpp`, `system_esp32.cpp`, `update_esp32.cpp` and `my_stations_usb.cpp`.
 
 ### Firmware
 
