@@ -26,8 +26,13 @@ static void empezar(void)
     /* Safe boot: do not start a decoder or network stream during startup.
      * Automatic resume is temporarily disabled until the boot-loop cause is
      * confirmed on FNK0104. The saved station and track remain untouched. */
-    audio_preparar();
+    /* Do not initialise the I2S decoder during boot. It reserves DMA
+     * buffers and configures the ES8311 on the audio task's core; doing so
+     * while LVGL is building the first screen can trigger a reset on FNK0104.
+     * Playback creates the audio engine lazily when the user starts a stream. */
+    printf("[boot] startup complete; opening main menu without audio init\\n");
     nav_ir(PANT_MENU);
+    printf("[boot] main menu requested\\n");
 }
 
 /* ---------- First boot: language selection ---------- */
