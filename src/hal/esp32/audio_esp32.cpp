@@ -20,7 +20,13 @@
 #include <Arduino.h>
 #include <Audio.h>
 #include <LittleFS.h>
+#ifdef TARJETA_SDMMC
+#include <SD_MMC.h>
+#define FS_TARJETA SD_MMC
+#else
 #include <SD.h>
+#define FS_TARJETA SD
+#endif
 #include <WiFi.h>
 
 #include "es8311.h"
@@ -377,7 +383,7 @@ static void tarea_audio(void *parametro)
                     estado = AUDIO_ERROR;
                     modo_archivo = false;
                 } else {
-                    estado = audio->connecttoFS(SD, ruta) ? AUDIO_SONANDO : AUDIO_ERROR;
+                    estado = audio->connecttoFS(FS_TARJETA, ruta) ? AUDIO_SONANDO : AUDIO_ERROR;
                     if (estado == AUDIO_SONANDO) {
                         amplificador(true);
                     } else {
