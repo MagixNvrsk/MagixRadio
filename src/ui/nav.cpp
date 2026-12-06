@@ -8,7 +8,7 @@
 EstadoNav nav;
 
 #define MAX_PILA 8
-#define DURACION_ANIM 200 /* ms de la animación de cambio de pantalla */
+#define DURACION_ANIM 120 /* ms de la animación: más corta, los toques caen menos en «cambiando()» */
 
 static Pantalla pila[MAX_PILA];
 static int tope = -1;
@@ -99,8 +99,14 @@ void nav_reproducir(void)
 
 void nav_ir_al_pais(void)
 {
+    if (cambiando()) {
+        return;
+    }
     const Region *region = datos_region_de_pais(&nav.indice, nav.pais.codigo);
-    if (region == NULL || cambiando()) {
+    if (region == NULL) {
+        /* Страны нет на карте (случайная или своя станция с чужим кодом):
+         * не молчать, а показать глобус — иначе тап выглядит «умершим» */
+        nav_ir(PANT_MUNDO);
         return;
     }
     nav.region = *region;
