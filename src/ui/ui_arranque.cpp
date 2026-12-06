@@ -49,13 +49,13 @@ static void empezar(void)
 
 static void al_elegir_idioma(lv_event_t *e)
 {
-    bool espanol = (bool)(uintptr_t)lv_event_get_user_data(e);
-    ajustes_poner_idioma(espanol);
+    bool ruso = (bool)(uintptr_t)lv_event_get_user_data(e);
+    ajustes_poner_idioma(ruso);
     datos_cargar_indice(&nav.indice);  /* nombres de regiones en el idioma elegido */
     empezar();
 }
 
-static lv_obj_t *boton_idioma(lv_obj_t *pantalla, const char *texto, bool espanol, int y)
+static lv_obj_t *boton_idioma(lv_obj_t *pantalla, const char *texto, bool ruso, int y)
 {
     lv_obj_t *boton = lv_btn_create(pantalla);
     lv_obj_set_size(boton, 220, 56);
@@ -64,7 +64,7 @@ static lv_obj_t *boton_idioma(lv_obj_t *pantalla, const char *texto, bool espano
     lv_obj_set_style_bg_color(boton, lv_color_hex(COLOR_CABECERA), 0);
     lv_obj_set_style_border_color(boton, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_style_border_width(boton, 2, 0);
-    lv_obj_add_event_cb(boton, al_elegir_idioma, LV_EVENT_CLICKED, (void *)(uintptr_t)espanol);
+    lv_obj_add_event_cb(boton, al_elegir_idioma, LV_EVENT_CLICKED, (void *)(uintptr_t)ruso);
     lv_obj_t *etiqueta = lv_label_create(boton);
     lv_label_set_text(etiqueta, texto);
     lv_obj_set_style_text_font(etiqueta, &radio_28, 0);

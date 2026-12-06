@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Desktop internet radio with a **touch world map**: tap a region, pick a country, a station… and it plays. Built for the maker community: a cheap board, no servers of its own, no API keys, and easy to install. Interface in English and Spanish.
+Desktop internet radio with a **touch world map**: tap a region, pick a country, a station… and it plays. Built for the maker community: a cheap board, no servers of its own, no API keys, and easy to install. Interface in English and Russian.
 
 > **Status: works on the Freenove FNK0104.** The manual and the 3D case guide are still in progress.
 
@@ -55,7 +55,7 @@ The firmware is the same for both: install it once and it adapts to what you con
 - Stations that keep failing move to the end of the list, and come back when they play again.
 - **Update the stations from Settings**, without flashing.
 - Remembers the last station and the volume; sleep screen with a clock, the weather and air quality.
-- English or Spanish: chosen the first time it starts.
+- English or Russian: chosen on first boot.
 
 ## Boards
 

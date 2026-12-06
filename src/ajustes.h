@@ -1,7 +1,6 @@
 /**
- * Ajustes que se recuerdan entre sesiones: volumen, última emisora,
- * favoritos y tiempo de reposo. Se guardan como JSON a través de la HAL
- * (ajustes.json en el PC, NVS en la placa).
+ * Settings persisted between sessions: volume, last station, favourites,
+ * and sleep timeout. Stored as JSON through the hardware abstraction layer.
  */
 #pragma once
 
@@ -14,7 +13,7 @@
 #define MAX_FALLOS 40
 #define MAX_ALARMAS 5
 
-/* Emisora con el país al que pertenece */
+/* Station and its country */
 typedef struct {
     Emisora emisora;
     char pais[3];
@@ -31,7 +30,7 @@ typedef struct {
     EmisoraGuardada emisora;
 } Alarma;
 
-/* Emisora que no llegó a sonar: basta un resumen de su URL */
+/* Station that failed to play: only a URL fingerprint is needed */
 typedef struct {
     uint32_t resumen;
     uint8_t veces;
@@ -44,7 +43,7 @@ typedef struct {
     bool sonaba;              /* la última vez sonaba: si el usuario la paró, al
                                  arrancar (o tras un reinicio) no vuelve a sonar */
     bool idioma_elegido;      /* false: el primer arranque pregunta el idioma */
-    bool espanol;             /* idioma: true español, false inglés */
+    bool ruso;                /* true: Russian; false: English */
     uint8_t luz;              /* ModoLuz (luz.h): apagada, estado o al ritmo */
     uint8_t luz_brillo;       /* intensidad del LED: 0 baja, 1 media, 2 alta */
     bool salida_externa;      /* audio por un DAC externo (I2S) en lugar del altavoz */
@@ -77,7 +76,7 @@ void ajustes_cargar(void);
 void ajustes_guardar(void);
 
 /* Cambia el idioma de la interfaz y guarda */
-void ajustes_poner_idioma(bool espanol);
+void ajustes_poner_idioma(bool ruso);
 
 /* Recuerda la emisora que está sonando y guarda */
 void ajustes_recordar_ultima(const Emisora *emisora, const Pais *pais);

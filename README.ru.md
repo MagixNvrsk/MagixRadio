@@ -10,7 +10,7 @@
 
 **👉 https://magixnvrsk.github.io/radio-mundial/install/** — веб-установщик с русской прошивкой
 
-**📖 Руководство:** https://magixnvrsk.github.io/radio-mundial/manual/ (на английском) · [оригинальное, на испанском](https://adriancubasalvarez.github.io/radio-mundial/manual/es/)
+**📖 Руководство:** https://magixnvrsk.github.io/radio-mundial/manual/ (на английском) · [на русском](https://magixnvrsk.github.io/radio-mundial/manual/ru/)
 
 **🖨️ Корпус 3D:** [MakerWorld](https://makerworld.com/es/models/3568249) · [Printables](https://www.printables.com/model/1905906) (файлы также в [`carcasa/pequena`](carcasa/pequena))
 
@@ -52,7 +52,7 @@ python -m esptool --chip esp32s3 --port COM_ПОРТ --baud 921600 --before defa
 | Что нужно | Только комплект Freenove (и напечатанный корпус) | Базовая плюс DAC PCM5102A, 2 банки 18650 параллельно, маленький выключатель и более глубокая задняя крышка |
 | Звук | Встроенный динамик | Встроенный динамик или линейный выход (джек 3,5 мм) на усилитель, активные колонки или наушники |
 | Питание | USB-C | USB-C или аккумулятор с выключателем |
-| Инструкция | [Руководство](https://adriancubasalvarez.github.io/radio-mundial/manual/es/) | [Сборка с «рюкзаком»](https://adriancubasalvarez.github.io/radio-mundial/manual/es/mochila.html) · файлы в [`carcasa/dac`](carcasa/dac) и [`kit_dac`](kit_dac) |
+| Инструкция | [Руководство](https://adriancubasalvarez.github.io/radio-mundial/manual/es/) | [Сборка с «рюкзаком»](https://magixnvrsk.github.io/radio-mundial/manual/ru/backpack.html) · файлы в [`carcasa/dac`](carcasa/dac) и [`kit_dac`](kit_dac) |
 
 ## Где купить
 

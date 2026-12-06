@@ -1,12 +1,11 @@
 /**
- * Idioma de la interfaz: inglés (por defecto) o ruso.
- *
- * Uso: TR("Tap a region", "Выберите регион"). El inglés va siempre primero.
- * El idioma se elige en el primer arranque y se guarda en los ajustes.
+ * Interface language: English (default) or Russian.
+ * Use TR("Tap a region", "Выберите регион"); English always comes first.
+ * The language is selected on first boot and stored in user settings.
  */
 #pragma once
 
-/* true: ruso; false: inglés */
-extern bool idioma_es;
+/* true: Russian; false: English */
+extern bool language_ru;
 
-#define TR(en, ru) (idioma_es ? (ru) : (en))
+#define TR(en, ru) (language_ru ? (ru) : (en))

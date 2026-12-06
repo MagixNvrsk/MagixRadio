@@ -10,8 +10,8 @@
 
 Ajustes ajustes;
 
-/* Idioma de la interfaz (ver idioma.h); inglés por defecto */
-bool idioma_es = false;
+/* Interface language; English is the default. */
+bool language_ru = false;
 
 /* Copia de seguridad en la raíz de la tarjeta SD (si hay tarjeta). Sirve
  * para no perder favoritos al reflashear la placa o para pasarlos a otra
@@ -97,11 +97,11 @@ void ajustes_cargar(void)
     }
     ajustes.salida_externa = doc["salida_externa"] | false;
     ajustes.bateria_vista = doc["bateria_vista"] | false;
-    /* Idioma: "en" o "es"; si no está, el primer arranque lo pregunta */
+    /* Language: "en" or "ru". Accept legacy "es" as Russian. */
     const char *idioma = doc["idioma"] | "";
     ajustes.idioma_elegido = idioma[0] != '\0';
-    ajustes.espanol = strcmp(idioma, "es") == 0;
-    idioma_es = ajustes.espanol;
+    ajustes.ruso = (strcmp(idioma, "ru") == 0 || strcmp(idioma, "es") == 0);
+    language_ru = ajustes.ruso;
     if (doc["ultima"].is<JsonObjectConst>()) {
         de_json(doc["ultima"], &ajustes.ultima);
         ajustes.hay_ultima = ajustes.ultima.emisora.url[0] != '\0';
@@ -168,7 +168,7 @@ void ajustes_guardar(void)
     doc["salida_externa"] = ajustes.salida_externa;
     doc["bateria_vista"] = ajustes.bateria_vista;
     if (ajustes.idioma_elegido) {
-        doc["idioma"] = ajustes.espanol ? "es" : "en";
+        doc["idioma"] = ajustes.ruso ? "ru" : "en";
     }
     if (ajustes.hay_ultima) {
         a_json(doc["ultima"].to<JsonObject>(), &ajustes.ultima);
@@ -221,11 +221,11 @@ void ajustes_guardar(void)
     free(texto);
 }
 
-void ajustes_poner_idioma(bool espanol)
+void ajustes_poner_idioma(bool ruso)
 {
-    ajustes.espanol = espanol;
+    ajustes.ruso = ruso;
     ajustes.idioma_elegido = true;
-    idioma_es = espanol;
+    language_ru = ruso;
     ajustes_guardar();
 }
 

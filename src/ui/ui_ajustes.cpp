@@ -116,10 +116,10 @@ static void al_cerrar(lv_event_t *e)
 
 static void al_elegir_idioma(lv_event_t *e)
 {
-    bool espanol = (bool)(uintptr_t)lv_event_get_user_data(e);
+    bool ruso = (bool)(uintptr_t)lv_event_get_user_data(e);
     cerrar();
-    if (espanol != ajustes.espanol) {
-        ajustes_poner_idioma(espanol);
+    if (ruso != ajustes.ruso) {
+        ajustes_poner_idioma(ruso);
         datos_cargar_indice(&nav.indice);  /* nombres de regiones en el nuevo idioma */
         nav_reiniciar();                   /* rehace el mapamundi con los textos nuevos */
     }
@@ -405,8 +405,8 @@ void ui_ajustes_abrir(void)
 
     /* Botones grandes, a la izquierda, en dos columnas */
     const lv_coord_t x1 = X_IZQUIERDA, x2 = X_IZQUIERDA + ANCHO_BOTON + SEPARACION;
-    boton_en(x1, Y_FILA(0), ANCHO_BOTON, ajustes.espanol ? "Русский" : "English", false, al_elegir_idioma,
-             (void *)(uintptr_t)!ajustes.espanol);
+    boton_en(x1, Y_FILA(0), ANCHO_BOTON, ajustes.ruso ? "Русский" : "English", false, al_elegir_idioma,
+             (void *)(uintptr_t)!ajustes.ruso);
     boton_en(x2, Y_FILA(0), ANCHO_BOTON, TR(LV_SYMBOL_BELL " Alarms", LV_SYMBOL_BELL " Будильники"), false,
              al_alarmas);
     /* El botón de la WiFi dice la señal (dBm) si está conectada */

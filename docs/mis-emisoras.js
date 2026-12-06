@@ -76,39 +76,9 @@ const TEXTOS = {
     nota: "Некоторые станции http:// могут не звучать в браузере; радио всё равно их воспроизведёт.",
     cambios: "Есть несохранённые изменения",
   },
-  es: {
-    conectar: "Conectar con la radio",
-    conectando: "Conectando… elige el puerto de la radio en la ventana del navegador.",
-    esperando: "Esperando a que responda la radio…",
-    conectada: "Conectada. Estas son las emisoras guardadas en tu radio:",
-    sinRespuesta: "La radio no responde. Instala arriba la última versión y prueba otra vez.",
-    ocupado: "El puerto está ocupado. Cierra la ventana de instalación (u otros programas que usen la radio) y prueba otra vez.",
-    noSoportado: "Tu navegador no puede hablar con la radio: usa Chrome o Edge en un ordenador.",
-    vacia: "Aún no hay emisoras. Busca abajo o pega una URL.",
-    buscar: "Busca por nombre (p. ej. jazz, BBC, Radio Nacional)",
-    botonBuscar: "Buscar",
-    buscando: "Buscando…",
-    sinResultados: "No hay emisoras que la radio pueda reproducir.",
-    errorBusqueda: "El buscador de emisoras no está disponible ahora. Prueba más tarde.",
-    escuchar: "▶ Escuchar",
-    parar: "■ Parar",
-    anadir: "+ Añadir",
-    quitar: "Quitar",
-    nombre: "Nombre",
-    url: "URL del stream (http:// o https://)",
-    anadirUrl: "Añadir URL",
-    guardar: "Guardar en la radio",
-    guardando: "Guardando…",
-    guardado: (n) => `Guardado: ${n} emisora${n === 1 ? "" : "s"}. En la radio: Buscar › Mis emisoras.`,
-    errorGuardar: "No se pudo guardar en la radio. Revisa el cable y prueba otra vez.",
-    llena: `La lista está llena (${MAX} emisoras).`,
-    repetida: "Esa emisora ya está en tu lista.",
-    urlMala: "La URL debe empezar por http:// o https:// (y tener menos de 256 caracteres).",
-    nota: "En el navegador puede que no se oigan algunas emisoras http://; la radio las reproduce igual.",
-    cambios: "Cambios sin guardar",
-  },
 };
-const T = TEXTOS[document.documentElement.lang] || TEXTOS.en;
+const lang = (document.documentElement.lang || navigator.language || "en").toLowerCase();
+const T = lang.startsWith("ru") ? TEXTOS.ru : TEXTOS.en;
 
 const $ = (id) => document.getElementById(id);
 let puerto = null, escritor = null, lineas = [], esperas = [];
