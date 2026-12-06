@@ -335,17 +335,12 @@ static void al_mover_volumen(lv_event_t *e)
 /* La fila inferior queda reservada para volumen y temporizador. */
 static void colocar_volumen(void)
 {
-    lv_coord_t reserva = bateria_hay() ? bateria_reserva_ancho() : 0;
-    /* Нижняя панель: широкий регулятор и отдельная зона таймера. */
-        /* Всё помещается в нижнюю строку экрана 320x240. */
-    lv_coord_t x = (reserva > 0 ? reserva : 0) + 8;
-    lv_coord_t ancho = 185 - (reserva > 0 ? reserva : 0);
-    if (ancho < 110) ancho = 110;
-    lv_obj_set_width(barra_volumen, ancho);
-    lv_obj_set_pos(icono_volumen, x, 211);
-    lv_obj_set_pos(barra_volumen, x + 27, 219);
-    lv_obj_set_pos(etiqueta_volumen, x + 27 + ancho + 5, 211);
-    if (icono_dormir != NULL) lv_obj_set_pos(icono_dormir, 267, 211);
+    /* Широкий регулятор на всю доступную ширину; таймер убран с экрана. */
+    lv_obj_set_pos(icono_volumen, 8, 211);
+    lv_obj_set_pos(barra_volumen, 38, 219);
+    lv_obj_set_width(barra_volumen, PANTALLA_ANCHO - 82);
+    lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 211);
+    if (icono_dormir != NULL) lv_obj_add_flag(icono_dormir, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void al_borrar(lv_event_t *e)
@@ -566,12 +561,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_style_text_font(etiqueta_volumen, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_TEXTO), 0);
 
-    icono_dormir = lv_label_create(pantalla);
-    lv_obj_set_style_text_font(icono_dormir, &radio_14, 0);
-    lv_obj_set_style_text_color(icono_dormir, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_add_flag(icono_dormir, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(icono_dormir, al_pulsar_dormir, LV_EVENT_CLICKED, NULL);
-    pintar_dormir();
+    icono_dormir = NULL; /* El control Zz se elimina de la pantalla de radio. */
 
     volumen_reserva = -1;
     colocar_volumen();
