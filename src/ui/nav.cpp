@@ -16,6 +16,7 @@ static int tope = -1;
 static lv_obj_t *construir(Pantalla pantalla)
 {
     switch (pantalla) {
+    case PANT_MENU:     return pantalla_menu();
     case PANT_MUNDO:    return pantalla_mundo();
     case PANT_REGION:   return pantalla_region();
     case PANT_PAISES:   return pantalla_paises();
@@ -103,10 +104,11 @@ void nav_ir_al_pais(void)
         return;
     }
     nav.region = *region;
-    pila[0] = PANT_MUNDO;
-    pila[1] = PANT_REGION;
-    pila[2] = PANT_EMISORAS;
-    tope = 2;
+    pila[0] = PANT_MENU;
+    pila[1] = PANT_MUNDO;
+    pila[2] = PANT_REGION;
+    pila[3] = PANT_EMISORAS;
+    tope = 3;
     mostrar(PANT_EMISORAS, LV_SCR_LOAD_ANIM_MOVE_RIGHT);
 }
 
@@ -121,8 +123,8 @@ void nav_reiniciar(void)
     /* Sin pasar por nav_ir(): la carga de la pantalla vacía aún «está en
      * marcha» y nav_ir() la ignoraría */
     tope = 0;
-    pila[0] = PANT_MUNDO;
-    mostrar(PANT_MUNDO, LV_SCR_LOAD_ANIM_FADE_ON);
+    pila[0] = PANT_MENU;
+    mostrar(PANT_MENU, LV_SCR_LOAD_ANIM_FADE_ON);
 }
 
 void nav_atras(void)

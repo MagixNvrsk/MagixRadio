@@ -169,6 +169,13 @@ static void al_pulsar_favoritos(lv_event_t *e)
     nav_ir(PANT_FAVORITOS);
 }
 
+/* Короткий тап по шапке — главное меню (долгое — настройки) */
+static void al_menu(lv_event_t *e)
+{
+    (void)e;
+    nav_ir(PANT_MENU);
+}
+
 static void al_mantener_cabecera(lv_event_t *e)
 {
     (void)e;
@@ -217,6 +224,7 @@ lv_obj_t *pantalla_mundo(void)
     /* Mantener pulsado el logo o el título 2 segundos abre los ajustes
      * (idioma y red WiFi) */
     lv_obj_add_flag(cabecera, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(cabecera, al_menu, LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(cabecera, al_mantener_cabecera, LV_EVENT_LONG_PRESSED, NULL);
 
     /* El pie se crea antes que el mapa por si falta el mapa */

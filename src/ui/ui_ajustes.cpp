@@ -153,14 +153,6 @@ static void al_wifi(lv_event_t *e)
     nav_ir(PANT_RED);  /* скан сетей на самой радио; портал по QR — из его шапки */
 }
 
-/* Плеер mp3 с карты памяти */
-static void al_archivos(lv_event_t *e)
-{
-    (void)e;
-    cerrar();
-    nav_ir(PANT_ARCHIVOS);
-}
-
 /* Texto del botón de la luz según el modo elegido */
 static const char *texto_luz(void)
 {
@@ -438,7 +430,6 @@ void ui_ajustes_abrir(void)
     boton_en(X_ICONOS, Y_FILA(1), ANCHO_ICONO, LV_SYMBOL_DOWNLOAD, false, al_actualizar);
     lv_obj_t *salida = boton_en(X_ICONOS, Y_FILA(2), ANCHO_ICONO, texto_salida(), ajustes.salida_externa,
                                 al_salida);
-    boton_en(X_ICONOS, Y_FILA(3), ANCHO_ICONO, LV_SYMBOL_AUDIO, false, al_archivos);
     if (ajustes.salida_externa) {
         lv_obj_set_style_text_font(lv_obj_get_child(salida, 0), &radio_14, 0);
     }
