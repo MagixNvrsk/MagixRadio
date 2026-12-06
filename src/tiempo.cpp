@@ -9,10 +9,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define CADA_MS        (30UL * 60 * 1000)  /* una descarga cada 30 minutos */
-#define REINTENTO_MS   (2UL * 60 * 1000)   /* si falla, otra vez a los 2 minutos */
+#define CADA_MS        (30UL * 60 * 1000)  /* download every 30 minutes */
+#define REINTENTO_MS   (2UL * 60 * 1000)   /* retry after 2 minutes on failure */
 
-/* Iconos de FontAwesome 5 (los lleva la fuente de símbolos de la radio) */
+/* Font Awesome 5 icons (included in the radio's symbol font). */
 #define ICONO_SOL          "\xEF\x86\x85"  /* f185 */
 #define ICONO_LUNA         "\xEF\x86\x86"  /* f186 */
 #define ICONO_NUBE         "\xEF\x83\x82"  /* f0c2 */
@@ -24,19 +24,19 @@
 #define ICONO_RAYO         "\xEF\x83\xA7"  /* f0e7 */
 #define ICONO_NIEBLA       "\xEF\x9D\x9F"  /* f75f */
 
-static Tiempo actual;              /* lo que ve la interfaz */
-static Tiempo nuevo;               /* lo que rellena la tarea de fondo */
-static volatile bool hay_nuevo;    /* la tarea terminó con datos nuevos */
+static Tiempo actual;              /* Data displayed by the UI. */
+static Tiempo nuevo;               /* Data populated by the background task. */
+static volatile bool hay_nuevo;    /* The task has finished with new data. */
 static volatile bool descargando;
-static int zona_segundos;          /* diferencia con la hora universal */
+static int zona_segundos;          /* offset from UTC */
 static uint32_t proxima_ms;
 static bool primera = true;
 
-/* Ubicación por la IP (una vez por arranque: la radio no se mueve) o la
- * ciudad elegida en Ajustes */
+/* Location from the IP address (once per boot; the radio does not move),
+ * or the city selected in Settings. */
 static float latitud, longitud;
 static bool hay_ubicacion;
-static volatile bool reubicar;     /* cambió en Ajustes: volver a ubicar */
+static volatile bool reubicar;     /* Changed in Settings: determine the location again. */
 
 static bool pedir_json(const char *url, JsonDocument &doc)
 {
