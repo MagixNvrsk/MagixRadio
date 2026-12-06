@@ -406,6 +406,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_add_event_cb(titulo_cabecera, al_tocar_pais, LV_EVENT_CLICKED, NULL);
     lv_obj_set_ext_click_area(titulo_cabecera, 8);
     lv_obj_t *favorito = comun_boton_cabecera(cabecera, SIMBOLO_ESTRELLA, al_pulsar_favorito);
+    lv_obj_align(favorito, LV_ALIGN_RIGHT_MID, -44, 0);
     icono_favorito = lv_obj_get_child(favorito, 0);
 
     etiqueta_nombre = crear_texto(pantalla, &radio_28, COLOR_TEXTO, ALTO_CABECERA + 14);

@@ -447,8 +447,9 @@ lv_obj_t *pantalla_red(void)
 
     lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Wi-Fi", "Wi-Fi"), true, NULL);
     lv_obj_t *boton_portal = comun_boton_cabecera(cabecera, LV_SYMBOL_WIFI, al_portal);
-    lv_obj_align(boton_portal, LV_ALIGN_RIGHT_MID, -44, 0);
-    comun_boton_cabecera(cabecera, LV_SYMBOL_REFRESH, al_refrescar);
+    lv_obj_align(boton_portal, LV_ALIGN_RIGHT_MID, -88, 0);
+    lv_obj_t *refrescar = comun_boton_cabecera(cabecera, LV_SYMBOL_REFRESH, al_refrescar);
+    lv_obj_align(refrescar, LV_ALIGN_RIGHT_MID, -44, 0);
 
     escaneando = true;
     hal_red_scan();

@@ -195,6 +195,11 @@ bool audio_archivo_sonando(void)
     return archivo_pc && !pausa_pc;
 }
 
+const char *audio_ultimo_aviso(void)
+{
+    return "";
+}
+
 void audio_progreso(int *segundos, int *largo)
 {
     *segundos = pausa_pc ? 0 : (int)((hal_millis() - inicio_pc) / 1000);

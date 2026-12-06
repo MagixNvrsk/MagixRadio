@@ -2,6 +2,7 @@
 #include "bateria.h"
 #include "nav.h"
 #include "hal.h"
+#include "ui.h"
 #include "imagen.h"
 
 #include <ctype.h>
@@ -32,6 +33,13 @@ static void al_pulsar_atras(lv_event_t *e)
 {
     (void)e;
     nav_atras();
+}
+
+/* Тушит экран целиком (звук продолжает играть); касание включает обратно */
+static void al_apagar_pantalla(lv_event_t *e)
+{
+    (void)e;
+    reposo_apagar();
 }
 
 /* Botón de cabecera: 44 px de ancho para que se acierte con el dedo */
@@ -90,10 +98,14 @@ lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, 
             lv_obj_align(img, LV_ALIGN_LEFT_MID, 6, 0);
             x_titulo = 6 + mini->header.w + 6;
         }
-        /* Hueco a la derecha para tres botones de cabecera */
-        lv_obj_set_width(etiqueta, PANTALLA_ANCHO - x_titulo - 3 * 44);
+        /* Право на четыре кнопки шапки: три свои экрана + тушить экран */
+        lv_obj_set_width(etiqueta, PANTALLA_ANCHO - x_titulo - 4 * 44);
         lv_obj_align(etiqueta, LV_ALIGN_LEFT_MID, x_titulo, 0);
     }
+
+    /* Отключение экрана: звук продолжает играть; любое касание включает */
+    lv_obj_t *apagar = boton_cabecera(cabecera, LV_SYMBOL_EYE_CLOSE, al_apagar_pantalla);
+    lv_obj_align(apagar, LV_ALIGN_RIGHT_MID, 0, 0);
 
     if (titulo != NULL) {
         *titulo = etiqueta;

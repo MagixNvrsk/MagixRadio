@@ -223,11 +223,12 @@ lv_obj_t *pantalla_mundo(void)
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
     lv_obj_t *cabecera = comun_cabecera(pantalla, "Radio Mundial", false, NULL);
-    comun_boton_cabecera(cabecera, SIMBOLO_ALEATORIO, al_pulsar_aleatoria);
+    lv_obj_t *aleatoria = comun_boton_cabecera(cabecera, SIMBOLO_ALEATORIO, al_pulsar_aleatoria);
+    lv_obj_align(aleatoria, LV_ALIGN_RIGHT_MID, -44, 0);
     lv_obj_t *favoritos = comun_boton_cabecera(cabecera, SIMBOLO_ESTRELLA, al_pulsar_favoritos);
-    lv_obj_align(favoritos, LV_ALIGN_RIGHT_MID, -44, 0);
+    lv_obj_align(favoritos, LV_ALIGN_RIGHT_MID, -88, 0);
     lv_obj_t *buscar = comun_boton_cabecera(cabecera, SIMBOLO_BUSCAR, al_pulsar_buscar);
-    lv_obj_align(buscar, LV_ALIGN_RIGHT_MID, -88, 0);
+    lv_obj_align(buscar, LV_ALIGN_RIGHT_MID, -132, 0);
 
     /* Mantener pulsado el logo o el título 2 segundos abre los ajustes
      * (idioma y red WiFi) */

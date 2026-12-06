@@ -15,6 +15,9 @@ void reposo_iniciar(void);
 /* Quita la pantalla de reposo si está puesta */
 void reposo_despertar(void);
 
+/* Тушит экран целиком (звук продолжает играть); любое касание включает */
+void reposo_apagar(void);
+
 /* Aviso a pantalla completa de una alarma sonando */
 void alarma_mostrar(int hora, int minuto);
 
