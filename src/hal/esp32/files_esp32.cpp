@@ -282,74 +282,92 @@ bool hal_mis_emisoras_guardar(const char *json)
     return escritos > 0;
 }
 
-/* ---------- Перечень папок и mp3 (для плеера с карты) ---------- */
+/* ---------- Перечень папок и мультимедиа на SD ---------- */
 
-int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max)
+static bool extension_is(const char *name, const char *ext)
 {
-    if (!sd_montada) {
-        return -1;
-    }
-    char ruta[96];
+    size_t n = strlen(name), e = strlen(ext);
+    return n > e && strcasecmp(name + n - e, ext) == 0;
+}
+
+int hal_sd_medias(const char *dir, char entradas[][72], uint8_t tipo[], int max)
+{
+    if (!sd_montada || max <= 0) return sd_montada ? 0 : -1;
+    char ruta[120];
     const char *directorio = dir == NULL ? "" : dir;
-    if (directorio[0] == '\0') {
-        strcpy(ruta, "/");
-    } else if (directorio[0] == '/') {
-        snprintf(ruta, sizeof(ruta), "%s", directorio);
-    } else {
-        snprintf(ruta, sizeof(ruta), "/%s", directorio);
-    }
+    if (directorio[0] == '\0') strcpy(ruta, "/");
+    else if (directorio[0] == '/') snprintf(ruta, sizeof(ruta), "%s", directorio);
+    else snprintf(ruta, sizeof(ruta), "/%s", directorio);
+
     File carpeta = TARJETA.open(ruta);
-    if (!carpeta || !carpeta.isDirectory()) {
-        return -1;
-    }
+    if (!carpeta || !carpeta.isDirectory()) return -1;
+
     static char nombres[96][72];
     static uint8_t tipos[96];
     int n = 0;
     File f;
     while ((f = carpeta.openNextFile()) && n < 96) {
-        char nombre[64];
-        const char *nombre_completo = f.name();
-        const char *base = strrchr(nombre_completo, '/');
-        base = base != NULL ? base + 1 : nombre_completo;
+        char nombre[72];
+        const char *full = f.name();
+        const char *base = strrchr(full, '/');
+        base = base != NULL ? base + 1 : full;
         strncpy(nombre, base, sizeof(nombre) - 1);
         nombre[sizeof(nombre) - 1] = '\0';
-        bool es_carpeta = f.isDirectory();
+        bool folder = f.isDirectory();
         f.close();
-        if (nombre[0] == '\0' || nombre[0] == '.') {
-            continue;  /* скрытые и служебные */
-        }
-        int largo = strlen(nombre);
-        if (!es_carpeta) {
-            if (largo < 4 || strcasecmp(nombre + largo - 4, ".mp3") != 0) {
-                continue;  /* не mp3 */
-            }
-        }
-        strncpy(nombres[n], nombre, sizeof(nombres[0]) - 1);
-        nombres[n][sizeof(nombres[0]) - 1] = '\0';
-        tipos[n] = es_carpeta ? 0 : 1;
-        n++;
+        if (!nombre[0] || nombre[0] == '.') continue;
+
+        uint8_t type;
+        if (folder) type = HAL_SD_CARPETA;
+        else if (extension_is(nombre, ".mp3")) type = HAL_SD_MP3;
+        else if (extension_is(nombre, ".jpg") || extension_is(nombre, ".jpeg")) type = HAL_SD_JPEG;
+        else if (extension_is(nombre, ".avi")) type = HAL_SD_AVI;
+        else continue;
+
+        strncpy(nombres[n], nombre, sizeof(nombres[n]) - 1);
+        nombres[n][sizeof(nombres[n]) - 1] = '\0';
+        tipos[n++] = type;
     }
     carpeta.close();
-    /* Папки раньше файлов, внутри — по алфавиту (без учёта регистра) */
+
     for (int i = 1; i < n; i++) {
-        char tmp[72];
-        strcpy(tmp, nombres[i]);
-        uint8_t tp = tipos[i];
+        char name[72];
+        strcpy(name, nombres[i]);
+        uint8_t type = tipos[i];
         int j = i - 1;
-        while (j >= 0 && (tipos[j] > tp || (tipos[j] == tp && strcasecmp(nombres[j], tmp) > 0))) {
+        while (j >= 0 && (tipos[j] > type ||
+               (tipos[j] == type && strcasecmp(nombres[j], name) > 0))) {
             strcpy(nombres[j + 1], nombres[j]);
             tipos[j + 1] = tipos[j];
-            j--;
+            --j;
         }
-        strcpy(nombres[j + 1], tmp);
-        tipos[j + 1] = tp;
+        strcpy(nombres[j + 1], name);
+        tipos[j + 1] = type;
     }
-    int m = n < max ? n : max;
-    for (int i = 0; i < m; i++) {
+
+    int count = n < max ? n : max;
+    for (int i = 0; i < count; i++) {
         strcpy(entradas[i], nombres[i]);
         tipo[i] = tipos[i];
     }
-    return m;
+    return count;
+}
+
+/* El navegador musical conserva su contrato anterior: carpetas + MP3. */
+int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int max)
+{
+    char nombres[96][72];
+    uint8_t tipos[96];
+    int count = hal_sd_medias(dir, nombres, tipos, 96);
+    if (count < 0) return count;
+    int out = 0;
+    for (int i = 0; i < count && out < max; i++) {
+        if (tipos[i] == HAL_SD_CARPETA || tipos[i] == HAL_SD_MP3) {
+            strcpy(entradas[out], nombres[i]);
+            tipo[out++] = tipos[i] == HAL_SD_CARPETA ? 0 : 1;
+        }
+    }
+    return out;
 }
 
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
