@@ -43,6 +43,8 @@ typedef struct {
     bool sonaba;              /* whether playback was active at shutdown */
     uint8_t modo_ultimo;      /* 1 = internet radio, 2 = SD MP3 */
     char ultimo_mp3[256];     /* full path of the last selected SD track */
+    char ultima_foto[160];    /* full path of the last selected SD photo */
+    char ultimo_video[160];   /* full path of the last selected SD video */
     bool idioma_elegido;      /* false: ask for the language on first startup */
     bool ruso;                /* true: Russian; false: English */
     uint8_t luz;              /* ModoLuz (luz.h): apagada, estado o al ritmo */
