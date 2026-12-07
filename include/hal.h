@@ -287,6 +287,7 @@ bool audio_pcm_escribir(const int16_t *samples, size_t count);
 void audio_pcm_pausar(bool pausa);
 void audio_pcm_detener(void);
 uint32_t audio_pcm_muestras_reproducidas(void);
+bool audio_pcm_activo(void);
 bool audio_pcm_drenado(void);
 
 /* ---------- MP3 с карты памяти ---------- */
