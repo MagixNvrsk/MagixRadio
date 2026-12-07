@@ -754,6 +754,7 @@ static void video_frame_cb(lv_timer_t *timer)
     if (video_audio_available && !audio_pcm_activo()) {
         if (hal_millis() - video_pcm_start_ms < 3000U) return;
         video_audio_available = false;
+        audio_pcm_detener();
         video_audio_stopped = true;
         video_frame_pending = false;
         video_end_pending = false;
