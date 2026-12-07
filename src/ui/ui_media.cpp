@@ -521,6 +521,7 @@ static lv_timer_t *video_frame_timer;
 static bool video_playing;
 static bool video_fullscreen;
 static bool video_audio_available;
+static bool video_audio_stopped;
 static char video_audio_path[160];
 static int video_position = -1;
 static AviReaderInfo video_info;
@@ -600,6 +601,7 @@ static void video_release_resources(void)
     avi_reader_close();
     audio_parar();
     video_audio_available = false;
+    video_audio_stopped = true;
     video_audio_path[0] = 0;
     reposo_bloquear(false);
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
@@ -704,6 +706,7 @@ static void video_frame_cb(lv_timer_t *timer)
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
         audio_parar();
+        video_audio_stopped = true;
         return;
     }
     if (!video_decode(jpeg, jpeg_size)) {
@@ -715,6 +718,7 @@ static void video_frame_cb(lv_timer_t *timer)
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
         audio_parar();
+        video_audio_stopped = true;
         return;
     }
     if (video_progress != NULL && video_info.total_frames > 0 &&
@@ -739,6 +743,7 @@ static void video_stop_event(lv_event_t *e)
     (void)e;
     video_playing = false;
     audio_parar();
+    video_audio_stopped = true;
     video_set_play_icon();
     if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
     video_show_controls();
@@ -784,17 +789,17 @@ static void video_toggle_event(lv_event_t *e)
     (void)e;
     video_playing = !video_playing;
     if (video_audio_available) {
-        if (audio_modo_archivo()) {
+        if (!video_audio_stopped) {
+            /* Also queues correctly while the MP3 file is still opening. */
             audio_pausa();
         } else {
-            /* Reopen the sidecar after Stop, or if the user resumes before
-             * the audio task has switched into local-file mode. */
             audio_reproducir_archivo(video_audio_path);
             int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
             uint32_t frame = video_info.total_frames > 0
                 ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
             uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
             audio_seek((int)seconds);
+            video_audio_stopped = false;
         }
     }
     video_set_play_icon();
@@ -841,6 +846,7 @@ static void video_open(int file_index)
     video_pixels = NULL;
     video_fullscreen = false;
     video_audio_available = false;
+    video_audio_stopped = true;
     video_audio_path[0] = 0;
     media_volume_icon = NULL;
     media_volume_slider = NULL;
@@ -869,6 +875,7 @@ static void video_open(int file_index)
     if (opened && audio_file != NULL) {
         hal_sd_archivo_cerrar(audio_file);
         video_audio_available = true;
+        video_audio_stopped = false;
         strncpy(video_audio_path, audio_path, sizeof(video_audio_path) - 1);
         video_audio_path[sizeof(video_audio_path) - 1] = 0;
         audio_reproducir_archivo(video_audio_path);
