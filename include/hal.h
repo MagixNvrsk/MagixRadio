@@ -44,6 +44,8 @@ bool hal_fecha(int *anio, int *mes, int *dia, int *dia_semana);
  * invierno): la radio la saca de la previsión del tiempo de su ubicación.
  * En el simulador no hace nada (usa la hora del PC). */
 void hal_zona_horaria(int segundos);
+/* Apply a complete POSIX timezone rule, including automatic DST transitions. */
+void hal_zona_horaria_regla(const char *regla);
 
 /* Hora en otra zona (regla POSIX, como las de zonas.h). false si aún no se
  * sabe la hora o en el simulador. */
