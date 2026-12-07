@@ -37,6 +37,7 @@ static lv_obj_t *list;
 static lv_obj_t *title;
 static lv_obj_t *hint;
 static lv_obj_t *photo_image;
+static lv_obj_t *photo_viewer;
 static lv_obj_t *photo_status;
 static lv_obj_t *photo_play_button;
 static char directory[120];
@@ -128,7 +129,7 @@ static void media_volume_controls(lv_obj_t *parent)
 }
 static void photo_screen_deleted(lv_event_t *e)
 {
-    (void)e;
+    if (e != NULL && lv_event_get_target(e) != photo_viewer) return;
     if (photo_timer != NULL) {
         lv_timer_del(photo_timer);
         photo_timer = NULL;
@@ -137,6 +138,7 @@ static void photo_screen_deleted(lv_event_t *e)
     photo_image = NULL;
     photo_status = NULL;
     photo_play_button = NULL;
+    photo_viewer = NULL;
 }
 
 static bool photo_decode(const char *path)
@@ -307,6 +309,8 @@ static void photo_stop_event(lv_event_t *e)
 
 static void photo_open(int file_index)
 {
+    if (photo_timer != NULL) { lv_timer_del(photo_timer); photo_timer = NULL; }
+    photo_free_pixels();
     photo_position = -1;
     for (int i = 0; i < display_count; ++i) {
         if (display_map[i] == file_index) {
@@ -323,6 +327,7 @@ static void photo_open(int file_index)
     hint = NULL;
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
+    photo_viewer = viewer;
     comun_cabecera(viewer, TR("Photo", "Фото"), false, &title);
 
     photo_image = lv_img_create(viewer);
