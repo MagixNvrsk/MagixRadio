@@ -10,6 +10,9 @@
  * antes de construir la primera pantalla) */
 void bateria_iniciar(void);
 
+/* Muestra u oculta los indicadores de batería y WiFi. */
+void bateria_mostrar(bool mostrar);
+
 /* Pone los iconos por delante de las capas que tapan toda la pantalla (la
  * del reposo) para que se sigan viendo en la esquina, o los devuelve a su
  * sitio, debajo de ellas. No cambia su posición: siguen anclados a la
