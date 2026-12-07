@@ -544,7 +544,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_style_text_color(ico_stop, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_set_pos(stop, 216, 158);
     lv_obj_t *browse = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_20, al_pulsar_obzor, &ico_browse);
-    lv_label_set_text(ico_browse, "≡");
+    lv_label_set_text(ico_browse, LV_SYMBOL_DIRECTORY);
     lv_obj_set_style_text_color(ico_browse, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_set_pos(browse, 266, 158);
     /* Громкость и таймер — отдельная нижняя панель. */
