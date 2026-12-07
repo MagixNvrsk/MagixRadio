@@ -444,6 +444,68 @@ bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam)
     return buscar_primero_rec("", tipo, ruta, tam, 0);
 }
 
+/* Recorre la tarjeta completa sin limitarse a la carpeta de la última foto.
+ * Se mantienen abiertos los iteradores de directorio durante la recursión;
+ * así no hacen falta grandes matrices temporales en la pila de la tarea LVGL. */
+static void recopilar_fotos_rec(const char *dir, char rutas[][160], int max,
+                                int *cantidad, uint8_t profundidad)
+{
+    if (profundidad > 5 || *cantidad >= max) return;
+    String ruta_dir = (dir == NULL || dir[0] == '\0')
+        ? String("/") : String("/") + dir;
+    File carpeta = TARJETA.open(ruta_dir);
+    if (!carpeta || !carpeta.isDirectory()) {
+        if (carpeta) carpeta.close();
+        return;
+    }
+
+    File entrada;
+    while (*cantidad < max && (entrada = carpeta.openNextFile())) {
+        char nombre[72];
+        const char *completo = entrada.name();
+        const char *base = strrchr(completo, '/');
+        base = base != NULL ? base + 1 : completo;
+        strncpy(nombre, base, sizeof(nombre) - 1);
+        nombre[sizeof(nombre) - 1] = '\0';
+        bool es_carpeta = entrada.isDirectory();
+        entrada.close();
+        if (nombre[0] == '\0' || nombre[0] == '.') continue;
+
+        char relativa[192];
+        if (dir == NULL || dir[0] == '\0')
+            snprintf(relativa, sizeof(relativa), "%s", nombre);
+        else
+            snprintf(relativa, sizeof(relativa), "%s/%s", dir, nombre);
+
+        if (es_carpeta) {
+            recopilar_fotos_rec(relativa, rutas, max, cantidad, profundidad + 1);
+        } else if (extension_is(nombre, ".jpg") || extension_is(nombre, ".jpeg")) {
+            snprintf(rutas[*cantidad], 160, "/%s", relativa);
+            (*cantidad)++;
+        }
+    }
+    carpeta.close();
+}
+
+int hal_sd_fotos(char rutas[][160], int max)
+{
+    if (!sd_montada || rutas == NULL || max <= 0) return 0;
+    int cantidad = 0;
+    recopilar_fotos_rec("", rutas, max, &cantidad, 0);
+    /* Orden estable para que el recorrido sea predecible entre reinicios. */
+    for (int i = 1; i < cantidad; ++i) {
+        char actual[160];
+        strcpy(actual, rutas[i]);
+        int j = i - 1;
+        while (j >= 0 && strcasecmp(rutas[j], actual) > 0) {
+            strcpy(rutas[j + 1], rutas[j]);
+            --j;
+        }
+        strcpy(rutas[j + 1], actual);
+    }
+    return cantidad;
+}
+
 /* Abrir un fichero de la SD sin cargarlo entero en memoria. */
 struct HalSdArchivo {
     File f;
