@@ -71,6 +71,7 @@ static uint32_t pcm_frecuencia_pedida = 22050;
 static volatile bool pcm_activo;
 static volatile bool pcm_pausado;
 static volatile uint32_t pcm_muestras_pendientes;
+static volatile uint32_t pcm_muestras_escritas;
 
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
@@ -456,6 +457,7 @@ static void tarea_audio(void *parametro)
                 }
                 poner_volumen(audio, volumen_actual);
                 pcm_muestras_pendientes = 0;
+                pcm_muestras_escritas = 0;
                 pcm_activo = true;
                 pcm_pausado = false;
                 estado = AUDIO_SONANDO;
@@ -591,7 +593,7 @@ static void tarea_audio(void *parametro)
                     pcm_muestras_pendientes += (uint32_t)muestras;
                     for (size_t i = 0; i < muestras; ++i) {
                         int16_t stereo[2] = {mono[i], mono[i]};
-                        (void)audio->playSample(stereo);
+                        if (audio->playSample(stereo)) pcm_muestras_escritas++;
                         pcm_muestras_pendientes--;
                     }
                 } else {
@@ -813,6 +815,16 @@ void audio_pcm_detener(void)
     pcm_start_pedido = false;
     pcm_pause_pedido = false;
     xSemaphoreGive(cerrojo);
+}
+
+uint32_t audio_pcm_muestras_reproducidas(void)
+{
+    uint32_t written = pcm_muestras_escritas;
+    size_t buffered = 0;
+    if (!pcm_activo || i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) != ESP_OK)
+        return written;
+    uint32_t pending_frames = (uint32_t)(buffered / 4U); /* stereo 16-bit */
+    return written > pending_frames ? written - pending_frames : 0;
 }
 
 bool audio_pcm_drenado(void)
