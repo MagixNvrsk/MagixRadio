@@ -48,6 +48,7 @@ static uint8_t display_map[MEDIA_MAX];
 static int count;
 static int display_count;
 static bool video_mode;
+static bool media_browsing;
 static bool construir_desde_menu;
 static char ultima_foto[160];
 static char ultimo_video[160];
@@ -403,6 +404,9 @@ static void photo_open(int file_index)
     strncpy(ultima_foto_nombre, names[file_index], sizeof(ultima_foto_nombre) - 1);
     ultima_foto_nombre[sizeof(ultima_foto_nombre) - 1] = 0;
 
+    media_browsing = false;
+    /* A slideshow is not resumed after a reboot; keep the previous audio choice but clear its resume flag. */
+    ajustes_recordar_parada();
     /* Keep the automatic screensaver disabled while the slideshow is active. */
     reposo_bloquear(true);
     /* The browser screen is replaced by the viewer; do not keep stale LVGL
@@ -498,6 +502,7 @@ static void photo_back_event(lv_event_t *e)
 {
     (void)e;
     audio_parar();
+    media_browsing = true;
     reposo_bloquear(false);
     media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
@@ -1024,6 +1029,7 @@ static void video_image_tap(lv_event_t *e)
 static void video_back_event(lv_event_t *e)
 {
     (void)e;
+    media_browsing = true;
     media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
@@ -1038,8 +1044,10 @@ static void video_back_event(lv_event_t *e)
 static void video_open(int file_index)
 {
     if (video_viewer != NULL) video_release_resources();
+    media_browsing = false;
     reposo_bloquear(true);
     audio_parar(); /* stop radio or music before opening a video */
+    ajustes_recordar_parada();
     list = NULL;
     hint = NULL;
     video_image = NULL;
@@ -1265,6 +1273,7 @@ static void media_sleep_event(lv_event_t *e)
 static void media_browse_event(lv_event_t *e)
 {
     (void)e;
+    media_browsing = true;
     if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
     if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
     if (media_empty_controls != NULL) lv_obj_add_flag(media_empty_controls, LV_OBJ_FLAG_HIDDEN);
@@ -1274,7 +1283,11 @@ static void media_browse_event(lv_event_t *e)
 static lv_obj_t *media_screen(bool videos)
 {
     video_mode = videos;
-    if (videos) audio_parar(); /* Opening the video player stops radio/MP3 playback. */
+    media_browsing = false;
+    if (videos) {
+        audio_parar(); /* Opening the video player stops radio/MP3 playback. */
+        ajustes_recordar_parada();
+    }
     list = NULL;
     title = NULL;
     hint = NULL;
@@ -1337,3 +1350,14 @@ static lv_obj_t *media_screen(bool videos)
 
 lv_obj_t *pantalla_fotos(void) { return media_screen(false); }
 lv_obj_t *pantalla_videos(void) { return media_screen(true); }
+
+bool ui_media_home(void)
+{
+    /* The browser is an intermediate view launched by the photo/video player.
+     * Recreate that player instead of sending the user to the main menu. */
+    if (!media_browsing || screen == NULL || lv_scr_act() != screen) return false;
+    lv_obj_t *player = media_screen(video_mode);
+    if (player == NULL) return false;
+    lv_scr_load_anim(player, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
+    return true;
+}
