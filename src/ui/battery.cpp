@@ -180,21 +180,24 @@ void bateria_iniciar(void)
 {
     icono = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono, &radio_20, 0);
-    lv_obj_set_style_text_color(icono, lv_color_hex(COLOR_VERDE), 0);
+    nivel = getBatteryLevel();
+    lv_label_set_text(icono, simbolo(nivel));
+    lv_obj_set_style_text_color(icono, lv_color_hex(
+        nivel == BAT_LEVEL_EMPTY ? COLOR_ERROR : (nivel == BAT_LEVEL_1 ? 0xF2B84B : COLOR_VERDE)), 0);
     lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, PANTALLA_ALTO - 24);
     lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
 
     icono_wifi = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono_wifi, &radio_20, 0);
     lv_label_set_text(icono_wifi, LV_SYMBOL_WIFI);
+    lv_obj_set_style_text_color(icono_wifi, lv_color_hex(COLOR_ERROR), 0);
     lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(icono_wifi, al_wifi, LV_EVENT_CLICKED, NULL);
     lv_obj_set_ext_click_area(icono_wifi, 8);
 
+    mirar_wifi();
     lv_timer_create(mirar, PERIODO_MS, NULL);
-    /* Primera lectura ya, para que las pantallas sepan si reservar. La WiFi
-     * aún no ha tenido tiempo de conectar: no se avisa hasta la siguiente */
     mirar_bateria();
     colocar();
 }
