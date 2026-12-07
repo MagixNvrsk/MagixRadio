@@ -15,7 +15,44 @@ archivo = proyecto / ".pio" / "libdeps" / env["PIOENV"] / "ESP32-audioI2S-master
 
 texto = archivo.read_text(encoding="utf-8", errors="surrogateescape")
 if COMENTADA in texto:
-    archivo.write_text(texto.replace(COMENTADA, ACTIVA), encoding="utf-8", errors="surrogateescape")
+    texto = texto.replace(COMENTADA, ACTIVA)
     print("Audio.cpp: añadido el encabezado User-Agent")
 elif texto.count(ACTIVA) != 2:
     env.Exit("pio_audio.py: la librería de audio ha cambiado; revisar el parche")  # noqa: F821
+
+# Instrumentación temporal: mide PCM antes de filtros, después de IIR y Gain.
+# PlatformIO ejecuta este script en cada invocación (también en buildfs), por
+# lo que cada ancla debe aceptar tanto el código original como el ya parcheado.
+CAMBIOS = (
+    (
+        "bool Audio::playSample(int16_t sample[2]) {",
+        "extern void audio_diag_stage(uint8_t stage, int16_t left, int16_t right);\n\nbool Audio::playSample(int16_t sample[2]) {",
+        "extern void audio_diag_stage(uint8_t stage, int16_t left, int16_t right);",
+    ),
+    (
+        "    sample[RIGHTCHANNEL] = sample[RIGHTCHANNEL] >> 1;\n\n    // Filterchain",
+        "    sample[RIGHTCHANNEL] = sample[RIGHTCHANNEL] >> 1;\n    audio_diag_stage(0, sample[LEFTCHANNEL], sample[RIGHTCHANNEL]);\n\n    // Filterchain",
+        "audio_diag_stage(0, sample[LEFTCHANNEL], sample[RIGHTCHANNEL]);",
+    ),
+    (
+        "    sample = IIR_filterChain2(sample);\n    //-------------------------------------------\n\n    uint32_t s32 = Gain(sample); // vosample2lume;",
+        "    sample = IIR_filterChain2(sample);\n    audio_diag_stage(1, sample[LEFTCHANNEL], sample[RIGHTCHANNEL]);\n    //-------------------------------------------\n\n    uint32_t s32 = Gain(sample); // vosample2lume;\n    audio_diag_stage(2, (int16_t)(s32 & 0xFFFF), (int16_t)(s32 >> 16));",
+        ("audio_diag_stage(1, sample[LEFTCHANNEL], sample[RIGHTCHANNEL]);", "audio_diag_stage(2, (int16_t)(s32 & 0xFFFF), (int16_t)(s32 >> 16));"),
+    ),
+)
+
+for original, nuevo, marcadores in CAMBIOS:
+    if isinstance(marcadores, str):
+        marcadores = (marcadores,)
+    presentes = [marcador in texto for marcador in marcadores]
+    if all(presentes):
+        continue
+    if any(presentes):
+        env.Exit("pio_audio.py: instrumentación PCM parcialmente aplicada; revisar Audio.cpp")  # noqa: F821
+    cuenta = texto.count(original)
+    if cuenta != 1:
+        env.Exit("pio_audio.py: no se puede aplicar instrumentación PCM; ancla inesperada: " + str(cuenta))  # noqa: F821
+    texto = texto.replace(original, nuevo, 1)
+
+archivo.write_text(texto, encoding="utf-8", errors="surrogateescape")
+print("Audio.cpp: instrumentación PCM activa (pre-IIR, post-IIR, post-Gain)")
