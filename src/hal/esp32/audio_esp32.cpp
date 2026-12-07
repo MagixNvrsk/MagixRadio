@@ -292,9 +292,19 @@ static void diagnostico_audio(Audio *a)
     diagnostico_muestras_previas = total;
     uint16_t pico_muestra = pico_diagnostico;
     pico_diagnostico = 0;
-    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u estado=%u\n",
+    UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u bits=%u ch=%u bitrate=%u inbuf=%u estado=%u heap=%u heap_min=%u psram=%u stack_min=%u\\n",
                   (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
-                  (unsigned)(a != NULL ? a->getSampleRate() : 0), (unsigned)estado);
+                  (unsigned)(a != NULL ? a->getSampleRate() : 0),
+                  (unsigned)(a != NULL ? a->getBitsPerSample() : 0),
+                  (unsigned)(a != NULL ? a->getChannels() : 0),
+                  (unsigned)(a != NULL ? a->getBitRate() : 0),
+                  (unsigned)(a != NULL ? a->inBufferFilled() : 0),
+                  (unsigned)estado,
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT),
+                  (unsigned)ESP.getFreePsram(),
+                  (unsigned)(stack_words * sizeof(StackType_t)));
 }
 
 uint8_t audio_nivel(void)
