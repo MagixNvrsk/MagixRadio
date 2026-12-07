@@ -247,22 +247,20 @@ static void crear_fotos(lv_obj_t *p)
             char raiz[60][72];
             uint8_t tipos_raiz[60];
             int cantidad = hal_sd_medias("", raiz, tipos_raiz, 60);
-            for (int r = 0; r < cantidad && r < 60 && !hay_fotos_jpeg(); ++r) {
+            bool encontrada = false;
+            for (int r = 0; r < cantidad && r < 60 && !encontrada; ++r) {
                 if (tipos_raiz[r] != HAL_SD_CARPETA) continue;
                 char carpeta[120];
                 snprintf(carpeta, sizeof(carpeta), "%s", raiz[r]);
                 int cantidad_carpeta = hal_sd_medias(carpeta, fotos, tipos_foto, 60);
-                bool contiene_jpeg = false;
                 for (int j = 0; j < cantidad_carpeta; ++j) {
                     if (tipos_foto[j] == HAL_SD_JPEG) {
-                        contiene_jpeg = true;
+                        strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
+                        directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
+                        num_fotos = cantidad_carpeta;
+                        encontrada = true;
                         break;
                     }
-                }
-                if (contiene_jpeg) {
-                    strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
-                    directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
-                    num_fotos = cantidad_carpeta;
                 }
             }
         }
