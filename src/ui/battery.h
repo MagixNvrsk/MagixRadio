@@ -1,6 +1,5 @@
 /**
- * Indicadores de la esquina inferior izquierda: batería (si hay y no está
- * llena) y WiFi (si la señal es débil o no hay conexión).
+ * Постоянные индикаторы батареи и Wi-Fi в нижних углах экрана.
  */
 #pragma once
 
