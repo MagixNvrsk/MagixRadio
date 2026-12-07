@@ -12,9 +12,6 @@
 #include "battery.h"
 #include "alarms.h"
 #include "settings.h"
-#include "alarms.h"
-#include "alarms.h"
-#include "battery.h"
 
 #include <lvgl.h>
 #include <stdio.h>
