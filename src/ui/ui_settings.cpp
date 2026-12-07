@@ -35,6 +35,7 @@ static bool apagar_armado;
 static bool apagando;
 static lv_obj_t *boton_apagar;
 static lv_timer_t *temporizador_apagar;
+static lv_timer_t *temporizador_mantener;
 
 /* Current local date and time, refreshed while the settings overlay is open. */
 static lv_obj_t *etiqueta_reloj;
@@ -120,6 +121,10 @@ static void cerrar(void)
     if (temporizador_apagar != NULL) {
         lv_timer_del(temporizador_apagar);
         temporizador_apagar = NULL;
+    }
+    if (temporizador_mantener != NULL) {
+        lv_timer_del(temporizador_mantener);
+        temporizador_mantener = NULL;
     }
     apagar_armado = false;
     boton_apagar = NULL;
@@ -292,10 +297,9 @@ static void al_tocar_apagar(lv_event_t *e)
     lv_timer_set_repeat_count(temporizador_apagar, 1);
 }
 
-static void al_mantener_apagar(lv_event_t *e)
+static void apagar_ahora(void)
 {
-    (void)e;
-    if (!apagar_armado) return;
+    if (!apagar_armado || apagando) return;
     if (temporizador_apagar != NULL) {
         lv_timer_del(temporizador_apagar);
         temporizador_apagar = NULL;
@@ -305,6 +309,30 @@ static void al_mantener_apagar(lv_event_t *e)
     audio_parar();
     ajustes_guardar();
     hal_apagar(alarmas_segundos_para_despertar());
+}
+
+static void al_acabar_espera_apagar(lv_timer_t *t)
+{
+    (void)t;
+    temporizador_mantener = NULL;
+    apagar_ahora();
+}
+
+static void al_presionar_apagar(lv_event_t *e)
+{
+    (void)e;
+    if (!apagar_armado || apagando || temporizador_mantener != NULL) return;
+    temporizador_mantener = lv_timer_create(al_acabar_espera_apagar, 1000, NULL);
+    lv_timer_set_repeat_count(temporizador_mantener, 1);
+}
+
+static void al_soltar_apagar(lv_event_t *e)
+{
+    (void)e;
+    if (temporizador_mantener != NULL) {
+        lv_timer_del(temporizador_mantener);
+        temporizador_mantener = NULL;
+    }
 }
 
 static void boton_apagado(lv_obj_t *padre)
@@ -317,7 +345,8 @@ static void boton_apagado(lv_obj_t *padre)
     lv_obj_set_style_border_width(boton_apagar, 1, 0);
     lv_obj_set_style_border_color(boton_apagar, lv_color_hex(COLOR_ERROR), 0);
     lv_obj_add_event_cb(boton_apagar, al_tocar_apagar, LV_EVENT_CLICKED, NULL);
-    lv_obj_add_event_cb(boton_apagar, al_mantener_apagar, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_add_event_cb(boton_apagar, al_presionar_apagar, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(boton_apagar, al_soltar_apagar, LV_EVENT_RELEASED, NULL);
     lv_obj_t *etiqueta = lv_label_create(boton_apagar);
     lv_label_set_text(etiqueta, LV_SYMBOL_POWER);
     lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
