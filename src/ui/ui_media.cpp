@@ -600,6 +600,7 @@ static void video_release_resources(void)
     avi_reader_close();
     audio_parar();
     video_audio_available = false;
+    video_audio_path[0] = 0;
     reposo_bloquear(false);
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
     if (video_pixels != NULL) {
