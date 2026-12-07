@@ -54,6 +54,7 @@ static lv_obj_t *media_prompt;
 static lv_obj_t *media_browse_button;
 static lv_obj_t *media_volume_slider;
 static lv_obj_t *media_volume_label;
+static lv_obj_t *media_empty_controls;
 static void media_browse_event(lv_event_t *e);
 static int extra_rows;
 static int photo_position = -1;
@@ -828,6 +829,7 @@ static void media_browse_event(lv_event_t *e)
     (void)e;
     if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
     if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
+    if (media_empty_controls != NULL) lv_obj_add_flag(media_empty_controls, LV_OBJ_FLAG_HIDDEN);
     if (list != NULL) lv_obj_clear_flag(list, LV_OBJ_FLAG_HIDDEN);
     if (hint != NULL) lv_obj_clear_flag(hint, LV_OBJ_FLAG_HIDDEN);
 }
@@ -873,14 +875,29 @@ static lv_obj_t *media_screen(bool videos)
     lv_obj_set_style_text_color(prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_set_style_text_align(prompt, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(prompt, LV_ALIGN_CENTER, 0, -24);
-    lv_obj_t *browse = lv_btn_create(screen);
-    lv_obj_set_size(browse, 64, 44);
-    lv_obj_align(browse, LV_ALIGN_CENTER, 0, 28);
-    lv_obj_add_event_cb(browse, media_browse_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(browse), "\xEF\x81\xBB");
+    media_empty_controls = lv_obj_create(screen);
+    lv_obj_remove_style_all(media_empty_controls);
+    lv_obj_set_size(media_empty_controls, PANTALLA_ANCHO, 36);
+    lv_obj_align(media_empty_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
+    lv_obj_clear_flag(media_empty_controls, LV_OBJ_FLAG_SCROLLABLE);
+    const lv_coord_t xs[6] = {12, 62, 112, 162, 212, 262};
+    const char *icons[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PLAY, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(media_empty_controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, xs[i], 3);
+        lv_label_set_text(lv_label_create(button), icons[i]);
+        if (i == 5) {
+            lv_obj_add_event_cb(button, media_browse_event, LV_EVENT_CLICKED, NULL);
+            media_browse_button = button;
+        } else if (i == 0) {
+            lv_obj_add_event_cb(button, media_sleep_event, LV_EVENT_CLICKED, NULL);
+        } else {
+            lv_obj_add_state(button, LV_STATE_DISABLED);
+        }
+    }
     media_volume_controls(screen);
     media_prompt = prompt;
-    media_browse_button = browse;
     return screen;
 }
 
