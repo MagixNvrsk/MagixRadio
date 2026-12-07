@@ -31,7 +31,7 @@ static void al_radio(lv_event_t *e)
             (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO);
     } else {
         memset(&nav.emisora, 0, sizeof(nav.emisora));
-        memset(&nav.pais, 0, sizeof(nav.pais));
+        /* Страну, выбранную в текущем сеансе, сохраняем даже без станции. */
         memset(&nav.sonando, 0, sizeof(nav.sonando));
         nav.aleatoria = false;
         nav.hay_sonando = false;
