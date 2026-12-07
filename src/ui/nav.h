@@ -53,6 +53,7 @@ extern EstadoNav nav;
 
 /* Abre una pantalla nueva encima de la actual */
 void nav_ir(Pantalla pantalla);
+bool nav_actual_es(Pantalla pantalla);
 
 /* Vuelve a la pantalla anterior */
 void nav_atras(void);
