@@ -603,7 +603,7 @@ static void crear_pleer(void)
         lv_obj_set_style_text_align(mensaje, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(mensaje, LV_ALIGN_CENTER, 0, -28);
         lv_obj_t *browse = boton_redondo(pantalla_actual, 48, 48, COLOR_ACENTO, &radio_20,
-                                         ICONO_CARPETA, al_abrir_pleer);
+                                         ICONO_CARPETA, al_volver_explorador);
         lv_obj_align(browse, LV_ALIGN_CENTER, 0, 35);
         return;
     }
@@ -1042,6 +1042,10 @@ lv_obj_t *pantalla_archivos(void)
     comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
 
     cargar_carpeta();
+    if (reproducida < 0 && ajustes.ultimo_mp3[0] != 0 &&
+        !audio_archivo_sonando() && !audio_en_pausa()) {
+        ui_archivos_reanudar(ajustes.ultimo_mp3);
+    }
 
     vigilante = lv_timer_create(vigilar, 300, NULL);
     lv_obj_add_event_cb(pantalla_actual, al_borrar_pantalla, LV_EVENT_DELETE, NULL);
