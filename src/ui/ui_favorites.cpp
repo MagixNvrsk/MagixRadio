@@ -38,6 +38,17 @@ static void al_abrir_recientes(lv_event_t *e)
     nav_ir(PANT_RECIENTES);
 }
 
+static void agregar_boton_recientes(lv_obj_t *pantalla)
+{
+    lv_obj_t *b = lv_btn_create(pantalla);
+    lv_obj_set_size(b, 36, 26);
+    lv_obj_set_pos(b, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+    lv_obj_set_style_radius(b, 7, 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_CABECERA), 0);
+    lv_obj_add_event_cb(b, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(b), LV_SYMBOL_LOOP);
+}
+
 lv_obj_t *pantalla_recientes(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
@@ -51,11 +62,6 @@ lv_obj_t *pantalla_recientes(void)
         lv_obj_set_style_text_color(aviso, lv_color_hex(COLOR_SECUNDARIO), 0);
         lv_obj_set_style_text_align(aviso, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(aviso, LV_ALIGN_CENTER, 0, ALTO_CABECERA / 2);
-        lv_obj_t *recentes = lv_btn_create(pantalla);
-        lv_obj_set_size(recentes, 36, 26);
-        lv_obj_set_pos(recentes, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
-        lv_obj_add_event_cb(recentes, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
-        lv_label_set_text(lv_label_create(recentes), LV_SYMBOL_LOOP);
         return pantalla;
     }
 
@@ -69,7 +75,6 @@ lv_obj_t *pantalla_recientes(void)
     lv_obj_set_size(recentes, 36, 26);
     lv_obj_set_pos(recentes, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
     lv_obj_add_event_cb(recentes, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(recentes), LV_SYMBOL_LOOP);
     return pantalla;
 }
 
@@ -86,6 +91,7 @@ lv_obj_t *pantalla_favoritos(void)
         lv_obj_set_style_text_color(aviso, lv_color_hex(COLOR_SECUNDARIO), 0);
         lv_obj_set_style_text_align(aviso, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(aviso, LV_ALIGN_CENTER, 0, ALTO_CABECERA / 2);
+        agregar_boton_recientes(pantalla);
         return pantalla;
     }
 
@@ -97,5 +103,6 @@ lv_obj_t *pantalla_favoritos(void)
         bool suena = nav.hay_sonando && strcmp(nav.sonando.url, f->emisora.url) == 0;
         comun_lista_agregar(lista, suena ? LV_SYMBOL_VOLUME_MAX : SIMBOLO_ESTRELLA, f->emisora.nombre, f->pais, false);
     }
+    agregar_boton_recientes(pantalla);
     return pantalla;
 }
