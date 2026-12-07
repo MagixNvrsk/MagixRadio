@@ -1133,12 +1133,12 @@ lv_obj_t *pantalla_archivos(void)
     fallo_repro = false;
     /* Сразу открываем плеер; файл выбирается отдельной кнопкой обзора. */
     modo_pleer = true;
-    /* Rebuild the selected MP3 from persisted settings when returning to the
-     * player after boot. The audio decoder may already be running while the
-     * in-memory row index was not retained across startup/navigation. */
-    if (audio_modo_archivo() && ajustes.ultimo_mp3[0] != '\0' &&
+    /* Restore the last selected MP3 every time the music player is opened.
+     * If it is already playing, only rebuild its row index; otherwise start it. */
+    bool archivo_activo = audio_modo_archivo() &&
         (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO ||
-         audio_en_pausa())) {
+         audio_en_pausa());
+    if (archivo_activo && ajustes.ultimo_mp3[0] != '\0') {
         char ruta[256];
         strncpy(ruta, ajustes.ultimo_mp3, sizeof(ruta) - 1);
         ruta[sizeof(ruta) - 1] = '\0';
@@ -1160,9 +1160,14 @@ lv_obj_t *pantalla_archivos(void)
                 modo_pleer = true;
             }
         }
-    } else if (pedida_repro && audio_estado() == AUDIO_PARADO && !audio_en_pausa()) {
-        pedida_repro = false;
-        reproducida = -1;
+    } else {
+        if (pedida_repro && audio_estado() == AUDIO_PARADO && !audio_en_pausa()) {
+            pedida_repro = false;
+            reproducida = -1;
+        }
+        if (ajustes.ultimo_mp3[0] != '\0') {
+            (void)ui_archivos_reanudar(ajustes.ultimo_mp3);
+        }
     }
 
     comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
