@@ -505,13 +505,13 @@ static void tarea_audio(void *parametro)
                         Serial.printf("[audio][PCM] no se pudo ajustar I2S: %d\\n", (int)reloj_pcm);
                         continue;
                     }
-                    if (!salida_externa && codec != NULL &&
-                        es8311_sample_frequency_config(codec, pcm_frecuencia_salida * 256U,
-                                                       pcm_frecuencia_salida) == ESP_OK) {
-                        frecuencia_codec = pcm_frecuencia_salida;
-                    }
                 }
-                pcm_fase_remuestreo = 0;
+                if (!salida_externa && codec != NULL &&
+                    frecuencia_codec != pcm_frecuencia_salida &&
+                    es8311_sample_frequency_config(codec, pcm_frecuencia_salida * 256U,
+                                                   pcm_frecuencia_salida) == ESP_OK) {
+                    frecuencia_codec = pcm_frecuencia_salida;
+                }
                 poner_volumen(audio, volumen_actual);
                 pcm_muestras_pendientes = 0;
                 pcm_muestras_escritas = 0;
