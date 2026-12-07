@@ -296,9 +296,15 @@ static void photo_open(int file_index)
 
     lv_obj_t *next = lv_btn_create(controls);
     lv_obj_set_size(next, 56, 32);
-    lv_obj_align(next, LV_ALIGN_RIGHT_MID, -8, 0);
+    lv_obj_align(next, LV_ALIGN_RIGHT_MID, -60, 0);
     lv_obj_add_event_cb(next, photo_next_event, LV_EVENT_CLICKED, NULL);
     lv_label_set_text(lv_label_create(next), LV_SYMBOL_RIGHT);
+
+    lv_obj_t *browse_photo = lv_btn_create(controls);
+    lv_obj_set_size(browse_photo, 44, 32);
+    lv_obj_align(browse_photo, LV_ALIGN_RIGHT_MID, -8, 0);
+    lv_obj_add_event_cb(browse_photo, photo_back_event, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(browse_photo), "\xEF\x81\xBB");
 
     photo_slideshow = true;
     photo_show_current();
@@ -602,6 +608,11 @@ static void video_open(int file_index)
     lv_obj_center(video_play_button);
     lv_obj_add_event_cb(video_play_button, video_toggle_event, LV_EVENT_CLICKED, NULL);
     lv_label_set_text(lv_label_create(video_play_button), LV_SYMBOL_PAUSE);
+    lv_obj_t *browse_video = lv_btn_create(video_controls);
+    lv_obj_set_size(browse_video, 44, 30);
+    lv_obj_align(browse_video, LV_ALIGN_RIGHT_MID, -8, 0);
+    lv_obj_add_event_cb(browse_video, video_back_event, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(browse_video), "\xEF\x81\xBB");
 
     video_playing = opened;
     if (opened) {
