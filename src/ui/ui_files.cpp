@@ -340,6 +340,17 @@ static void al_volver_explorador(lv_event_t *e)
     crear_interfaz();
 }
 
+bool ui_archivos_home(void)
+{
+    /* The Home icon inside the SD browser closes the browser and returns to
+     * the music player that opened it. The player itself uses nav_atras(). */
+    if (modo_pleer || pantalla_actual == NULL || lv_scr_act() != pantalla_actual)
+        return false;
+    modo_pleer = true;
+    crear_interfaz();
+    return true;
+}
+
 static void al_elegir_fila(uint16_t fila);
 
 static void al_previo(lv_event_t *e)
@@ -910,9 +921,9 @@ static void reproducir(int i)
     if (actualizar_pantalla) crear_interfaz();
 }
 
-/* Restore the last selected MP3 after a cold boot. The player screen has
- * already been created by nav_ir(PANT_ARCHIVOS), so we can safely rebuild
- * the SD directory and reuse the normal playback path. */
+/* Restore the last selected MP3 in the background after boot. No player
+ * screen is created here; the Home screen remains visible. */
+
 bool ui_archivos_reanudar(const char *ruta)
 {
     if (ruta == NULL || ruta[0] != '/') return false;
@@ -1104,11 +1115,6 @@ lv_obj_t *pantalla_archivos(void)
     comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
 
     cargar_carpeta();
-    if (reproducida < 0 && ajustes.ultimo_mp3[0] != 0 &&
-        !audio_archivo_sonando() && !audio_en_pausa()) {
-        ui_archivos_reanudar(ajustes.ultimo_mp3);
-    }
-
     if (vigilante == NULL) {
         vigilante = lv_timer_create(vigilar, 300, NULL);
     }
