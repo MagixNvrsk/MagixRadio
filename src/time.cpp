@@ -33,6 +33,7 @@ static volatile bool descargando;
 static int zona_segundos;          /* offset from UTC */
 static uint32_t proxima_ms;
 static bool primera = true;
+static bool ntp_sincronizado;
 
 /* Location from the IP address (once per boot; the radio does not move),
  * or the city selected in Settings. */
@@ -210,6 +211,14 @@ static void descargar(void)
 
 void tiempo_atender(void)
 {
+    time_t ahora_ntp = time(NULL);
+    bool sincronizado = ahora_ntp > 1700000000;
+    if (sincronizado && !ntp_sincronizado) {
+        printf("[NTP] sincronización correcta: %s", ctime(&ahora_ntp));
+    } else if (!sincronizado && ntp_sincronizado) {
+        printf("[NTP] hora de sistema no disponible\\n");
+    }
+    ntp_sincronizado = sincronizado;
     if (hay_nuevo) {
         actual = nuevo;
         hay_nuevo = false;
