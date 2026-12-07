@@ -44,7 +44,7 @@ static char nombres[MAX_ENTRADAS][TAM_NOMBRE];
 static uint8_t tipos[MAX_ENTRADAS];  /* TipoFila */
 static int num_entradas;
 static char dir_actual[120];         /* каталог от корня SD; "" — корень */
-static int reproducida;              /* индекс играющего файла; -1 если нет */
+static int reproducida = -1;              /* индекс играющего файла; -1 если нет */
 static bool pedida_repro;            /* мы включили файл: следим за концом */
 static bool fallo_repro;             /* предыдущий файл не заиграл */
 static bool modo_pleer;              /* окно плеера вместо проводника */
@@ -534,12 +534,12 @@ static void crear_panel(void)
 static void colocar_volumen(void)
 {
     reserva_volumen = 0;
-    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, 8, 211);
+    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, 8, 193);
     if (slider_volumen != NULL) {
-        lv_obj_set_pos(slider_volumen, 38, 219);
+        lv_obj_set_pos(slider_volumen, 38, 201);
         lv_obj_set_size(slider_volumen, PANTALLA_ANCHO - 82, 8);
     }
-    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 211);
+    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 193);
 }
 
 /* Анализатор MP3: сглаженная огибающая без резкого мигания столбцов. */
@@ -594,6 +594,19 @@ static void crear_espectro_pleer(void)
 /* Окно плеера: имя файла, время, полоса прогресса и управление */
 static void crear_pleer(void)
 {
+    if (reproducida < 0 || reproducida >= num_entradas || tipos[reproducida] != FILA_MP3) {
+        lv_obj_t *mensaje = lv_label_create(pantalla_actual);
+        lv_label_set_text(mensaje, TR("Choose a track using Browse", "Выберите файл кнопкой обзора"));
+        lv_obj_set_width(mensaje, PANTALLA_ANCHO - 24);
+        lv_obj_set_style_text_font(mensaje, &radio_20, 0);
+        lv_obj_set_style_text_color(mensaje, lv_color_hex(COLOR_SECUNDARIO), 0);
+        lv_obj_set_style_text_align(mensaje, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_align(mensaje, LV_ALIGN_CENTER, 0, -28);
+        lv_obj_t *browse = boton_redondo(pantalla_actual, 48, 48, COLOR_ACENTO, &radio_20,
+                                         ICONO_CARPETA, al_abrir_pleer);
+        lv_obj_align(browse, LV_ALIGN_CENTER, 0, 35);
+        return;
+    }
     char seguro[TAM_NOMBRE + 4];
     comun_texto_seguro(nombres[reproducida], seguro, sizeof(seguro));
 
@@ -654,8 +667,7 @@ static void crear_pleer(void)
     lv_obj_set_ext_click_area(barra_pleer, 14);
     lv_obj_add_event_cb(barra_pleer, al_buscar_posicion, LV_EVENT_RELEASED, NULL);
 
-    /* воспроизведение/пауза — большая, по центру; по бокам предыдущий,
-     * следующий и стоп */
+    /* Единый ряд управления: Zz, назад, play/pause, вперёд, stop, обзор. */
     btn_play_pleer = boton_redondo(pantalla_actual, 72, 60, COLOR_ACENTO, &radio_28,
                                    LV_SYMBOL_PAUSE, al_pausa_btn);
     lv_obj_set_size(btn_play_pleer, 54, 42);
@@ -680,6 +692,9 @@ static void crear_pleer(void)
                                      LV_SYMBOL_STOP, al_parar);
     lv_obj_set_size(parada, 36, 36);
     lv_obj_align_to(parada, sig, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    lv_obj_t *explorar = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20,
+                                       ICONO_CARPETA, al_abrir_pleer);
+    lv_obj_set_pos(explorar, 268, ALTO_CABECERA + 140);
 
     /* громкость, как на «Играет» */
     icono_volumen = lv_label_create(pantalla_actual);
@@ -716,7 +731,7 @@ static void crear_interfaz(void)
 {
     bool jugando = pedida_repro && (audio_archivo_sonando() || audio_en_pausa() ||
                                     audio_estado() == AUDIO_CONECTANDO);
-    bool con_pleer = modo_pleer && reproducida >= 0;
+    bool con_pleer = modo_pleer;
 
     if (lista != NULL) {
         lv_obj_del(lista);
@@ -1015,8 +1030,8 @@ lv_obj_t *pantalla_archivos(void)
     etiqueta_volumen = NULL;
     icono_volumen = NULL;
     fallo_repro = false;
-    /* если файл играет или на паузе — открываем окно плеера */
-    modo_pleer = audio_archivo_sonando() || audio_en_pausa();
+    /* Сразу открываем плеер; файл выбирается отдельной кнопкой обзора. */
+    modo_pleer = true;
     /* если играет станция или файл давно доигран, старый заказ забываем */
     if (pedida_repro && !audio_archivo_sonando() && !audio_en_pausa() &&
         (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_PARADO)) {
@@ -1024,24 +1039,7 @@ lv_obj_t *pantalla_archivos(void)
         reproducida = -1;
     }
 
-    lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
-    /* Шапка «как на карте» рисует логотип (глобус) слева, а наша кнопка
-     * «назад» ложилась прямо на него. Логотип в плеере не нужен: убираем
-     * картинку и сдвигаем заголовок правее, оставив место под стрелку */
-    lv_obj_t *logo = lv_obj_get_child(cabecera, 0);
-    if (logo != NULL && lv_obj_check_type(logo, &lv_img_class)) {
-        lv_obj_del(logo);
-    }
-    lv_obj_align(titulo, LV_ALIGN_LEFT_MID, 36, 0);
-    lv_obj_set_width(titulo, PANTALLA_ANCHO - 36 - 2 * 44);
-    lv_obj_t *atras = comun_boton_cabecera(cabecera, LV_SYMBOL_LEFT, al_atras);
-    lv_obj_align(atras, LV_ALIGN_LEFT_MID, 0, 0);
-    /* перекидные кнопки: плеер ↔ проводник; их видимость правит
-     * crear_interfaz() */
-    btn_pleer = comun_boton_cabecera(cabecera, LV_SYMBOL_PLAY, al_abrir_pleer);
-    lv_obj_align(btn_pleer, LV_ALIGN_RIGHT_MID, -44, 0);
-    btn_explorador = comun_boton_cabecera(cabecera, ICONO_CARPETA, al_volver_explorador);
-    lv_obj_align(btn_explorador, LV_ALIGN_RIGHT_MID, -44, 0);
+    comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
 
     cargar_carpeta();
 
