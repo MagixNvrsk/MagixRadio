@@ -27,6 +27,12 @@
 #include <lvgl.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+
+#ifdef RADIO_ESP32
+#include <JPEGDEC.h>
+#include <esp_heap_caps.h>
+#endif
 
 #define PERIODO_REPOSO 1000   /* ms entre actualizaciones */
 #define BRILLO_REPOSO  25     /* % de brillo en reposo */
@@ -44,7 +50,7 @@
 #define ICONO_ABAJO     "\xEF\x81\xA3"  /* f063 */
 #define ICONO_SOL       "\xEF\x86\x85"  /* f185 */
 
-enum { PAG_RELOJ, PAG_TIEMPO, PAG_AIRE, NUM_PAGINAS };
+enum { PAG_RELOJ, PAG_TIEMPO, PAG_AIRE, PAG_FOTOS, NUM_PAGINAS };
 
 static lv_obj_t *capa;
 static lv_obj_t *lienzo;                 /* contiene las páginas */
@@ -64,6 +70,139 @@ static bool icono_tiempo;  /* ¿se ve el icono de la esquina? (batería o WiFi) 
 
 /* Página del aire */
 static lv_obj_t *aire_nivel, *aire_valores, *aire_marca, *sol;
+
+/* Página de fotos: se muestran JPEG de la raíz de la microSD. */
+static lv_obj_t *foto_imagen, *foto_aviso;
+static char fotos[60][72];
+static uint8_t tipos_foto[60];
+static int num_fotos, indice_foto = -1;
+static uint16_t *pixeles_foto;
+static lv_img_dsc_t descriptor_foto;
+#ifdef RADIO_ESP32
+static int foto_ancho_origen, foto_alto_origen, foto_ancho, foto_alto, foto_x, foto_y;
+static int dibujar_bloque_foto(JPEGDRAW *bloque)
+{
+    uint16_t *destino = (uint16_t *)bloque->pUser;
+    if (destino == NULL || bloque->iBpp != 16 || foto_ancho_origen <= 0 || foto_alto_origen <= 0) return 0;
+    const uint16_t *origen = (const uint16_t *)bloque->pPixels;
+    for (int y = 0; y < bloque->iHeight; ++y) {
+        int dy = foto_y + ((bloque->y + y) * foto_alto) / foto_alto_origen;
+        if (dy < 0 || dy >= PANTALLA_ALTO) continue;
+        for (int x = 0; x < bloque->iWidth; ++x) {
+            int dx = foto_x + ((bloque->x + x) * foto_ancho) / foto_ancho_origen;
+            if (dx >= 0 && dx < PANTALLA_ANCHO)
+                destino[dy * PANTALLA_ANCHO + dx] = origen[y * bloque->iWidth + x];
+        }
+    }
+    return 1;
+}
+#endif
+
+static void liberar_foto(void)
+{
+    if (foto_imagen != NULL) lv_img_set_src(foto_imagen, NULL);
+    if (pixeles_foto != NULL) {
+        free(pixeles_foto);
+        pixeles_foto = NULL;
+    }
+    memset(&descriptor_foto, 0, sizeof(descriptor_foto));
+}
+
+static bool mostrar_foto(int indice)
+{
+#ifdef RADIO_ESP32
+    if (indice < 0 || indice >= num_fotos || foto_imagen == NULL) return false;
+    char ruta[160];
+    hal_sd_ruta("", fotos[indice], ruta, sizeof(ruta));
+    size_t tam = 0;
+    uint8_t *jpg = hal_sd_leer(ruta, &tam);
+    if (jpg == NULL || tam < 4 || tam > 8U * 1024U * 1024U || jpg[0] != 0xFF || jpg[1] != 0xD8) {
+        if (jpg != NULL) free(jpg);
+        return false;
+    }
+    liberar_foto();
+    pixeles_foto = (uint16_t *)heap_caps_malloc(PANTALLA_ANCHO * PANTALLA_ALTO * sizeof(uint16_t),
+                                                 MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (pixeles_foto == NULL) pixeles_foto = (uint16_t *)malloc(PANTALLA_ANCHO * PANTALLA_ALTO * sizeof(uint16_t));
+    if (pixeles_foto == NULL) { free(jpg); return false; }
+    memset(pixeles_foto, 0, PANTALLA_ANCHO * PANTALLA_ALTO * sizeof(uint16_t));
+    static JPEGDEC decodificador;
+    if (!decodificador.openRAM(jpg, (int)tam, dibujar_bloque_foto)) {
+        free(jpg); liberar_foto(); return false;
+    }
+    int divisor = 1;
+    int lado = decodificador.getWidth() > decodificador.getHeight()
+        ? decodificador.getWidth() : decodificador.getHeight();
+    if (lado > 1792) divisor = 8;
+    else if (lado > 896) divisor = 4;
+    else if (lado > 448) divisor = 2;
+    foto_ancho_origen = (decodificador.getWidth() + divisor - 1) / divisor;
+    foto_alto_origen = (decodificador.getHeight() + divisor - 1) / divisor;
+    if (foto_ancho_origen <= 0 || foto_alto_origen <= 0) {
+        decodificador.close(); free(jpg); liberar_foto(); return false;
+    }
+    float escala_x = (float)PANTALLA_ANCHO / foto_ancho_origen;
+    float escala_y = (float)PANTALLA_ALTO / foto_alto_origen;
+    float escala = escala_x < escala_y ? escala_x : escala_y;
+    foto_ancho = (int)(foto_ancho_origen * escala + 0.5f);
+    foto_alto = (int)(foto_alto_origen * escala + 0.5f);
+    foto_x = (PANTALLA_ANCHO - foto_ancho) / 2;
+    foto_y = (PANTALLA_ALTO - foto_alto) / 2;
+    decodificador.setPixelType(RGB565_LITTLE_ENDIAN);
+    decodificador.setUserPointer(pixeles_foto);
+    int opcion = divisor == 8 ? JPEG_SCALE_EIGHTH : divisor == 4 ? JPEG_SCALE_QUARTER
+               : divisor == 2 ? JPEG_SCALE_HALF : 0;
+    bool ok = decodificador.decode(0, 0, opcion) == 1;
+    decodificador.close();
+    free(jpg);
+    if (!ok) { liberar_foto(); return false; }
+    memset(&descriptor_foto, 0, sizeof(descriptor_foto));
+    descriptor_foto.header.cf = LV_IMG_CF_TRUE_COLOR;
+    descriptor_foto.header.w = PANTALLA_ANCHO;
+    descriptor_foto.header.h = PANTALLA_ALTO;
+    descriptor_foto.data_size = PANTALLA_ANCHO * PANTALLA_ALTO * sizeof(uint16_t);
+    descriptor_foto.data = (const uint8_t *)pixeles_foto;
+    lv_img_set_src(foto_imagen, &descriptor_foto);
+    if (foto_aviso != NULL) lv_obj_add_flag(foto_aviso, LV_OBJ_FLAG_HIDDEN);
+    return true;
+#else
+    (void)indice;
+    return false;
+#endif
+}
+
+static void siguiente_foto(void)
+{
+    if (num_fotos <= 0) return;
+    for (int paso = 1; paso <= num_fotos; ++paso) {
+        int i = (indice_foto + paso) % num_fotos;
+        if (tipos_foto[i] == HAL_SD_JPEG && mostrar_foto(i)) {
+            indice_foto = i;
+            return;
+        }
+    }
+    if (foto_aviso != NULL) {
+        lv_label_set_text(foto_aviso, TR("No readable JPEG photos", "Нет читаемых JPEG-фото"));
+        lv_obj_clear_flag(foto_aviso, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void crear_fotos(lv_obj_t *p)
+{
+    foto_imagen = lv_img_create(p);
+    lv_obj_set_pos(foto_imagen, 0, 0);
+    foto_aviso = texto(p, &radio_20, COLOR_SECUNDARIO);
+    lv_obj_center(foto_aviso);
+#ifdef RADIO_ESP32
+    num_fotos = hal_sd_medias("", fotos, tipos_foto, 60);
+    if (num_fotos < 0) num_fotos = 0;
+    siguiente_foto();
+#else
+    lv_label_set_text(foto_aviso, TR("Photo slideshow is available on the radio",
+                                     "Слайд-шоу доступно на устройстве"));
+#endif
+}
+
 
 static const char *nombre_dia(int d, bool corto)
 {
