@@ -16,6 +16,7 @@
 #include "common.h"
 #include "battery.h"
 #include "settings.h"
+#include "alarms.h"
 #include "hal.h"
 #include "language.h"
 
@@ -74,6 +75,7 @@ static lv_obj_t *barra_pleer;
 static lv_obj_t *slider_volumen;
 static lv_obj_t *etiqueta_volumen;
 static lv_obj_t *icono_volumen;
+static lv_obj_t *icono_dormir_pleer;
 static lv_coord_t reserva_volumen;
 static lv_timer_t *temporizador_espectro_pleer;
 #define BARRAS_ESPECTRO_PLEER 15
@@ -400,6 +402,22 @@ static void al_buscar_posicion(lv_event_t *e)
     }
 }
 
+static void pintar_dormir_pleer(void)
+{
+    if (icono_dormir_pleer == NULL) return;
+    int resto = alarmas_dormir_restante();
+    lv_label_set_text_fmt(icono_dormir_pleer, resto == 0 ? "Zz" : "%d", resto);
+    lv_obj_set_style_text_color(icono_dormir_pleer,
+        lv_color_hex(resto == 0 ? COLOR_SECUNDARIO : COLOR_ACENTO), 0);
+}
+
+static void al_pulsar_dormir_pleer(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+    pintar_dormir_pleer();
+}
+
 static void al_mover_volumen(lv_event_t *e)
 {
     lv_obj_t *barra_vol = lv_event_get_target(e);
@@ -635,6 +653,12 @@ static void crear_pleer(void)
                                    LV_SYMBOL_PREV, al_previo);
     lv_obj_set_size(prev, 36, 36);
     lv_obj_align_to(prev, btn_play_pleer, LV_ALIGN_OUT_LEFT_MID, -14, 0);
+    lv_obj_t *dormir = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_14,
+                                     "Zz", al_pulsar_dormir_pleer);
+    lv_obj_set_size(dormir, 34, 34);
+    lv_obj_align_to(dormir, prev, LV_ALIGN_OUT_LEFT_MID, -12, 0);
+    icono_dormir_pleer = lv_obj_get_child(dormir, 0);
+    pintar_dormir_pleer();
     lv_obj_t *sig = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
                                   LV_SYMBOL_NEXT, al_siguiente);
     lv_obj_set_size(sig, 36, 36);
@@ -708,6 +732,7 @@ static void crear_interfaz(void)
         lv_obj_t *anterior = btn_play_pleer;
         btn_play_pleer = NULL;
         icono_pausa_pleer = NULL;
+        icono_dormir_pleer = NULL;
         lv_obj_del(anterior);
     }
     if (et_pleer_nombre != NULL) {
@@ -881,6 +906,7 @@ static void vigilar(lv_timer_t *t)
 {
     (void)t;
     actualizar_portada();
+    pintar_dormir_pleer();
     EstadoAudio estado = audio_estado();
     /* A paused decoder may temporarily report AUDIO_PARADO on some
      * library/board combinations. Do not interpret that as end-of-file:
