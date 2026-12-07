@@ -71,6 +71,7 @@ static const char *texto_sonando(void)
 
 static void pintar_favorito(void)
 {
+    if (icono_favorito == NULL) return;
     bool es = ajustes_es_favorito(nav.emisora.url);
     lv_obj_set_style_text_color(icono_favorito, lv_color_hex(es ? COLOR_ACENTO : COLOR_SECUNDARIO), 0);
 }
