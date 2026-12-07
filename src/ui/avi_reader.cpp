@@ -186,6 +186,42 @@ bool avi_reader_next(const uint8_t **jpeg, size_t *jpeg_size)
     return false;
 }
 
+bool avi_reader_seek_frame(uint32_t frame)
+{
+    if (file == NULL || movi_pos == 0 || movi_end <= movi_pos) return false;
+    if (total_frames > 0 && frame >= total_frames) frame = total_frames - 1;
+
+    uint32_t pos = movi_pos;
+    uint32_t found = 0;
+    uint8_t h[12];
+    while (pos <= movi_end && movi_end - pos >= 8) {
+        if (!read_at(pos, h, 8)) return false;
+        uint32_t size = le32(h + 4);
+        uint32_t payload = pos + 8;
+        uint64_t end64 = (uint64_t)payload + size + (size & 1U);
+        if (end64 > movi_end || end64 > file_size) return false;
+        uint32_t next = (uint32_t)end64;
+
+        if (id_is(h, "LIST") && size >= 4) {
+            if (!read_at(payload, h + 8, 4)) return false;
+            if (id_is(h + 8, "rec ")) {
+                pos = payload + 4;
+                continue;
+            }
+        } else if (h[0] == '0' && h[1] == '0' &&
+                   ((h[2] == 'd' && h[3] == 'c') || (h[2] == 'd' && h[3] == 'b'))) {
+            if (found == frame) {
+                next_pos = pos;
+                frames_read = frame;
+                return true;
+            }
+            ++found;
+        }
+        pos = next;
+    }
+    return false;
+}
+
 uint32_t avi_reader_frames_read(void)
 {
     return frames_read;
