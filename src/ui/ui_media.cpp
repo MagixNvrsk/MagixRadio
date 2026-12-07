@@ -527,6 +527,7 @@ static bool video_frame_pending;
 static const uint8_t *video_pending_jpeg;
 static size_t video_pending_jpeg_size;
 static uint32_t video_audio_target_samples;
+static uint32_t video_pcm_start_ms;
 static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
@@ -750,6 +751,25 @@ static void video_frame_cb(lv_timer_t *timer)
     (void)timer;
     if (!video_playing) return;
 
+    if (video_audio_available && !audio_pcm_activo()) {
+        if (hal_millis() - video_pcm_start_ms < 3000U) return;
+        video_audio_available = false;
+        video_audio_stopped = true;
+        video_frame_pending = false;
+        video_end_pending = false;
+        video_audio_target_samples = 0;
+        if (video_frame_timer != NULL) {
+            uint32_t period = video_info.frame_interval_us / 1000U;
+            if (period < 15) period = 15;
+            if (period > 250) period = 250;
+            lv_timer_set_period(video_frame_timer, period);
+        }
+        if (video_status != NULL) {
+            lv_label_set_text(video_status, TR("PCM output unavailable · silent video", "PCM недоступен · видео без звука"));
+            lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+
     /* Silent MJPEG clips retain the normal frame-rate timer. */
     if (!video_audio_available) {
         const uint8_t *jpeg = NULL;
@@ -886,6 +906,7 @@ static void video_seek_event(lv_event_t *e)
     video_audio_target_samples = 0;
     if (video_audio_available) {
         if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
+            video_pcm_start_ms = hal_millis();
             video_audio_stopped = false;
             if (!video_playing) audio_pcm_pausar(true);
         } else {
@@ -935,6 +956,7 @@ static void video_toggle_event(lv_event_t *e)
                 }
             }
             if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
+                video_pcm_start_ms = hal_millis();
                 video_audio_stopped = false;
                 if (!video_prepare_next_frame()) {
                     audio_pcm_detener();
@@ -1000,6 +1022,7 @@ static void video_open(int file_index)
     video_pending_jpeg = NULL;
     video_pending_jpeg_size = 0;
     video_audio_target_samples = 0;
+    video_pcm_start_ms = hal_millis();
     media_volume_icon = NULL;
     media_volume_slider = NULL;
     media_volume_label = NULL;
