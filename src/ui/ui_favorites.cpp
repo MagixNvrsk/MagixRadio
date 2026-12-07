@@ -71,10 +71,6 @@ lv_obj_t *pantalla_recientes(void)
         bool suena = nav.hay_sonando && strcmp(nav.sonando.url, f->emisora.url) == 0;
         comun_lista_agregar(lista, suena ? LV_SYMBOL_VOLUME_MAX : LV_SYMBOL_AUDIO, f->emisora.nombre, f->pais, false);
     }
-    lv_obj_t *recentes = lv_btn_create(pantalla);
-    lv_obj_set_size(recentes, 36, 26);
-    lv_obj_set_pos(recentes, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
-    lv_obj_add_event_cb(recentes, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
     return pantalla;
 }
 
