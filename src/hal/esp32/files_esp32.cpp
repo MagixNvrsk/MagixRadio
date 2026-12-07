@@ -48,12 +48,12 @@ static int siguiente_byte(HalArchivo *a)
 }
 
 static bool sd_montada = false;
-static bool emisoras_nuevas = false;
+static bool emisoras_nuevas = false;  /* hay una actualización completa en /upd */
 
 static void informe_memoria_sd(const char *paso)
 {
     const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
-    Serial.printf("[memoria][sd] %s internal_free=%u internal_largest=%u dma_free=%u dma_largest=%u psram_free=%u heap_free=%u heap_min=%u\\n",
+    Serial.printf("[memoria][sd] %s internal_free=%u internal_largest=%u dma_free=%u dma_largest=%u psram_free=%u heap_free=%u heap_min=%u\n",
                   paso,
                   (unsigned)heap_caps_get_free_size(caps),
                   (unsigned)heap_caps_get_largest_free_block(caps),
@@ -62,7 +62,7 @@ static void informe_memoria_sd(const char *paso)
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                   (unsigned)ESP.getFreeHeap(),
                   (unsigned)ESP.getMinFreeHeap());
-}  /* hay una actualización completa en /upd */
+}
 #ifndef SIN_SD
 #ifndef TARJETA_SDMMC
 static SPIClass bus_sd(VSPI);
