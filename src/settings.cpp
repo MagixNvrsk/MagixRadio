@@ -95,6 +95,12 @@ void ajustes_cargar(void)
     const char *ultimo_mp3 = doc["ultimo_mp3"] | "";
     strncpy(ajustes.ultimo_mp3, ultimo_mp3, sizeof(ajustes.ultimo_mp3) - 1);
     ajustes.ultimo_mp3[sizeof(ajustes.ultimo_mp3) - 1] = '\0';
+    const char *ultima_foto = doc["ultima_foto"] | "";
+    strncpy(ajustes.ultima_foto, ultima_foto, sizeof(ajustes.ultima_foto) - 1);
+    ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = '\0';
+    const char *ultimo_video = doc["ultimo_video"] | "";
+    strncpy(ajustes.ultimo_video, ultimo_video, sizeof(ajustes.ultimo_video) - 1);
+    ajustes.ultimo_video[sizeof(ajustes.ultimo_video) - 1] = '\0';
     ajustes.luz = doc["luz"] | ajustes.luz;
     if (ajustes.luz >= NUM_MODOS_LUZ) {
         ajustes.luz = LUZ_RITMO;
@@ -176,6 +182,8 @@ void ajustes_guardar(void)
     doc["sonaba"] = ajustes.sonaba;
     doc["modo_ultimo"] = ajustes.modo_ultimo;
     if (ajustes.ultimo_mp3[0] != '\0') doc["ultimo_mp3"] = ajustes.ultimo_mp3;
+    if (ajustes.ultima_foto[0] != '\0') doc["ultima_foto"] = ajustes.ultima_foto;
+    if (ajustes.ultimo_video[0] != '\0') doc["ultimo_video"] = ajustes.ultimo_video;
     doc["luz"] = ajustes.luz;
     doc["luz_brillo"] = ajustes.luz_brillo;
     doc["horario_verano"] = ajustes.horario_verano;
