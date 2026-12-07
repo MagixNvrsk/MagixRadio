@@ -75,7 +75,10 @@ static bool empezar(HTTPClient &http, WiFiClientSecure &cliente, const char *arc
     }
     int codigo = http.GET();
     if (codigo != 200) {
-        Serial.printf("[actualizar] %s -> %d\n", url.c_str(), codigo);
+        char detalle[112];
+        snprintf(detalle, sizeof(detalle), "HTTP %d: %.80s", codigo, http.errorToString(codigo).c_str());
+        guardar_error(detalle);
+        Serial.printf("[actualizar] %s -> %d\\n", url.c_str(), codigo);
         http.end();
         return false;
     }
