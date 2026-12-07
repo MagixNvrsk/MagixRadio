@@ -216,7 +216,14 @@ void tiempo_atender(void)
         proxima_ms = hal_millis() + CADA_MS;
     }
     /* Apply the country timezone independently of weather availability. */
-    if (hay_ubicacion && !zona_aplicada) tiempo_zona_actualizar();
+    if (hay_ubicacion && !zona_aplicada) {
+        if (!tiempo_zona_actualizar() && actual.hay) {
+            /* Legacy settings may not contain a country code; retain the
+             * provider's current offset as a compatibility fallback. */
+            hal_zona_horaria(zona_segundos);
+            zona_aplicada = true;
+        }
+    }
     if (descargando || hal_red_estado() != RED_CONECTADA) {
         return;
     }
