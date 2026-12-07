@@ -222,8 +222,6 @@ static void al_acabar_aviso(lv_timer_t *t)
 /* Botón del temporizador: «Zz» o los minutos que quedan */
 static void pintar_dormir(void)
 {
-    /* El control Zz está oculto/eliminado en esta pantalla; el vigilante
-     * sigue ejecutándose, así que nunca debemos pasar un objeto NULL a LVGL. */
     if (icono_dormir == NULL) return;
 
     int resto = alarmas_dormir_restante();
@@ -512,11 +510,17 @@ lv_obj_t *pantalla_sonando(void)
 
     /* Крупные круглые кнопки в один ряд. */
     cargar_lista_pais();
-    lv_obj_t *ico_prev, *ico_main, *ico_next, *ico_fav;
+    lv_obj_t *ico_dormir, *ico_prev, *ico_main, *ico_next, *ico_fav;
+    lv_obj_t *dormir = crear_boton_redondo(pantalla, 34, 34, COLOR_LINEA, &radio_14,
+        al_pulsar_dormir, &ico_dormir);
+    icono_dormir = ico_dormir;
+    lv_obj_set_pos(dormir, 8, 168);
+    pintar_dormir();
+
     lv_obj_t *prev = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_anterior, &ico_prev);
     lv_label_set_text(ico_prev, LV_SYMBOL_PREV);
     lv_obj_set_style_text_color(ico_prev, lv_color_hex(COLOR_TEXTO), 0);
-    lv_obj_set_pos(prev, 12, 164);
+    lv_obj_set_pos(prev, 50, 164);
 
     lv_obj_t *principal = crear_boton_redondo(pantalla, 54, 54, COLOR_ACENTO, &radio_28, al_pulsar_boton, &ico_main);
     lv_obj_set_style_border_width(principal, 2, 0);
@@ -524,20 +528,20 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_style_shadow_width(principal, 10, 0);
     lv_obj_set_style_shadow_color(principal, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_style_shadow_opa(principal, LV_OPA_30, 0);
-    lv_obj_set_pos(principal, 88, 160);
+    lv_obj_set_pos(principal, 105, 160);
     icono_boton = ico_main;
 
     lv_obj_t *siguiente = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20,
         nav.aleatoria ? al_pulsar_otra : al_siguiente_btn, &ico_next);
     lv_label_set_text(ico_next, nav.aleatoria ? SIMBOLO_ALEATORIO : LV_SYMBOL_NEXT);
     lv_obj_set_style_text_color(ico_next, lv_color_hex(COLOR_TEXTO), 0);
-    lv_obj_set_pos(siguiente, 166, 164);
+    lv_obj_set_pos(siguiente, 169, 164);
 
     lv_obj_t *favorito = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20,
         al_pulsar_favorito, &ico_fav);
     lv_label_set_text(ico_fav, SIMBOLO_ESTRELLA);
     icono_favorito = ico_fav;
-    lv_obj_set_pos(favorito, 244, 164);
+    lv_obj_set_pos(favorito, 229, 164);
     pintar_favorito();
 
     /* Громкость и таймер — отдельная нижняя панель. */
@@ -565,7 +569,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_style_text_font(etiqueta_volumen, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_TEXTO), 0);
 
-    icono_dormir = NULL; /* El control Zz se elimina de la pantalla de radio. */
+    /* El temporizador Zz está junto a los controles de reproducción. */
 
     volumen_reserva = -1;
     colocar_volumen();
