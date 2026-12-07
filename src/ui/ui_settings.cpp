@@ -34,12 +34,16 @@ static lv_obj_t *capa;
 static bool apagar_armado;
 static bool apagando;
 static lv_obj_t *boton_apagar;
+static lv_obj_t *confirmacion_reset;
 static lv_timer_t *temporizador_apagar;
 static lv_timer_t *temporizador_mantener;
 
 /* Current local date and time, refreshed while the settings overlay is open. */
 static lv_obj_t *etiqueta_reloj;
 static lv_timer_t *temporizador_reloj;
+
+static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_event_cb_t accion, void *dato,
+                       lv_coord_t ancho);
 
 static void actualizar_reloj(lv_timer_t *t)
 {
@@ -128,6 +132,7 @@ static void cerrar(void)
     }
     apagar_armado = false;
     boton_apagar = NULL;
+    confirmacion_reset = NULL;
     if (temporizador_reloj != NULL) {
         lv_timer_del(temporizador_reloj);
         temporizador_reloj = NULL;
@@ -143,6 +148,68 @@ static void cerrar(void)
         capa = NULL;
     }
     bateria_al_frente(false);
+}
+
+static void cerrar_confirmacion_reset(void)
+{
+    if (confirmacion_reset != NULL) {
+        lv_obj_del(confirmacion_reset);
+        confirmacion_reset = NULL;
+    }
+}
+
+static void al_cancelar_reset(lv_event_t *e)
+{
+    (void)e;
+    cerrar_confirmacion_reset();
+}
+
+static void al_confirmar_reset(lv_event_t *e)
+{
+    (void)e;
+    cerrar_confirmacion_reset();
+    audio_parar();
+    ajustes_restablecer();
+    hal_reiniciar();
+}
+
+static void al_pedir_reset(lv_event_t *e)
+{
+    (void)e;
+    if (confirmacion_reset != NULL) return;
+
+    confirmacion_reset = lv_obj_create(capa);
+    lv_obj_remove_style_all(confirmacion_reset);
+    lv_obj_set_size(confirmacion_reset, PANTALLA_ANCHO, PANTALLA_ALTO);
+    lv_obj_set_style_bg_color(confirmacion_reset, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_opa(confirmacion_reset, LV_OPA_80, 0);
+    lv_obj_add_flag(confirmacion_reset, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_clear_flag(confirmacion_reset, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *panel = lv_obj_create(confirmacion_reset);
+    lv_obj_set_size(panel, 292, 164);
+    lv_obj_center(panel);
+    lv_obj_set_style_radius(panel, 12, 0);
+    lv_obj_set_style_bg_color(panel, lv_color_hex(COLOR_FONDO), 0);
+    lv_obj_set_style_border_color(panel, lv_color_hex(COLOR_ERROR), 0);
+    lv_obj_set_style_border_width(panel, 2, 0);
+    lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *mensaje = lv_label_create(panel);
+    lv_label_set_text(mensaje, TR(
+        "Reset personal settings? Favorites, alarms, location and playback history will be cleared. Wi-Fi, custom stations and SD files will stay.",
+        "Сбросить пользовательские настройки? Избранное, будильники, местоположение и историю воспроизведения будут очищены. Wi-Fi, свои станции и файлы на SD останутся."));
+    lv_obj_set_width(mensaje, 268);
+    lv_label_set_long_mode(mensaje, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(mensaje, &radio_14, 0);
+    lv_obj_set_style_text_align(mensaje, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(mensaje, LV_ALIGN_TOP_MID, 0, 12);
+
+    lv_obj_t *cancelar = boton(panel, TR("Cancel", "Отмена"), false, al_cancelar_reset, NULL, 112);
+    lv_obj_align(cancelar, LV_ALIGN_BOTTOM_LEFT, 8, -8);
+    lv_obj_t *confirmar = boton(panel, TR("Reset", "Сбросить"), false, al_confirmar_reset, NULL, 112);
+    lv_obj_set_style_border_color(confirmar, lv_color_hex(COLOR_ERROR), 0);
+    lv_obj_align(confirmar, LV_ALIGN_BOTTOM_RIGHT, -8, -8);
 }
 
 static void al_cerrar(lv_event_t *e)
@@ -409,6 +476,7 @@ void ui_ajustes_abrir(void)
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
     lv_obj_set_style_text_color(titulo, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_pos(titulo, X_IZQUIERDA + 4, 12);
+    boton_en(136, 4, 30, LV_SYMBOL_REFRESH, false, al_pedir_reset);
     crear_reloj(capa);
 
     /* Large buttons in two columns on the left. */

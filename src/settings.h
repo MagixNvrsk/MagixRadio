@@ -80,6 +80,9 @@ void ajustes_cargar(void);
 /* Save settings. */
 void ajustes_guardar(void);
 
+/* Restore factory defaults and persist them, blocking legacy SD migration. */
+void ajustes_restablecer(void);
+
 /* Change the interface language and save it. */
 void ajustes_poner_idioma(bool ruso);
 
