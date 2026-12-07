@@ -1,6 +1,6 @@
 {
   "name": "Magix Radio",
-  "version": "v0.6.1_M152",
+  "version": "v0.6.1_M153",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 15,
   "builds": [
