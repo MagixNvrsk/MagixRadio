@@ -783,6 +783,9 @@ static void video_frame_cb(lv_timer_t *timer)
             video_finish();
             return;
         }
+        const uint8_t *discard_pcm = NULL;
+        size_t discard_pcm_size = 0;
+        (void)avi_reader_take_audio(&discard_pcm, &discard_pcm_size);
         if (!video_decode(jpeg, jpeg_size)) {
             video_playing = false;
             video_set_play_icon();
