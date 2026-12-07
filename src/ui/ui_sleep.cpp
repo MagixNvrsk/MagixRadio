@@ -218,29 +218,29 @@ static void crear_fotos(lv_obj_t *p)
     if (ajustes.zastavka_foto) {
         /* ultima_foto хранит полный путь, выбранный в фотоплеере.
          * Ищем заставку в той же папке и начинаем с последнего открытого JPEG. */
-        directorio_fotos[0] = '\\0';
-        nombre_ultima_foto[0] = '\\0';
-        if (ajustes.ultima_foto[0] != '\\0') {
+        directorio_fotos[0] = '\0';
+        nombre_ultima_foto[0] = '\0';
+        if (ajustes.ultima_foto[0] != '\0') {
             char guardada[sizeof(ajustes.ultima_foto)];
             strncpy(guardada, ajustes.ultima_foto, sizeof(guardada) - 1);
-            guardada[sizeof(guardada) - 1] = '\\0';
+            guardada[sizeof(guardada) - 1] = '\0';
             char *separador = strrchr(guardada, '/');
             if (separador != NULL) {
-                *separador = '\\0';
+                *separador = '\0';
                 strncpy(directorio_fotos, guardada, sizeof(directorio_fotos) - 1);
-                directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
+                directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
                 strncpy(nombre_ultima_foto, separador + 1, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
             } else {
                 strncpy(nombre_ultima_foto, guardada, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
             }
         }
         num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
         /* Si la carpeta guardada ya no existe o no contiene JPEG, probar
          * la raíz de la tarjeta y después sus subcarpetas. */
-        if (!hay_fotos_jpeg() && directorio_fotos[0] != '\\0') {
-            directorio_fotos[0] = '\\0';
+        if (!hay_fotos_jpeg() && directorio_fotos[0] != '\0') {
+            directorio_fotos[0] = '\0';
             num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
         }
         if (!hay_fotos_jpeg() && hal_sd_presente()) {
@@ -261,7 +261,7 @@ static void crear_fotos(lv_obj_t *p)
                 }
                 if (contiene_jpeg) {
                     strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
-                    directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
+                    directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
                     num_fotos = cantidad_carpeta;
                 }
             }
@@ -274,7 +274,7 @@ static void crear_fotos(lv_obj_t *p)
             indice_foto = -1;
             for (int i = 0; i < num_fotos; ++i) {
                 if (tipos_foto[i] == HAL_SD_JPEG &&
-                    nombre_ultima_foto[0] != '\\0' &&
+                    nombre_ultima_foto[0] != '\0' &&
                     strcasecmp(fotos[i], nombre_ultima_foto) == 0) {
                     indice_foto = i;
                     break;
