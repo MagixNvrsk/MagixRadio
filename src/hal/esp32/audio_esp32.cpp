@@ -64,6 +64,9 @@ static uint16_t seek_segundo_pedido = 0;
 
 /* PCM AVI is streamed through the I2S driver already owned by Audio; no MP3 sidecar. */
 static StreamBufferHandle_t pcm_stream;
+/* Keep PCM work buffers out of the audio task stack. */
+static int16_t pcm_mono_buffer[256];
+static int16_t pcm_stereo_buffer[2304];
 static bool pcm_start_pedido;
 static bool pcm_stop_pedido;
 static bool pcm_pause_pedido;
@@ -662,9 +665,7 @@ static void tarea_audio(void *parametro)
 
         if (pcm_activo) {
             if (!pcm_pausado && pcm_stream != NULL) {
-                int16_t mono[256];
-                int16_t stereo[2304]; /* up to 96 kHz from 22.05 kHz */
-                size_t bytes = xStreamBufferReceive(pcm_stream, mono, sizeof(mono), 0);
+                size_t bytes = xStreamBufferReceive(pcm_stream, pcm_mono_buffer, sizeof(pcm_mono_buffer), 0);
                 size_t muestras = bytes / sizeof(int16_t);
                 if (muestras > 0) {
                     pcm_muestras_pendientes += (uint32_t)muestras;
@@ -672,14 +673,14 @@ static void tarea_audio(void *parametro)
                     for (size_t i = 0; i < muestras; ++i) {
                         pcm_fase_remuestreo += pcm_frecuencia_salida;
                         while (pcm_fase_remuestreo >= frecuencia_pcm &&
-                               frames_salida < (sizeof(stereo) / (2U * sizeof(int16_t)))) {
+                               frames_salida < (sizeof(pcm_stereo_buffer) / (2U * sizeof(int16_t)))) {
                             pcm_fase_remuestreo -= frecuencia_pcm;
-                            uint32_t packed = (uint16_t)mono[i] |
-                                ((uint32_t)(uint16_t)mono[i] << 16);
+                            uint32_t packed = (uint16_t)pcm_mono_buffer[i] |
+                                ((uint32_t)(uint16_t)pcm_mono_buffer[i] << 16);
                             bool continuar = true;
                             audio_process_i2s(&packed, &continuar);
-                            stereo[frames_salida * 2U] = (int16_t)(packed & 0xFFFFU);
-                            stereo[frames_salida * 2U + 1U] = (int16_t)(packed >> 16);
+                            pcm_stereo_buffer[frames_salida * 2U] = (int16_t)(packed & 0xFFFFU);
+                            pcm_stereo_buffer[frames_salida * 2U + 1U] = (int16_t)(packed >> 16);
                             frames_salida++;
                         }
                     }
@@ -687,7 +688,7 @@ static void tarea_audio(void *parametro)
                     i2s_port_t puerto_pcm = (i2s_port_t)audio->getI2sPort();
                     size_t bytes_salida = frames_salida * 2U * sizeof(int16_t);
                     esp_err_t salida_pcm = frames_salida > 0
-                        ? i2s_write(puerto_pcm, stereo, bytes_salida, &escritos, portMAX_DELAY)
+                        ? i2s_write(puerto_pcm, pcm_stereo_buffer, bytes_salida, &escritos, portMAX_DELAY)
                         : ESP_OK;
                     if (salida_pcm == ESP_OK && escritos == bytes_salida) {
                         portENTER_CRITICAL(&pcm_clock_mux);
@@ -782,7 +783,7 @@ void audio_iniciar(void)
 
     pinMode(PIN_AUDIO_EN, OUTPUT);
     amplificador(false);
-    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 16384, NULL, 2, NULL, 0);
     if (resultado != pdPASS) {
         xSemaphoreTake(cerrojo, portMAX_DELAY);
         tarea_audio_iniciada = false;
@@ -888,7 +889,7 @@ const char *audio_titulo(void)
 
 bool audio_pcm_iniciar(uint32_t sample_rate)
 {
-    if (sample_rate != 22050) return false;
+    if (sample_rate != 22050 && sample_rate != 44100) return false;
     audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
