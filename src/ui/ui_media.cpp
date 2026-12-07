@@ -522,7 +522,7 @@ static bool video_playing;
 static bool video_fullscreen;
 static bool video_audio_available;
 static bool video_audio_stopped;
-static char video_audio_path[160];
+static bool video_end_pending;
 static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
@@ -602,7 +602,6 @@ static void video_release_resources(void)
     audio_parar();
     video_audio_available = false;
     video_audio_stopped = true;
-    video_audio_path[0] = 0;
     reposo_bloquear(false);
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
     if (video_pixels != NULL) {
@@ -691,34 +690,87 @@ static bool video_decode(const uint8_t *jpeg, size_t jpeg_size)
 #endif
 }
 
+static bool video_queue_pcm(void)
+{
+    if (!video_audio_available) return true;
+    const uint8_t *pcm = NULL;
+    size_t pcm_size = 0;
+    if (!avi_reader_take_audio(&pcm, &pcm_size) || pcm_size == 0) return true;
+    pcm_size &= ~(size_t)1; /* signed 16-bit samples */
+    return pcm_size == 0 ||
+        audio_pcm_escribir((const int16_t *)pcm, pcm_size / sizeof(int16_t));
+}
+
+static void video_finish(void)
+{
+    video_playing = false;
+    video_end_pending = false;
+    video_set_play_icon();
+    if (video_status != NULL) {
+        lv_label_set_text(video_status, TR("End of video", "Видео завершено"));
+        lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+    if (video_audio_available) audio_pcm_detener();
+    video_audio_stopped = true;
+}
+
 static void video_frame_cb(lv_timer_t *timer)
 {
     (void)timer;
     if (!video_playing) return;
+
+    if (video_end_pending) {
+        if (!video_audio_available || audio_pcm_drenado()) video_finish();
+        return;
+    }
+
     const uint8_t *jpeg = NULL;
     size_t jpeg_size = 0;
     if (!avi_reader_next(&jpeg, &jpeg_size)) {
+        if (!video_queue_pcm()) {
+            video_playing = false;
+            audio_pcm_detener();
+            video_audio_stopped = true;
+            if (video_status != NULL) {
+                lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
+                lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+            }
+            if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+            video_set_play_icon();
+            return;
+        }
+        if (video_audio_available && !audio_pcm_drenado()) {
+            video_end_pending = true;
+            return;
+        }
+        video_finish();
+        return;
+    }
+
+    if (!video_queue_pcm()) {
         video_playing = false;
-        video_set_play_icon();
+        if (video_audio_available) audio_pcm_detener();
+        video_audio_stopped = true;
         if (video_status != NULL) {
-            lv_label_set_text(video_status, TR("End of video", "Видео завершено"));
+            lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
-        audio_parar();
-        video_audio_stopped = true;
+        video_set_play_icon();
         return;
     }
+
     if (!video_decode(jpeg, jpeg_size)) {
         video_playing = false;
-        video_set_play_icon();
+        if (video_audio_available) audio_pcm_detener();
+        video_audio_stopped = true;
         if (video_status != NULL) {
             lv_label_set_text(video_status, TR("Cannot decode MJPEG frame", "Не удалось декодировать MJPEG-кадр"));
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
-        audio_parar();
-        video_audio_stopped = true;
+        video_set_play_icon();
         return;
     }
     if (video_progress != NULL && video_info.total_frames > 0 &&
@@ -742,8 +794,9 @@ static void video_stop_event(lv_event_t *e)
 {
     (void)e;
     video_playing = false;
-    audio_parar();
+    if (video_audio_available) audio_pcm_detener();
     video_audio_stopped = true;
+    video_end_pending = false;
     video_set_play_icon();
     if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
     video_show_controls();
@@ -770,16 +823,25 @@ static void video_seek_event(lv_event_t *e)
     if (value > 1000) value = 1000;
     uint32_t frame = (uint32_t)value * (video_info.total_frames - 1U) / 1000U;
     if (!avi_reader_seek_frame(frame)) return;
-    if (video_audio_available && video_info.frame_interval_us > 0) {
-        uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
-        audio_seek((int)seconds);
+    video_end_pending = false;
+    if (video_audio_available) {
+        if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
+            video_audio_stopped = false;
+            if (!video_playing) audio_pcm_pausar(true);
+        } else {
+            video_audio_available = false;
+            video_audio_stopped = true;
+        }
     }
 
     /* Если видео на паузе, сразу показать выбранный кадр, не запуская таймер. */
     if (!video_playing) {
         const uint8_t *jpeg = NULL;
         size_t jpeg_size = 0;
-        if (avi_reader_next(&jpeg, &jpeg_size)) video_decode(jpeg, jpeg_size);
+        if (avi_reader_next(&jpeg, &jpeg_size)) {
+            (void)video_queue_pcm();
+            video_decode(jpeg, jpeg_size);
+        }
     }
     video_show_controls();
 }
@@ -789,26 +851,28 @@ static void video_toggle_event(lv_event_t *e)
     (void)e;
     video_playing = !video_playing;
     if (video_audio_available) {
-        if (!video_audio_stopped) {
-            /* Also queues correctly while the MP3 file is still opening. */
-            audio_pausa();
-            if (video_playing) {
-                int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
-                uint32_t frame = video_info.total_frames > 0
-                    ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
-                uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
-                audio_seek((int)seconds);
-            }
-        } else {
-            audio_reproducir_archivo(video_audio_path);
+        if (!video_playing) {
+            audio_pcm_pausar(true);
+        } else if (video_audio_stopped) {
             int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
             uint32_t frame = video_info.total_frames > 0
                 ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
-            uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
-            audio_seek((int)seconds);
-            video_audio_stopped = false;
+            if (avi_reader_seek_frame(frame)) {
+                const uint8_t *jpeg = NULL;
+                size_t jpeg_size = 0;
+                if (avi_reader_next(&jpeg, &jpeg_size)) video_decode(jpeg, jpeg_size);
+            }
+            if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
+                video_audio_stopped = false;
+            } else {
+                video_audio_available = false;
+                video_audio_stopped = true;
+            }
+        } else {
+            audio_pcm_pausar(false);
         }
     }
+    video_end_pending = false;
     video_set_play_icon();
     if (video_frame_timer != NULL) {
         if (video_playing) lv_timer_resume(video_frame_timer);
@@ -854,7 +918,7 @@ static void video_open(int file_index)
     video_fullscreen = false;
     video_audio_available = false;
     video_audio_stopped = true;
-    video_audio_path[0] = 0;
+    video_end_pending = false;
     media_volume_icon = NULL;
     media_volume_slider = NULL;
     media_volume_label = NULL;
@@ -873,21 +937,9 @@ static void video_open(int file_index)
     ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
     memset(&video_info, 0, sizeof(video_info));
     bool opened = avi_reader_open(path, &video_info);
-    char audio_path[160];
-    strncpy(audio_path, path, sizeof(audio_path) - 1);
-    audio_path[sizeof(audio_path) - 1] = 0;
-    char *extension = strrchr(audio_path, '.');
-    if (extension != NULL) strcpy(extension, ".mp3");
-    HalSdArchivo *audio_file = extension != NULL ? hal_sd_archivo_abrir(audio_path) : NULL;
-    if (opened && audio_file != NULL) {
-        hal_sd_archivo_cerrar(audio_file);
-        video_audio_available = true;
-        video_audio_stopped = false;
-        strncpy(video_audio_path, audio_path, sizeof(video_audio_path) - 1);
-        video_audio_path[sizeof(video_audio_path) - 1] = 0;
-        audio_reproducir_archivo(video_audio_path);
-    } else if (audio_file != NULL) {
-        hal_sd_archivo_cerrar(audio_file);
+    if (opened && video_info.pcm_audio) {
+        video_audio_available = audio_pcm_iniciar(video_info.audio_sample_rate);
+        video_audio_stopped = !video_audio_available;
     }
 
     lv_obj_t *viewer = comun_pantalla();
@@ -944,10 +996,11 @@ static void video_open(int file_index)
         const uint8_t *jpeg = NULL;
         size_t jpeg_size = 0;
         if (avi_reader_next(&jpeg, &jpeg_size) && video_decode(jpeg, jpeg_size)) {
+            (void)video_queue_pcm();
             if (video_status != NULL) {
                 lv_label_set_text(video_status, video_audio_available
-                    ? TR("Playing video", "Воспроизведение видео")
-                    : TR("No matching MP3 audio track", "Не найдена звуковая дорожка MP3"));
+                    ? TR("Playing video · PCM audio", "Видео · звук PCM")
+                    : TR("No PCM audio track in AVI", "В AVI нет дорожки PCM"));
                 lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
             }
             video_frame_timer = lv_timer_create(video_frame_cb, period, NULL);
