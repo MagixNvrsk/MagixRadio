@@ -80,15 +80,16 @@ static void pintar_favorito(void)
 static void pintar_detalle(void)
 {
     char calidad[32], texto[72];
+    const char *codec = nav.emisora.codec[0] != '\\0' ? nav.emisora.codec : "Audio";
     if (nav.emisora.bitrate > 0) {
-        snprintf(calidad, sizeof(calidad), "%s · %d kbps", nav.emisora.codec, nav.emisora.bitrate);
+        snprintf(calidad, sizeof(calidad), "%s · %d kbps", codec, nav.emisora.bitrate);
     } else {
-        snprintf(calidad, sizeof(calidad), "%s", nav.emisora.codec);
+        snprintf(calidad, sizeof(calidad), "%s", codec);
     }
     const char *regla = datos_zona_pais(nav.pais.codigo);
     int hora, minuto;
     if (regla != NULL && hal_hora_en(regla, &hora, &minuto)) {
-        snprintf(texto, sizeof(texto), TR("Local time %02d:%02d · %s", "Местное время %02d:%02d · %s"), hora, minuto, calidad);
+        snprintf(texto, sizeof(texto), "%02d:%02d · %s", hora, minuto, calidad);
     } else {
         snprintf(texto, sizeof(texto), "%s", calidad);
     }
@@ -526,10 +527,11 @@ lv_obj_t *pantalla_sonando(void)
 
     etiqueta_detalle = lv_label_create(pantalla);
     lv_label_set_long_mode(etiqueta_detalle, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(etiqueta_detalle, PANTALLA_ANCHO - 24);
+    /* Справа от LIVE: местное время, тип потока и битрейт в одной строке. */
+    lv_obj_set_width(etiqueta_detalle, PANTALLA_ANCHO - 94);
     lv_obj_set_style_text_font(etiqueta_detalle, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_detalle, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_set_pos(etiqueta_detalle, 12, 101);
+    lv_obj_set_pos(etiqueta_detalle, 86, 36);
 
     etiqueta_estado = lv_label_create(pantalla);
     lv_label_set_long_mode(etiqueta_estado, LV_LABEL_LONG_DOT);
