@@ -9,6 +9,7 @@
 #include "hal.h"
 #include "language.h"
 #include "avi_reader.h"
+#include "battery.h"
 #include "alarms.h"
 #include "battery.h"
 
@@ -723,11 +724,24 @@ static lv_obj_t *media_screen(bool videos)
     display_count = 0;
     directory[0] = '\0';
     screen = comun_pantalla();
-    lv_obj_t *header = comun_cabecera(screen,
-        videos ? TR("Video", "Видео") : TR("Photos", "Фото"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
     media_load();
+    if (list != NULL) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
+    if (hint != NULL) lv_obj_add_flag(hint, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *prompt = lv_label_create(screen);
+    lv_label_set_text(prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
+    lv_obj_set_width(prompt, PANTALLA_ANCHO - 24);
+    lv_obj_set_style_text_font(prompt, &radio_20, 0);
+    lv_obj_set_style_text_color(prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_style_text_align(prompt, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(prompt, LV_ALIGN_CENTER, 0, -24);
+    lv_obj_t *browse = lv_btn_create(screen);
+    lv_obj_set_size(browse, 64, 44);
+    lv_obj_align(browse, LV_ALIGN_CENTER, 0, 28);
+    lv_obj_add_event_cb(browse, media_browse_event, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(browse), "\xEF\x81\xBB");
+    media_prompt = prompt;
+    media_browse_button = browse;
     return screen;
 }
 
