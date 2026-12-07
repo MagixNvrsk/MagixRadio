@@ -521,6 +521,7 @@ static lv_timer_t *video_frame_timer;
 static bool video_playing;
 static bool video_fullscreen;
 static bool video_audio_available;
+static char video_audio_path[160];
 static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
@@ -737,7 +738,6 @@ static void video_stop_event(lv_event_t *e)
     (void)e;
     video_playing = false;
     audio_parar();
-    video_audio_available = false;
     video_set_play_icon();
     if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
     video_show_controls();
@@ -782,8 +782,19 @@ static void video_toggle_event(lv_event_t *e)
 {
     (void)e;
     video_playing = !video_playing;
-    if (video_audio_available && audio_modo_archivo()) {
-        audio_pausa();
+    if (video_audio_available) {
+        if (audio_modo_archivo()) {
+            audio_pausa();
+        } else {
+            /* Reopen the sidecar after Stop, or if the user resumes before
+             * the audio task has switched into local-file mode. */
+            audio_reproducir_archivo(video_audio_path);
+            int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
+            uint32_t frame = video_info.total_frames > 0
+                ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
+            uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
+            audio_seek((int)seconds);
+        }
     }
     video_set_play_icon();
     if (video_frame_timer != NULL) {
@@ -829,6 +840,7 @@ static void video_open(int file_index)
     video_pixels = NULL;
     video_fullscreen = false;
     video_audio_available = false;
+    video_audio_path[0] = 0;
     media_volume_icon = NULL;
     media_volume_slider = NULL;
     media_volume_label = NULL;
@@ -853,10 +865,14 @@ static void video_open(int file_index)
     char *extension = strrchr(audio_path, '.');
     if (extension != NULL) strcpy(extension, ".mp3");
     HalSdArchivo *audio_file = extension != NULL ? hal_sd_archivo_abrir(audio_path) : NULL;
-    if (audio_file != NULL) {
+    if (opened && audio_file != NULL) {
         hal_sd_archivo_cerrar(audio_file);
         video_audio_available = true;
-        audio_reproducir_archivo(audio_path);
+        strncpy(video_audio_path, audio_path, sizeof(video_audio_path) - 1);
+        video_audio_path[sizeof(video_audio_path) - 1] = 0;
+        audio_reproducir_archivo(video_audio_path);
+    } else if (audio_file != NULL) {
+        hal_sd_archivo_cerrar(audio_file);
     }
 
     lv_obj_t *viewer = comun_pantalla();
