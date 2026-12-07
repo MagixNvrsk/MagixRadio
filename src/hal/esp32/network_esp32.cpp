@@ -27,8 +27,6 @@
 #define TIEMPO_CONEXION 45000
 #define TIEMPO_IMPROV   15000   /* ms para conectar con la WiFi recibida por USB */
 
-/* Hora peninsular española con cambio de horario automático */
-#define ZONA_HORARIA "CET-1CEST,M3.5.0,M10.5.0/3"
 
 static WiFiManager gestor;
 static EstadoRed estado = RED_CONECTANDO;
@@ -185,12 +183,10 @@ static uint32_t cuando_motivo = 0;
 static void al_evento_red(WiFiEvent_t evento, WiFiEventInfo_t info)
 {
     if (evento == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
-        /* Start a fresh NTP sync only after the station has a working route.
-         * Keep the POSIX zone here; the weather service may later refine it
-         * to the actual location selected by the user. */
-        configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
-        Serial.printf("NTP: WiFi connected, sync requested (IP %s)\n",
-                      WiFi.localIP().toString().c_str());
+        /* Request UTC from SNTP. The application applies the saved POSIX
+         * timezone independently, so reconnects never reset the user's zone. */
+        configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+        Serial.printf("NTP: sync requested (IP %s)\n", WiFi.localIP().toString().c_str());
     } else if (evento == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
         motivo_fallo = info.wifi_sta_disconnected.reason;
         cuando_motivo = millis();
@@ -233,7 +229,7 @@ void red_iniciar(void)
     WiFi.setHostname("radio-mundial");
     /* Configure SNTP before connecting; the GOT_IP event below also restarts
      * the request so a long Wi-Fi association cannot leave the clock stale. */
-    configTzTime(ZONA_HORARIA, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+    configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
 
     if (hay_wifi_guardada()) {
         conectar_guardada(false);
