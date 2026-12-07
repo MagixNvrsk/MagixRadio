@@ -13,6 +13,11 @@ EstadoNav nav;
 static Pantalla pila[MAX_PILA];
 static int tope = -1;
 
+bool nav_actual_es(Pantalla pantalla)
+{
+    return tope >= 0 && pila[tope] == pantalla;
+}
+
 static lv_obj_t *construir(Pantalla pantalla)
 {
     switch (pantalla) {
