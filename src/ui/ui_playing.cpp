@@ -101,6 +101,15 @@ static void pintar_detalle(void)
 /* Rellena los textos con la emisora de nav (al entrar o al saltar a otra) */
 static void pintar_emisora(void)
 {
+    if (nav.emisora.url[0] == '\0') {
+        lv_label_set_text(etiqueta_nombre, TR("No station selected", "Станция не выбрана"));
+        lv_label_set_text(etiqueta_pais, TR("Choose a country with Browse", "Выберите страну через обзор"));
+        lv_label_set_text(etiqueta_detalle, "");
+        lv_label_set_text(etiqueta_estado, "");
+        if (icono_favorito != NULL) lv_obj_add_flag(icono_favorito, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    if (icono_favorito != NULL) lv_obj_clear_flag(icono_favorito, LV_OBJ_FLAG_HIDDEN);
     Pais pais;
     bool es_pais = strcmp(nav.pais.codigo, "MI") != 0 && datos_buscar_pais(nav.pais.codigo, &pais);
     if (es_pais && strcmp(pais.nombre, nav.pais.nombre) != 0) {
@@ -309,6 +318,10 @@ static void al_pulsar_obzor(lv_event_t *e)
 static void al_pulsar_boton(lv_event_t *e)
 {
     (void)e;
+    if (nav.emisora.url[0] == '\0') {
+        al_pulsar_obzor(NULL);
+        return;
+    }
     if (nav.hay_sonando) {
         parar();
     } else {
@@ -578,18 +591,31 @@ lv_obj_t *pantalla_sonando(void)
     colocar_volumen();
     bateria_al_cambiar(colocar_volumen);
 
+    bool hay_emisora = nav.emisora.url[0] != '\0';
     pintar_emisora();
 
-    EstadoAudio estado = audio_estado();
-    bool misma = nav.hay_sonando && !audio_modo_archivo() &&
-                 strcmp(nav.sonando.url, nav.emisora.url) == 0;
-    if (misma && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO)) {
-        lv_label_set_text(icono_boton, LV_SYMBOL_STOP);
-        llego_a_sonar = (estado == AUDIO_SONANDO);
-        mostrar_estado(llego_a_sonar ? texto_sonando() : TR("Connecting...", "Соединение..."),
-                       llego_a_sonar ? COLOR_ACENTO : COLOR_SECUNDARIO);
+    if (!hay_emisora) {
+        lv_obj_add_flag(live, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_state(prev, LV_STATE_DISABLED);
+        lv_obj_add_state(principal, LV_STATE_DISABLED);
+        lv_obj_add_state(siguiente, LV_STATE_DISABLED);
+        lv_obj_add_state(stop, LV_STATE_DISABLED);
+        lv_label_set_text(icono_boton, LV_SYMBOL_PLAY);
+        mostrar_estado(TR("Choose a country and station with Browse",
+                          "Выберите страну и станцию через кнопку обзора"), COLOR_SECUNDARIO);
+        nav.hay_sonando = false;
     } else {
-        empezar();
+        EstadoAudio estado = audio_estado();
+        bool misma = nav.hay_sonando && !audio_modo_archivo() &&
+                     strcmp(nav.sonando.url, nav.emisora.url) == 0;
+        if (misma && (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO)) {
+            lv_label_set_text(icono_boton, LV_SYMBOL_STOP);
+            llego_a_sonar = (estado == AUDIO_SONANDO);
+            mostrar_estado(llego_a_sonar ? texto_sonando() : TR("Connecting...", "Соединение..."),
+                           llego_a_sonar ? COLOR_ACENTO : COLOR_SECUNDARIO);
+        } else {
+            empezar();
+        }
     }
 
     vigilante = lv_timer_create(vigilar, PERIODO_VIGILANTE, NULL);
