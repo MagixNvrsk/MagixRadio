@@ -42,6 +42,47 @@ static char codigo_pais[3];
 static bool zona_aplicada;
 static volatile bool reubicar;     /* Changed in Settings: determine the location again. */
 
+/* POSIX standard-time part ends before the optional daylight name/rules. */
+static void regla_sin_verano(const char *regla, char *salida, size_t tam)
+{
+    const char *p = regla;
+    if (*p == '<') {
+        const char *cierre = strchr(p, '>');
+        if (cierre != NULL) p = cierre + 1;
+    } else {
+        while ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) p++;
+    }
+    if (*p == '+' || *p == '-') p++;
+    while ((*p >= '0' && *p <= '9') || *p == ':') p++;
+    size_t n = (size_t)(p - regla);
+    if (n >= tam) n = tam - 1;
+    memcpy(salida, regla, n);
+    salida[n] = '\0';
+}
+
+bool tiempo_zona_actualizar(void)
+{
+    if (codigo_pais[0] == '\0') return false;
+    for (size_t i = 0; i < sizeof(ZONAS) / sizeof(ZONAS[0]); ++i) {
+        if (strcmp(ZONAS[i].codigo, codigo_pais) != 0) continue;
+        const char *regla = ZONAS[i].regla;
+        if (ZONAS[i].hasta != 0 && time(NULL) >= (time_t)ZONAS[i].hasta &&
+            ZONAS[i].despues != NULL) {
+            regla = ZONAS[i].despues;
+        }
+        char fija[40];
+        if (!ajustes.horario_verano) {
+            regla_sin_verano(regla, fija, sizeof(fija));
+            regla = fija;
+        }
+        hal_zona_horaria_regla(regla);
+        zona_aplicada = true;
+        printf("[hora] zona %s: %s\\n", codigo_pais, regla);
+        return true;
+    }
+    return false;
+}
+
 static bool pedir_json(const char *url, JsonDocument &doc)
 {
     char *texto = hal_http_get(url);
@@ -175,21 +216,7 @@ void tiempo_atender(void)
         proxima_ms = hal_millis() + CADA_MS;
     }
     /* Apply the country timezone independently of weather availability. */
-    if (hay_ubicacion && !zona_aplicada && codigo_pais[0] != '\0') {
-        for (size_t i = 0; i < sizeof(ZONAS) / sizeof(ZONAS[0]); ++i) {
-            if (strcmp(ZONAS[i].codigo, codigo_pais) == 0) {
-                const char *regla = ZONAS[i].regla;
-                if (ZONAS[i].hasta != 0 && time(NULL) >= (time_t)ZONAS[i].hasta &&
-                    ZONAS[i].despues != NULL) {
-                    regla = ZONAS[i].despues;
-                }
-                hal_zona_horaria_regla(regla);
-                zona_aplicada = true;
-                printf("[hora] zona %s: %s\\n", codigo_pais, regla);
-                break;
-            }
-        }
-    }
+    if (hay_ubicacion && !zona_aplicada) tiempo_zona_actualizar();
     if (descargando || hal_red_estado() != RED_CONECTADA) {
         return;
     }
