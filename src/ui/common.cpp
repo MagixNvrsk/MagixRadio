@@ -7,10 +7,13 @@
 
 #include <ctype.h>
 #include <string.h>
+#include <time.h>
 
 /* Compact playback indicator shared by every screen header.
  * Teal = playing, amber = connecting, dim teal = local MP3 paused. */
 static lv_obj_t *indicador_audio = NULL;
+static lv_obj_t *etiqueta_fecha_hora = NULL;
+static lv_timer_t *temporizador_fecha_hora = NULL;
 static lv_timer_t *temporizador_indicador_audio = NULL;
 
 static void actualizar_indicador_audio(lv_timer_t *t)
@@ -31,6 +34,31 @@ static void actualizar_indicador_audio(lv_timer_t *t)
     lv_obj_set_style_bg_color(indicador_audio, color, 0);
 }
 
+static void actualizar_fecha_hora(lv_timer_t *t)
+{
+    (void)t;
+    if (etiqueta_fecha_hora == NULL) return;
+    int anio, mes, dia, dow, hora, minuto;
+    char texto[24];
+    if (hal_fecha(&anio, &mes, &dia, &dow) && hal_hora(&hora, &minuto))
+        snprintf(texto, sizeof(texto), "%02d.%02d %02d:%02d", dia, mes, hora, minuto);
+    else
+        snprintf(texto, sizeof(texto), "--.-- --:--");
+    lv_label_set_text(etiqueta_fecha_hora, texto);
+}
+
+static void al_pulsar_inicio(lv_event_t *e)
+{
+    (void)e;
+    nav_reiniciar();
+}
+
+static void al_pulsar_ajustes_inicio(lv_event_t *e)
+{
+    (void)e;
+    ui_ajustes_abrir();
+}
+
 static void al_borrar_cabecera(lv_event_t *e)
 {
     (void)e;
@@ -39,6 +67,11 @@ static void al_borrar_cabecera(lv_event_t *e)
         temporizador_indicador_audio = NULL;
     }
     indicador_audio = NULL;
+    if (temporizador_fecha_hora != NULL) {
+        lv_timer_del(temporizador_fecha_hora);
+        temporizador_fecha_hora = NULL;
+    }
+    etiqueta_fecha_hora = NULL;
 }
 
 lv_obj_t *comun_pantalla(void)
@@ -100,6 +133,7 @@ static lv_obj_t *boton_cabecera(lv_obj_t *cabecera, const char *simbolo, lv_even
 
 lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, lv_obj_t **titulo)
 {
+    (void)con_atras;
     lv_obj_t *cabecera = lv_obj_create(pantalla);
     lv_obj_remove_style_all(cabecera);
     lv_obj_set_size(cabecera, PANTALLA_ANCHO, ALTO_CABECERA);
@@ -107,56 +141,49 @@ lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, 
     lv_obj_set_style_bg_opa(cabecera, LV_OPA_COVER, 0);
     lv_obj_clear_flag(cabecera, LV_OBJ_FLAG_SCROLLABLE);
 
-    if (con_atras) {
-        lv_obj_t *atras = boton_cabecera(cabecera, LV_SYMBOL_LEFT, al_pulsar_atras);
-        lv_obj_align(atras, LV_ALIGN_LEFT_MID, 0, 0);
-    }
+    bool principal = strcmp(texto, "MagixRadio") == 0;
+    lv_obj_t *inicio = boton_cabecera(cabecera, principal ? LV_SYMBOL_SETTINGS : LV_SYMBOL_HOME,
+                                      principal ? al_pulsar_ajustes_inicio : al_pulsar_inicio);
+    lv_obj_set_size(inicio, 36, ALTO_CABECERA);
+    lv_obj_align(inicio, LV_ALIGN_LEFT_MID, 0, 0);
 
     lv_obj_t *etiqueta = lv_label_create(cabecera);
     lv_label_set_text(etiqueta, texto);
     lv_label_set_long_mode(etiqueta, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_width(etiqueta, PANTALLA_ANCHO - 2 * 48);
+    lv_obj_set_width(etiqueta, PANTALLA_ANCHO - 36 - 92 - 38);
     lv_obj_set_style_text_font(etiqueta, &radio_20, 0);
-    lv_obj_set_style_text_color(etiqueta, lv_color_hex(con_atras ? COLOR_TEXTO : COLOR_ACENTO), 0);
-    lv_obj_set_style_text_align(etiqueta, con_atras ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
-    if (con_atras) {
-        lv_obj_align(etiqueta, LV_ALIGN_CENTER, 0, 0);
-    } else {
-        /* Cabecera principal: logo pequeño del creador delante del título */
-        int x_titulo = 8;
-        const lv_img_dsc_t *mini = logo_mini();
-        if (mini != NULL) {
-            lv_obj_t *img = lv_img_create(cabecera);
-            lv_img_set_src(img, mini);
-            lv_obj_align(img, LV_ALIGN_LEFT_MID, 6, 0);
-            x_titulo = 6 + mini->header.w + 6;
-        }
-        /* Право на четыре кнопки шапки: три свои экрана + тушить экран */
-        lv_obj_set_width(etiqueta, PANTALLA_ANCHO - x_titulo - 4 * 44);
-        lv_obj_align(etiqueta, LV_ALIGN_LEFT_MID, x_titulo, 0);
-    }
+    lv_obj_set_style_text_color(etiqueta, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_set_style_text_align(etiqueta, LV_TEXT_ALIGN_LEFT, 0);
+    lv_obj_align(etiqueta, LV_ALIGN_LEFT_MID, 38, 0);
 
-    /* Отключение экрана: звук продолжает играть; любое касание включает */
+    etiqueta_fecha_hora = lv_label_create(cabecera);
+    lv_obj_set_width(etiqueta_fecha_hora, 86);
+    lv_label_set_long_mode(etiqueta_fecha_hora, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_font(etiqueta_fecha_hora, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta_fecha_hora, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_style_text_align(etiqueta_fecha_hora, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_align(etiqueta_fecha_hora, LV_ALIGN_RIGHT_MID, -38, 0);
+    actualizar_fecha_hora(NULL);
+    if (temporizador_fecha_hora != NULL) lv_timer_del(temporizador_fecha_hora);
+    temporizador_fecha_hora = lv_timer_create(actualizar_fecha_hora, 1000, NULL);
+
     lv_obj_t *apagar = boton_cabecera(cabecera, LV_SYMBOL_EYE_CLOSE, al_apagar_pantalla);
+    lv_obj_set_size(apagar, 36, ALTO_CABECERA);
     lv_obj_align(apagar, LV_ALIGN_RIGHT_MID, 0, 0);
 
-    /* Tiny status dot beside the title/logo keeps playback visible while
-     * browsing stations, files and settings without taking screen space. */
     indicador_audio = lv_obj_create(cabecera);
     lv_obj_remove_style_all(indicador_audio);
     lv_obj_set_size(indicador_audio, 6, 6);
     lv_obj_set_style_radius(indicador_audio, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(indicador_audio, LV_OPA_COVER, 0);
-    lv_obj_set_pos(indicador_audio, con_atras ? 48 : 30, 4);
+    lv_obj_set_pos(indicador_audio, 38, 3);
     lv_obj_clear_flag(indicador_audio, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     actualizar_indicador_audio(NULL);
     if (temporizador_indicador_audio != NULL) lv_timer_del(temporizador_indicador_audio);
     temporizador_indicador_audio = lv_timer_create(actualizar_indicador_audio, 500, NULL);
     lv_obj_add_event_cb(cabecera, al_borrar_cabecera, LV_EVENT_DELETE, NULL);
 
-    if (titulo != NULL) {
-        *titulo = etiqueta;
-    }
+    if (titulo != NULL) *titulo = etiqueta;
     return cabecera;
 }
 
