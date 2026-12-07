@@ -54,7 +54,6 @@ for original, nuevo, marcadores in CAMBIOS:
         env.Exit("pio_audio.py: no se puede aplicar instrumentación PCM; ancla inesperada: " + str(cuenta))  # noqa: F821
     texto = texto.replace(original, nuevo, 1)
 
-archivo.write_text(texto, encoding="utf-8", errors="surrogateescape")
 print("Audio.cpp: instrumentación PCM activa (pre-IIR, post-IIR, post-Gain)")
 
 # Reduce I2S DMA reservation to leave a larger contiguous internal-heap block
@@ -66,3 +65,5 @@ if DMA_ORIGINAL in texto:
     texto = texto.replace(DMA_ORIGINAL, DMA_PATCHED, 1)
 elif texto.count(DMA_PATCHED) != 1:
     env.Exit("pio_audio.py: I2S DMA configuration changed; review memory patch")  # noqa: F821
+
+archivo.write_text(texto, encoding="utf-8", errors="surrogateescape")
