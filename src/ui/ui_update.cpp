@@ -79,8 +79,9 @@ static void pintar_estado(EstadoActualizar estado)
         listo_desde_ms = hal_millis();
         break;
     case ACT_ERROR:
-        lv_label_set_text(texto, TR("Could not update.\nCheck your Wi-Fi and try again.",
-                                    "Не удалось обновить.\nПроверьте Wi-Fi и повторите."));
+        lv_label_set_text_fmt(texto, TR("Could not check for updates.\\nReason: %s",
+                                         "Не удалось проверить обновление.\\nПричина: %s"),
+                              hal_actualizar_error());
         lv_label_set_text(texto_accion, TR("Retry", "Повторить"));
         mostrar_botones(true, true);
         mostrar_barra(false);
