@@ -695,6 +695,15 @@ static bool video_decode(const uint8_t *jpeg, size_t jpeg_size)
 #endif
 }
 
+static void video_update_timer_period(void)
+{
+    if (video_frame_timer == NULL) return;
+    uint32_t period = video_audio_available ? 10U : video_info.frame_interval_us / 1000U;
+    if (period < 10) period = 10;
+    if (period > 250) period = 250;
+    lv_timer_set_period(video_frame_timer, period);
+}
+
 static bool video_queue_pcm(uint32_t *samples_queued)
 {
     if (samples_queued != NULL) *samples_queued = 0;
@@ -759,12 +768,7 @@ static void video_frame_cb(lv_timer_t *timer)
         video_frame_pending = false;
         video_end_pending = false;
         video_audio_target_samples = 0;
-        if (video_frame_timer != NULL) {
-            uint32_t period = video_info.frame_interval_us / 1000U;
-            if (period < 15) period = 15;
-            if (period > 250) period = 250;
-            lv_timer_set_period(video_frame_timer, period);
-        }
+        video_update_timer_period();
         if (video_status != NULL) {
             lv_label_set_text(video_status, TR("PCM output unavailable · silent video", "PCM недоступен · видео без звука"));
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
@@ -913,6 +917,7 @@ static void video_seek_event(lv_event_t *e)
         } else {
             video_audio_available = false;
             video_audio_stopped = true;
+            video_update_timer_period();
         }
     }
 
@@ -929,6 +934,7 @@ static void video_seek_event(lv_event_t *e)
         audio_pcm_detener();
         video_audio_available = false;
         video_audio_stopped = true;
+        video_update_timer_period();
     }
     video_show_controls();
 }
@@ -963,10 +969,12 @@ static void video_toggle_event(lv_event_t *e)
                     audio_pcm_detener();
                     video_audio_available = false;
                     video_audio_stopped = true;
+                    video_update_timer_period();
                 }
             } else {
                 video_audio_available = false;
                 video_audio_stopped = true;
+                video_update_timer_period();
             }
         } else {
             audio_pcm_pausar(false);
