@@ -332,7 +332,7 @@ static void photo_open(int file_index)
     lv_obj_t *controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(controls);
     lv_obj_set_size(controls, PHOTO_W, 36);
-    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
+    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
 
     const lv_coord_t photo_x[6] = {12, 62, 112, 162, 212, 262};
@@ -348,6 +348,7 @@ static void photo_open(int file_index)
         if (i == 2) photo_play_button = button;
     }
 
+    media_volume_controls(viewer);
     photo_slideshow = true;
     photo_show_current();
     if (photo_timer != NULL) lv_timer_del(photo_timer);
@@ -676,14 +677,14 @@ static void video_open(int file_index)
 
     video_progress = lv_bar_create(viewer);
     lv_obj_set_size(video_progress, PHOTO_W - 20, 4);
-    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 36);
+    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 64);
     lv_bar_set_range(video_progress, 0, 1000);
     lv_bar_set_value(video_progress, 0, LV_ANIM_OFF);
 
     video_controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(video_controls);
     lv_obj_set_size(video_controls, PHOTO_W, 34);
-    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
+    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
     const lv_coord_t vx[6] = {12, 62, 112, 162, 212, 262};
@@ -699,6 +700,7 @@ static void video_open(int file_index)
         if (i == 2) video_play_button = button;
     }
 
+    media_volume_controls(viewer);
     video_playing = opened;
     if (opened) {
         uint32_t period = video_info.frame_interval_us / 1000U;
@@ -848,6 +850,7 @@ static lv_obj_t *media_screen(bool videos)
     lv_obj_align(browse, LV_ALIGN_CENTER, 0, 28);
     lv_obj_add_event_cb(browse, media_browse_event, LV_EVENT_CLICKED, NULL);
     lv_label_set_text(lv_label_create(browse), "\xEF\x81\xBB");
+    media_volume_controls(screen);
     media_prompt = prompt;
     media_browse_button = browse;
     return screen;
