@@ -6,6 +6,9 @@
 #include "common.h"
 #include "ui.h"
 #include "language.h"
+#include "settings.h"
+#include "hal.h"
+#include <string.h>
 
 #include <lvgl.h>
 
@@ -18,7 +21,19 @@ static lv_obj_t *pantalla_actual;
 static void al_radio(lv_event_t *e)
 {
     (void)e;
-    nav_ir(PANT_MUNDO);
+    if (ajustes.hay_ultima) {
+        nav.emisora = ajustes.ultima.emisora;
+        memset(&nav.pais, 0, sizeof(nav.pais));
+        strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
+        strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
+        nav.aleatoria = false;
+        nav.sonando = nav.emisora;
+        nav.hay_sonando = !audio_modo_archivo() &&
+            (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO);
+        nav_ir(PANT_SONANDO);
+    } else {
+        nav_ir(PANT_MUNDO);
+    }
 }
 
 static void al_pleer(lv_event_t *e)
