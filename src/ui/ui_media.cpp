@@ -357,7 +357,14 @@ static void photo_fullscreen_toggle(void)
         /* Увеличиваем изображение до высоты экрана; центр остаётся по центру,
          * лишние края кадра аккуратно уходят за границы дисплея. */
         lv_img_set_pivot(photo_image, PHOTO_W / 2, PHOTO_H / 2);
-        lv_img_set_zoom(photo_image, 362);
+        /* Масштабируем фото целиком, без обрезки: максимально возможный
+         * размер в пределах 320×240 с сохранением пропорций. */
+        if (photo_fit_w > 0 && photo_fit_h > 0) {
+            float sx = (float)PANTALLA_ANCHO / (float)photo_fit_w;
+            float sy = (float)PANTALLA_ALTO / (float)photo_fit_h;
+            float scale = sx < sy ? sx : sy;
+            lv_img_set_zoom(photo_image, (uint16_t)(scale * 256.0f + 0.5f));
+        }
         lv_obj_set_pos(photo_image, 0, ALTO_CABECERA + 2);
     } else {
         if (photo_header != NULL) lv_obj_clear_flag(photo_header, LV_OBJ_FLAG_HIDDEN);
