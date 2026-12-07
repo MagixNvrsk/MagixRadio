@@ -787,6 +787,8 @@ bool audio_pcm_iniciar(uint32_t sample_rate)
     bool disponible = pcm_stream != NULL;
     if (disponible) {
         xStreamBufferReset(pcm_stream);
+        pcm_muestras_pendientes = 0;
+        pcm_muestras_escritas = 0;
         pcm_frecuencia_pedida = sample_rate;
         pcm_stop_pedido = false;
         pcm_start_pedido = true;
@@ -826,10 +828,15 @@ uint32_t audio_pcm_muestras_reproducidas(void)
 {
     uint32_t written = pcm_muestras_escritas;
     size_t buffered = 0;
-    if (!pcm_activo || i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) != ESP_OK)
-        return written;
+    if (!pcm_activo) return 0;
+    if (i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) != ESP_OK) return written;
     uint32_t pending_frames = (uint32_t)(buffered / 4U); /* stereo 16-bit */
     return written > pending_frames ? written - pending_frames : 0;
+}
+
+bool audio_pcm_activo(void)
+{
+    return pcm_activo;
 }
 
 bool audio_pcm_drenado(void)
