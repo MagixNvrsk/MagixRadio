@@ -51,6 +51,11 @@ lv_obj_t *pantalla_recientes(void)
         lv_obj_set_style_text_color(aviso, lv_color_hex(COLOR_SECUNDARIO), 0);
         lv_obj_set_style_text_align(aviso, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(aviso, LV_ALIGN_CENTER, 0, ALTO_CABECERA / 2);
+        lv_obj_t *recentes = lv_btn_create(pantalla);
+        lv_obj_set_size(recentes, 36, 26);
+        lv_obj_set_pos(recentes, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+        lv_obj_add_event_cb(recentes, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(recentes), LV_SYMBOL_LOOP);
         return pantalla;
     }
 
@@ -60,14 +65,18 @@ lv_obj_t *pantalla_recientes(void)
         bool suena = nav.hay_sonando && strcmp(nav.sonando.url, f->emisora.url) == 0;
         comun_lista_agregar(lista, suena ? LV_SYMBOL_VOLUME_MAX : LV_SYMBOL_AUDIO, f->emisora.nombre, f->pais, false);
     }
+    lv_obj_t *recentes = lv_btn_create(pantalla);
+    lv_obj_set_size(recentes, 36, 26);
+    lv_obj_set_pos(recentes, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+    lv_obj_add_event_cb(recentes, al_abrir_recientes, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(recentes), LV_SYMBOL_LOOP);
     return pantalla;
 }
 
 lv_obj_t *pantalla_favoritos(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
-    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Favorites", "Избранное"), true, NULL);
-    comun_boton_cabecera(cabecera, LV_SYMBOL_LOOP, al_abrir_recientes);
+    comun_cabecera(pantalla, TR("Favorites", "Избранное"), true, NULL);
 
     if (ajustes.num_favoritos == 0) {
         lv_obj_t *aviso = lv_label_create(pantalla);
@@ -81,6 +90,8 @@ lv_obj_t *pantalla_favoritos(void)
     }
 
     lv_obj_t *lista = comun_lista(pantalla, al_elegir);
+    lv_obj_set_pos(lista, 0, ALTO_CABECERA + 28);
+    lv_obj_set_height(lista, PANTALLA_ALTO - ALTO_CABECERA - 28 - bateria_reserva());
     for (uint8_t i = 0; i < ajustes.num_favoritos; i++) {
         const EmisoraGuardada *f = &ajustes.favoritos[i];
         bool suena = nav.hay_sonando && strcmp(nav.sonando.url, f->emisora.url) == 0;
