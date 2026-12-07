@@ -416,18 +416,25 @@ void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
     }
 }
 
+/* The LVGL loopTask has a limited stack. Keep per-depth scan workspaces
+ * in static storage instead of allocating ~1.8 KB in every recursive frame.
+ * Six levels are enough because depth > 5 is rejected below. */
+static char buscar_nombres[6][24][72];
+static uint8_t buscar_tipos[6][24];
+static char buscar_subdirs[6][192];
+
 static bool buscar_primero_rec(const char *dir, uint8_t wanted, char *destino, size_t tam, uint8_t depth)
 {
     if (depth > 5) return false;
-    char nombres[24][72];
-    uint8_t tipos[24];
+    char (*nombres)[72] = buscar_nombres[depth];
+    uint8_t *tipos = buscar_tipos[depth];
     int n = hal_sd_medias(dir, nombres, tipos, 24);
     if (n <= 0) return false;
     for (int i = 0; i < n; ++i) {
         if (tipos[i] == HAL_SD_CARPETA) {
-            char subdir[192];
-            if (dir == NULL || dir[0] == '\0') snprintf(subdir, sizeof(subdir), "%s", nombres[i]);
-            else snprintf(subdir, sizeof(subdir), "%s/%s", dir, nombres[i]);
+            char *subdir = buscar_subdirs[depth];
+            if (dir == NULL || dir[0] == '\0') snprintf(subdir, sizeof(buscar_subdirs[depth]), "%s", nombres[i]);
+            else snprintf(subdir, sizeof(buscar_subdirs[depth]), "%s/%s", dir, nombres[i]);
             if (buscar_primero_rec(subdir, wanted, destino, tam, depth + 1)) return true;
         } else if (tipos[i] == wanted) {
             hal_sd_ruta(dir, nombres[i], destino, tam);
