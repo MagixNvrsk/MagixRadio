@@ -598,7 +598,7 @@ static void crear_pleer(void)
 {
     if (reproducida < 0 || reproducida >= num_entradas || tipos[reproducida] != FILA_MP3) {
         et_pleer_vacio = lv_label_create(pantalla_actual);
-        lv_label_set_text(et_pleer_vacio, TR("No track selected\\nTap Browse to choose a file", "Файл не выбран\\nНажмите обзор, чтобы выбрать"));
+        lv_label_set_text(et_pleer_vacio, TR("No track selected\nTap Browse to choose a file", "Файл не выбран\nНажмите обзор, чтобы выбрать"));
         lv_obj_set_width(et_pleer_vacio, PANTALLA_ANCHO - 32);
         lv_obj_set_style_text_font(et_pleer_vacio, &radio_14, 0);
         lv_obj_set_style_text_color(et_pleer_vacio, lv_color_hex(COLOR_SECUNDARIO), 0);
