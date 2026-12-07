@@ -709,6 +709,27 @@ static bool video_queue_pcm(uint32_t *samples_queued)
     return true;
 }
 
+static bool video_prepare_next_frame(void)
+{
+    if (!video_audio_available || video_frame_pending || video_end_pending) return true;
+    const uint8_t *jpeg = NULL;
+    size_t jpeg_size = 0;
+    if (!avi_reader_next(&jpeg, &jpeg_size)) {
+        uint32_t samples = 0;
+        if (!video_queue_pcm(&samples)) return false;
+        video_audio_target_samples += samples;
+        video_end_pending = true;
+        return true;
+    }
+    video_pending_jpeg = jpeg;
+    video_pending_jpeg_size = jpeg_size;
+    uint32_t samples = 0;
+    if (!video_queue_pcm(&samples)) return false;
+    video_audio_target_samples += samples;
+    video_frame_pending = true;
+    return true;
+}
+
 static void video_finish(void)
 {
     video_playing = false;
@@ -729,63 +750,61 @@ static void video_frame_cb(lv_timer_t *timer)
     (void)timer;
     if (!video_playing) return;
 
-    if (video_end_pending) {
-        if (!video_audio_available || audio_pcm_drenado()) video_finish();
-        return;
-    }
-
-    if (!video_frame_pending) {
+    /* Silent MJPEG clips retain the normal frame-rate timer. */
+    if (!video_audio_available) {
         const uint8_t *jpeg = NULL;
         size_t jpeg_size = 0;
         if (!avi_reader_next(&jpeg, &jpeg_size)) {
-            uint32_t samples = 0;
-            if (!video_queue_pcm(&samples)) {
-                video_playing = false;
-                audio_pcm_detener();
-                video_audio_stopped = true;
-                if (video_status != NULL) {
-                    lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
-                    lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
-                }
-                if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
-                video_set_play_icon();
-                return;
-            }
-            video_audio_target_samples += samples;
-            if (video_audio_available && !audio_pcm_drenado()) {
-                video_end_pending = true;
-                return;
-            }
             video_finish();
             return;
         }
-
-        video_pending_jpeg = jpeg;
-        video_pending_jpeg_size = jpeg_size;
-        uint32_t samples = 0;
-        if (!video_queue_pcm(&samples)) {
+        if (!video_decode(jpeg, jpeg_size)) {
             video_playing = false;
-            if (video_audio_available) audio_pcm_detener();
-            video_audio_stopped = true;
+            video_set_play_icon();
             if (video_status != NULL) {
-                lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
+                lv_label_set_text(video_status, TR("Cannot decode MJPEG frame", "Не удалось декодировать MJPEG-кадр"));
                 lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
             }
             if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
-            video_set_play_icon();
             return;
         }
-        video_audio_target_samples += samples;
-        video_frame_pending = true;
+        if (video_progress != NULL && video_info.total_frames > 0 &&
+            !lv_obj_has_state(video_progress, LV_STATE_PRESSED)) {
+            uint32_t value = avi_reader_frames_read() * 1000U / video_info.total_frames;
+            if (value > 1000) value = 1000;
+            lv_slider_set_value(video_progress, (int)value, LV_ANIM_OFF);
+        }
+        if (video_status != NULL) lv_obj_add_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+
+    if (video_end_pending) {
+        if (audio_pcm_drenado()) video_finish();
+        return;
+    }
+    if (!video_frame_pending && !video_prepare_next_frame()) {
+        video_playing = false;
+        audio_pcm_detener();
+        video_audio_stopped = true;
+        if (video_status != NULL) {
+            lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
+            lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+        video_set_play_icon();
+        return;
+    }
+    if (video_end_pending) {
+        if (audio_pcm_drenado()) video_finish();
+        return;
     }
 
     /* PCM samples, not a second timer, are the master clock for video frames. */
-    if (video_audio_available &&
-        audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
+    if (audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
 
     if (!video_decode(video_pending_jpeg, video_pending_jpeg_size)) {
         video_playing = false;
-        if (video_audio_available) audio_pcm_detener();
+        audio_pcm_detener();
         video_audio_stopped = true;
         video_frame_pending = false;
         if (video_status != NULL) {
@@ -804,8 +823,21 @@ static void video_frame_cb(lv_timer_t *timer)
         lv_slider_set_value(video_progress, (int)value, LV_ANIM_OFF);
     }
     if (video_status != NULL) lv_obj_add_flag(video_status, LV_OBJ_FLAG_HIDDEN);
-}
 
+    /* Read and queue the next interleaved PCM block immediately after presenting
+     * this frame, so the following frame is paced by the audio already in I2S. */
+    if (!video_prepare_next_frame()) {
+        video_playing = false;
+        audio_pcm_detener();
+        video_audio_stopped = true;
+        if (video_status != NULL) {
+            lv_label_set_text(video_status, TR("PCM audio buffer error", "Ошибка буфера PCM"));
+            lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+        video_set_play_icon();
+    }
+}
 static void video_open(int file_index);
 
 static void video_sleep_event(lv_event_t *e)
@@ -871,6 +903,11 @@ static void video_seek_event(lv_event_t *e)
         (void)avi_reader_take_audio(&discard, &discard_size);
         video_decode(jpeg, jpeg_size);
     }
+    if (video_playing && video_audio_available && !video_prepare_next_frame()) {
+        audio_pcm_detener();
+        video_audio_available = false;
+        video_audio_stopped = true;
+    }
     video_show_controls();
 }
 
@@ -899,6 +936,11 @@ static void video_toggle_event(lv_event_t *e)
             }
             if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
                 video_audio_stopped = false;
+                if (!video_prepare_next_frame()) {
+                    audio_pcm_detener();
+                    video_audio_available = false;
+                    video_audio_stopped = true;
+                }
             } else {
                 video_audio_available = false;
                 video_audio_stopped = true;
@@ -1038,6 +1080,15 @@ static void video_open(int file_index)
             uint32_t initial_samples = 0;
             if (video_queue_pcm(&initial_samples)) {
                 video_audio_target_samples += initial_samples;
+            } else if (video_audio_available) {
+                audio_pcm_detener();
+                video_audio_available = false;
+                video_audio_stopped = true;
+            }
+            if (video_audio_available && !video_prepare_next_frame()) {
+                audio_pcm_detener();
+                video_audio_available = false;
+                video_audio_stopped = true;
             }
             if (video_status != NULL) {
                 lv_label_set_text(video_status, video_audio_available
