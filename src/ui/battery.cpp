@@ -93,7 +93,7 @@ static void al_wifi(lv_event_t *e)
 {
     (void)e;
     ui_ajustes_cerrar();
-    nav_ir(PANT_RED);
+    if (!nav_actual_es(PANT_RED)) nav_ir(PANT_RED);
 }
 
 static void colocar(void)
