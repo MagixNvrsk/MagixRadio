@@ -278,6 +278,11 @@ static void construir_lista(void)
     lista = comun_lista(pantalla_actual, al_elegir_fila);
     ajustar_alto_lista();
 
+    /* QR — отдельное действие пользователя, всегда первая строка списка.
+     * Сам экран QR никогда не открывается автоматически при потере Wi-Fi. */
+    comun_lista_agregar(lista, "QR", TR("Show QR code / connect by phone", "QR-код: подключить телефон"), NULL, false);
+    filas_estado = 1;
+
     if (conectando) {
         comun_texto_seguro(ssid_elegida, texto_seguro_ssid, sizeof(texto_seguro_ssid));
         int segundos = (int)((hal_millis() - inicio_conexion) / 1000UL);
@@ -285,7 +290,7 @@ static void construir_lista(void)
         snprintf(texto, sizeof(texto), TR("Connecting to «%s»... %d s", "Подключаемся к «%s»... %d с"),
                  texto_seguro_ssid, segundos);
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, texto, NULL, true);
-        filas_estado = 1;
+        filas_estado++;
         int motivo = hal_red_motivo_fallo();
         if (motivo != 0) {
             char fila2[96];
@@ -303,7 +308,7 @@ static void construir_lista(void)
     if (fallo) {
         comun_lista_agregar(lista, LV_SYMBOL_CLOSE,
                             TR("Failed. The radio keeps trying", "Не получилось. Радио продолжает пробовать"), NULL, true);
-        filas_estado = 1;
+        filas_estado++;
         int motivo = hal_red_motivo_fallo();
         if (motivo != 0) {
             char fila2[96];
@@ -318,15 +323,13 @@ static void construir_lista(void)
         }
     } else if (escaneando) {
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("Scanning...", "Ищем сети..."), NULL, true);
-        filas_estado = 1;
+        filas_estado++;
     } else if (num_redes == 0) {
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("No networks found", "Сети не найдены"), NULL, true);
-        filas_estado = 1;
+        filas_estado++;
     }
-    /* Portal QR is an explicit first action, never opened automatically. */
-    comun_lista_agregar(lista, "QR", TR("Show QR code / connect by phone", "QR-код: подключить телефон"), NULL, false);
     comun_lista_agregar(lista, LV_SYMBOL_REFRESH, TR("Scan again", "Сканировать ещё раз"), NULL, false);
-    filas_estado += 2;
+    filas_estado++;
     for (int i = 0; i < num_redes; i++) {
         char fila[40];
         comun_texto_seguro(redes[i].ssid, fila, sizeof(fila));
@@ -390,17 +393,16 @@ static void al_elegir_fila(uint16_t fila)
     if (conectando || escaneando) {
         return;
     }
-    int red = fila - filas_estado;
-    if (red == 0) {
+    if (fila == 0) {
         hal_red_configurar();
         nav_atras();
         return;
     }
-    if (red == 1) {
+    if ((int)fila == filas_estado) {
         al_refrescar(NULL);
         return;
     }
-    red -= 2;
+    int red = (int)fila - filas_estado - 1;
     if (red < 0 || red >= num_redes) return;
     Red *r = &redes[red];
     copiar_bytes(r->ssid, ssid_elegida, sizeof(ssid_elegida));
