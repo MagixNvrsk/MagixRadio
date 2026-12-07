@@ -20,6 +20,9 @@ static lv_obj_t *pantalla_actual;
 static void al_radio(lv_event_t *e)
 {
     (void)e;
+    /* Switching to radio always stops the previous source (SD MP3 or AVI PCM)
+     * and disarms the SD player's end-of-track watcher. */
+    ui_archivos_cancelar_reproduccion();
     /* Restore the saved station only when no country or station has been
      * selected during this session. A newly selected country takes priority. */
     if (nav.emisora.url[0] == '\0' && nav.pais.codigo[0] == '\0' && ajustes.hay_ultima) {
