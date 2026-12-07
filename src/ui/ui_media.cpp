@@ -1353,9 +1353,20 @@ lv_obj_t *pantalla_videos(void) { return media_screen(true); }
 
 bool ui_media_home(void)
 {
+    /* If the user leaves a slideshow while background radio/music is still
+     * playing, it is audio again (not an active slideshow) and may resume at
+     * the next boot. Video playback always stops audio before reaching here. */
+    if (!media_browsing) {
+        EstadoAudio estado = audio_estado();
+        if (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO || audio_en_pausa()) {
+            ajustes_recordar_modo(audio_modo_archivo() ? 2 : 1);
+        }
+        return false;
+    }
+
     /* The browser is an intermediate view launched by the photo/video player.
      * Recreate that player instead of sending the user to the main menu. */
-    if (!media_browsing || screen == NULL || lv_scr_act() != screen) return false;
+    if (screen == NULL || lv_scr_act() != screen) return false;
     lv_obj_t *player = media_screen(video_mode);
     if (player == NULL) return false;
     lv_scr_load_anim(player, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
