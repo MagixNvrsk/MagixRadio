@@ -52,6 +52,7 @@ static lv_obj_t *media_browse_button;
 static lv_obj_t *media_volume_slider;
 static lv_obj_t *media_volume_label;
 static lv_obj_t *media_empty_controls;
+static lv_obj_t *media_up_button;
 static void media_browse_event(lv_event_t *e);
 static int extra_rows;
 static int photo_position = -1;
@@ -366,6 +367,32 @@ static void photo_open(int file_index)
 
 static void media_load(void);
 
+static void media_show_browser(lv_obj_t *parent)
+{
+    if (list != NULL) {
+        lv_obj_set_pos(list, 0, ALTO_CABECERA + 28);
+        lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 28 - bateria_reserva() - 18);
+        lv_obj_clear_flag(list, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (hint != NULL) {
+        lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 2);
+        lv_obj_clear_flag(hint, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (media_up_button != NULL) {
+        lv_obj_del(media_up_button);
+        media_up_button = NULL;
+    }
+    if (directory[0] != 0) {
+        media_up_button = lv_btn_create(parent);
+        lv_obj_set_size(media_up_button, 36, 26);
+        lv_obj_set_pos(media_up_button, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+        lv_obj_set_style_radius(media_up_button, 7, 0);
+        lv_obj_set_style_bg_color(media_up_button, lv_color_hex(COLOR_CABECERA), 0);
+        lv_obj_add_event_cb(media_up_button, media_back, LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(media_up_button), LV_SYMBOL_UP);
+    }
+}
+
 static void media_back(lv_event_t *e)
 {
     (void)e;
@@ -374,6 +401,7 @@ static void media_back(lv_event_t *e)
         if (slash) *slash = '\0';
         else directory[0] = '\0';
         media_load();
+        media_show_browser(screen);
     } else {
         nav_atras();
     }
@@ -387,6 +415,7 @@ static void photo_back_event(lv_event_t *e)
     title = NULL;
     comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
     media_load();
+    media_show_browser(browser);
     lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
 }
 
@@ -751,6 +780,7 @@ static void media_selected(uint16_t row)
         strncpy(directory, path, sizeof(directory) - 1);
         directory[sizeof(directory) - 1] = '\0';
         media_load();
+        media_show_browser(screen);
         return;
     }
 
@@ -782,7 +812,7 @@ static void media_load(void)
     }
 
     list = comun_lista(screen, media_selected);
-    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 22);
+    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - bateria_reserva() - 18);
 
     extra_rows = 0;
     display_count = 0;
@@ -813,7 +843,7 @@ static void media_load(void)
 
     hint = lv_label_create(screen);
     lv_obj_set_width(hint, PANTALLA_ANCHO - 20);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -4);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 2);
     lv_obj_set_style_text_font(hint, &radio_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_label_set_text(hint, video_mode
@@ -833,8 +863,7 @@ static void media_browse_event(lv_event_t *e)
     if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
     if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
     if (media_empty_controls != NULL) lv_obj_add_flag(media_empty_controls, LV_OBJ_FLAG_HIDDEN);
-    if (list != NULL) lv_obj_clear_flag(list, LV_OBJ_FLAG_HIDDEN);
-    if (hint != NULL) lv_obj_clear_flag(hint, LV_OBJ_FLAG_HIDDEN);
+    media_show_browser(screen);
 }
 
 static lv_obj_t *media_screen(bool videos)
