@@ -447,9 +447,17 @@ static void tarea_audio(void *parametro)
                 en_tono = false;
                 modo_archivo = false;
                 en_pausa = false;
-                audio->setBitsPerSample(16);
-                audio->setChannels(2);
-                audio->setSampleRate(frecuencia_pcm);
+                i2s_port_t puerto_pcm = (i2s_port_t)audio->getI2sPort();
+                i2s_zero_dma_buffer(puerto_pcm);
+                esp_err_t reloj_pcm = i2s_set_clk(puerto_pcm, frecuencia_pcm,
+                    I2S_BITS_PER_SAMPLE_16BIT, I2S_CHANNEL_STEREO);
+                if (reloj_pcm != ESP_OK) {
+                    pcm_activo = false;
+                    estado = AUDIO_ERROR;
+                    amplificador(false);
+                    Serial.printf("[audio][PCM] no se pudo ajustar I2S: %d\\n", (int)reloj_pcm);
+                    continue;
+                }
                 if (!salida_externa && codec != NULL) {
                     if (es8311_sample_frequency_config(codec, frecuencia_pcm * 256U,
                                                        frecuencia_pcm) == ESP_OK) {
@@ -587,15 +595,36 @@ static void tarea_audio(void *parametro)
 
         if (pcm_activo) {
             if (!pcm_pausado && pcm_stream != NULL) {
-                int16_t mono[256];
+                int16_t mono[512];
+                int16_t stereo[1024];
                 size_t bytes = xStreamBufferReceive(pcm_stream, mono, sizeof(mono), 0);
                 size_t muestras = bytes / sizeof(int16_t);
                 if (muestras > 0) {
                     pcm_muestras_pendientes += (uint32_t)muestras;
                     for (size_t i = 0; i < muestras; ++i) {
-                        int16_t stereo[2] = {mono[i], mono[i]};
-                        if (audio->playSample(stereo)) pcm_muestras_escritas++;
-                        pcm_muestras_pendientes--;
+                        uint32_t packed = (uint16_t)mono[i] |
+                            ((uint32_t)(uint16_t)mono[i] << 16);
+                        bool continuar = true;
+                        audio_process_i2s(&packed, &continuar);
+                        stereo[i * 2] = (int16_t)(packed & 0xFFFFU);
+                        stereo[i * 2 + 1] = (int16_t)(packed >> 16);
+                    }
+                    size_t escritos = 0;
+                    i2s_port_t puerto_pcm = (i2s_port_t)audio->getI2sPort();
+                    esp_err_t salida_pcm = i2s_write(puerto_pcm, stereo,
+                        muestras * 2U * sizeof(int16_t), &escritos, portMAX_DELAY);
+                    if (salida_pcm == ESP_OK && escritos == muestras * 2U * sizeof(int16_t)) {
+                        /* The video clock advances only after DMA has played this block. */
+                        if (i2s_wait_tx_done(puerto_pcm, portMAX_DELAY) == ESP_OK) {
+                            pcm_muestras_escritas += (uint32_t)muestras;
+                        }
+                        pcm_muestras_pendientes -= (uint32_t)muestras;
+                    } else {
+                        pcm_muestras_pendientes = 0;
+                        pcm_activo = false;
+                        estado = AUDIO_ERROR;
+                        amplificador(false);
+                        Serial.printf("[audio][PCM] error de escritura I2S: %d\\n", (int)salida_pcm);
                     }
                 } else {
                     vTaskDelay(1);
@@ -826,12 +855,8 @@ void audio_pcm_detener(void)
 
 uint32_t audio_pcm_muestras_reproducidas(void)
 {
-    uint32_t written = pcm_muestras_escritas;
-    size_t buffered = 0;
-    if (!pcm_activo) return 0;
-    if (i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) != ESP_OK) return written;
-    uint32_t pending_frames = (uint32_t)(buffered / 4U); /* stereo 16-bit */
-    return written > pending_frames ? written - pending_frames : 0;
+    /* Count advances only after i2s_wait_tx_done confirms DMA completion. */
+    return pcm_muestras_escritas;
 }
 
 bool audio_pcm_activo(void)
@@ -842,11 +867,7 @@ bool audio_pcm_activo(void)
 bool audio_pcm_drenado(void)
 {
     if (pcm_stream != NULL && xStreamBufferBytesAvailable(pcm_stream) > 0) return false;
-    if (pcm_muestras_pendientes > 0) return false;
-    size_t buffered = 0;
-    if (pcm_activo && i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) == ESP_OK &&
-        buffered > 0) return false;
-    return true;
+    return pcm_muestras_pendientes == 0;
 }
 
 void audio_reproducir_archivo(const char *ruta)
