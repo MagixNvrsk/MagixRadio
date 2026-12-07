@@ -835,11 +835,9 @@ static void video_frame_cb(lv_timer_t *timer)
     /* PCM samples are the master clock while audio is present. If an AVI
      * interval has no audio chunk (including an audio track that ends early),
      * retain the original frame cadence instead of accelerating the video. */
-    if (video_pending_has_pcm) {
-        if (audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
-    } else if ((int32_t)(hal_millis() - video_pending_deadline_ms) < 0) {
-        return;
-    }
+    if (audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
+    if (!video_pending_has_pcm &&
+        (int32_t)(hal_millis() - video_pending_deadline_ms) < 0) return;
 
     if (!video_decode(video_pending_jpeg, video_pending_jpeg_size)) {
         video_playing = false;
