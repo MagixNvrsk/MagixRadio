@@ -30,3 +30,10 @@ jobs:
         run: python tools/build_fonts.py
       - name: Build FNK0104 firmware
         run: pio run -e fnk0104
+      - name: Upload FNK0104 firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: M145-FNK0104
+          path: .pio/build/fnk0104/firmware.bin
+          if-no-files-found: error
+          retention-days: 14
