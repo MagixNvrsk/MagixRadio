@@ -33,6 +33,13 @@ static char version_nueva[16];
 static char fecha_nueva[16];
 static uint32_t suma_nueva;
 static size_t tam_nuevo;
+static char error_actualizar[112];
+
+static void guardar_error(const char *mensaje)
+{
+    snprintf(error_actualizar, sizeof(error_actualizar), "%s", mensaje ? mensaje : "Error desconocido");
+    Serial.printf("[actualizar] ERROR: %s\\n", error_actualizar);
+}
 
 /* CRC-32, la misma suma que zlib.crc32() en el PC */
 static uint32_t sumar(uint32_t suma, const uint8_t *datos, size_t n)
@@ -50,6 +57,9 @@ static uint32_t sumar(uint32_t suma, const uint8_t *datos, size_t n)
 static bool empezar(HTTPClient &http, WiFiClientSecure &cliente, const char *archivo)
 {
     if (WiFi.status() != WL_CONNECTED) {
+        char detalle[112];
+        snprintf(detalle, sizeof(detalle), "WiFi desconectado (estado %d)", (int)WiFi.status());
+        guardar_error(detalle);
         return false;
     }
     String url = String(BRAND_URL_STATIONS) + archivo;
@@ -58,6 +68,9 @@ static bool empezar(HTTPClient &http, WiFiClientSecure &cliente, const char *arc
     http.setUserAgent("RadioMundial/1.0");
     http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
     if (!http.begin(cliente, url)) {
+        char detalle[112];
+        snprintf(detalle, sizeof(detalle), "No se pudo iniciar HTTPS: %.70s", archivo);
+        guardar_error(detalle);
         return false;
     }
     int codigo = http.GET();
@@ -85,6 +98,7 @@ static void comprobar(void)
 {
     WiFiClientSecure cliente;
     HTTPClient http;
+    error_actualizar[0] = '\0';
     if (!empezar(http, cliente, "version.txt")) {
         estado = ACT_ERROR;
         return;
@@ -94,6 +108,9 @@ static void comprobar(void)
     unsigned long tam = 0;
     int campos = sscanf(texto.c_str(), "%15s %lu %15s", version_nueva, &tam, fecha_nueva);
     if (campos != 3 || tam == 0) {
+        char detalle[112];
+        snprintf(detalle, sizeof(detalle), "version.txt inválido: %.72s", texto.c_str());
+        guardar_error(detalle);
         estado = ACT_ERROR;
         return;
     }
@@ -290,6 +307,11 @@ EstadoActualizar hal_actualizar_estado(uint8_t *progreso)
 const char *hal_actualizar_fecha(void)
 {
     return fecha_nueva;
+}
+
+const char *hal_actualizar_error(void)
+{
+    return error_actualizar;
 }
 
 void hal_reiniciar(void)
