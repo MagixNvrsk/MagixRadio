@@ -13,9 +13,9 @@ Ajustes ajustes;
 /* Interface language; English is the default. */
 bool language_ru = false;
 
-/* Backup in the SD card root (when a card is present). This preserves
- * favourites across reflashing or lets users move them to another radio.
- * If internal storage is empty, settings are restored from this copy. */
+/* Legacy one-time import only. Settings are now stored exclusively in
+ * ESP32 NVS; the SD card is reserved for user media. Keep this filename so
+ * devices upgrading from older firmware can recover their existing backup. */
 #define COPIA_SD "radio_mundial_ajustes.json"
 
 static void copiar(char *destino, size_t tam, JsonVariantConst origen)
@@ -241,7 +241,8 @@ void ajustes_guardar(void)
     if (!hal_ajustes_guardar(texto)) {
         fprintf(stderr, "Could not save settings\n");
     }
-    hal_sd_escribir(COPIA_SD, texto); /* copia en la SD; si no hay tarjeta no hace nada */
+    /* Settings are stored in NVS only. The legacy SD JSON is read solely as
+     * a one-time migration source when NVS has no saved settings. */
     free(texto);
 }
 
