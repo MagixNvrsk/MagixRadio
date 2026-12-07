@@ -246,8 +246,21 @@ void tiempo_atender(void)
 
 void tiempo_reubicar(void)
 {
+    /* A manually selected city already contains its country code: apply its
+     * timezone immediately, even if Wi-Fi is currently unavailable. */
+    if (ajustes.ubicacion_fija) {
+        strncpy(codigo_pais, ajustes.codigo_pais, sizeof(codigo_pais) - 1);
+        codigo_pais[sizeof(codigo_pais) - 1] = '\0';
+        hay_ubicacion = true;
+        zona_aplicada = false;
+        tiempo_zona_actualizar();
+    } else {
+        hay_ubicacion = false;
+        codigo_pais[0] = '\0';
+        zona_aplicada = false;
+    }
     reubicar = true;
-    primera = true;  /* descargar ya, sin esperar los 30 minutos */
+    primera = true;  /* refresh weather as soon as Wi-Fi is available */
 }
 
 const Tiempo *tiempo_actual(void)
