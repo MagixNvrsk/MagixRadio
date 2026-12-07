@@ -367,6 +367,8 @@ static void photo_open(int file_index)
 
 static void media_load(void);
 
+static void media_back(lv_event_t *e);
+
 static void media_show_browser(lv_obj_t *parent)
 {
     if (list != NULL) {
@@ -410,6 +412,7 @@ static void media_back(lv_event_t *e)
 static void photo_back_event(lv_event_t *e)
 {
     (void)e;
+    media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     title = NULL;
@@ -665,6 +668,7 @@ static void video_image_tap(lv_event_t *e)
 static void video_back_event(lv_event_t *e)
 {
     (void)e;
+    media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     list = NULL;
@@ -878,6 +882,7 @@ static lv_obj_t *media_screen(bool videos)
     count = 0;
     display_count = 0;
     directory[0] = '\0';
+    media_up_button = NULL;
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
     media_load();
