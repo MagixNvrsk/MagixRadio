@@ -125,71 +125,87 @@ static void publicar_portada(uint16_t *nueva)
 void audio_id3image(File &archivo, const size_t pos, const size_t size)
 {
     printf("[cover] APIC callback pos=%u size=%u\\n", (unsigned)pos, (unsigned)size);
-    if (size < 16 || size > PORTADA_MAX_JPEG) {
-        printf("[cover] unsupported APIC size\\n");
-        return;
-    }
-    const uint32_t posicion_anterior = archivo.position();
-    if (!archivo.seek(pos)) return;
-
-    const int encoding = archivo.read(); // codificación del texto APIC
-    if (encoding < 0) { archivo.seek(posicion_anterior); return; }
-
-    char mime[64] = {};
-    size_t n = 0;
-    int c;
-    while (n < sizeof(mime) - 1 && (c = archivo.read()) > 0) mime[n++] = (char)c;
-    mime[n] = '\0';
-    /* MIME is advisory: some encoders use a non-standard value even when
-     * the payload is a JPEG. Validate the actual SOI marker below instead. */
-    printf("[cover] MIME=%s encoding=%d\\n", mime, encoding);
-
-    if (archivo.read() < 0) { archivo.seek(posicion_anterior); return; } // tipo de imagen
-    if (encoding == 1 || encoding == 2) {
-        int anterior = -1;
-        while (archivo.position() < pos + size) {
-            int b = archivo.read();
-            if (b < 0) break;
-            if (anterior == 0 && b == 0) break;
-            anterior = b;
-        }
-    } else {
-        while (archivo.position() < pos + size) {
-            int b = archivo.read();
-            if (b <= 0) break;
-        }
-    }
-
-    const size_t image_pos = archivo.position();
-    if (image_pos < pos || image_pos - pos >= size) {
+    const size_t posicion_anterior = archivo.position();
+    const size_t file_size = archivo.size();
+    if (size < 4 || size > PORTADA_MAX_JPEG || pos > file_size ||
+        size > file_size - pos || !archivo.seek(pos)) {
+        printf("[cover] invalid APIC frame range\\n");
         archivo.seek(posicion_anterior);
         return;
     }
-    const size_t image_size = size - (image_pos - pos);
-    if (image_size < 4 || image_size > PORTADA_MAX_JPEG) {
+
+    /* Do not parse MIME/description text byte-by-byte: ID3v2 supports several
+     * encodings and empty descriptions. Locate the actual JPEG SOI/EOI markers
+     * inside the APIC frame instead. This also tolerates non-standard MIME tags. */
+    size_t remaining = size;
+    size_t image_pos = 0;
+    int previous = -1;
+    while (remaining > 0) {
+        int b = archivo.read();
+        if (b < 0) break;
+        --remaining;
+        if (previous == 0xFF && b == 0xD8) {
+            image_pos = archivo.position() - 2;
+            break;
+        }
+        previous = b;
+    }
+    if (image_pos == 0) {
+        printf("[cover] JPEG SOI marker not found in APIC frame\\n");
+        archivo.seek(posicion_anterior);
+        return;
+    }
+
+    previous = -1;
+    size_t image_size = 0;
+    while (remaining > 0) {
+        int b = archivo.read();
+        if (b < 0) break;
+        --remaining;
+        if (previous == 0xFF && b == 0xD9) {
+            image_size = archivo.position() - image_pos;
+            break;
+        }
+        previous = b;
+    }
+    if (image_size < 4 || image_size > PORTADA_MAX_JPEG ||
+        !archivo.seek(image_pos)) {
+        printf("[cover] JPEG EOI marker not found or image too large\\n");
         archivo.seek(posicion_anterior);
         return;
     }
 
     uint8_t *jpg = (uint8_t *)heap_caps_malloc(image_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (jpg == NULL) jpg = (uint8_t *)malloc(image_size);
-    if (jpg == NULL) { archivo.seek(posicion_anterior); return; }
+    if (jpg == NULL) {
+        archivo.seek(posicion_anterior);
+        printf("[cover] no memory for JPEG (%u bytes)\\n", (unsigned)image_size);
+        return;
+    }
     const size_t leidos = archivo.read(jpg, image_size);
     archivo.seek(posicion_anterior);
-    if (leidos != image_size || jpg[0] != 0xFF || jpg[1] != 0xD8) {
-        printf("[cover] payload is not a complete JPEG (read=%u expected=%u)\\n",
+    if (leidos != image_size || jpg[0] != 0xFF || jpg[1] != 0xD8 ||
+        jpg[image_size - 2] != 0xFF || jpg[image_size - 1] != 0xD9) {
+        printf("[cover] incomplete JPEG payload (read=%u expected=%u)\\n",
                (unsigned)leidos, (unsigned)image_size);
         free(jpg);
         return;
     }
+    printf("[cover] JPEG payload found at %u, %u bytes\\n",
+           (unsigned)image_pos, (unsigned)image_size);
 
     uint16_t *pixels = (uint16_t *)heap_caps_malloc(
         PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (pixels == NULL) pixels = (uint16_t *)malloc(PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t));
-    if (pixels == NULL) { free(jpg); return; }
+    if (pixels == NULL) {
+        free(jpg);
+        printf("[cover] no memory for decoded image\\n");
+        return;
+    }
     memset(pixels, 0, PORTADA_LADO * PORTADA_LADO * sizeof(uint16_t));
 
-    /* El objeto contiene tablas grandes: estático para no agotar la pila de audio (8 KB). */
+    /* Keep the decoder static: JPEGDEC has large internal tables and this
+     * callback runs on the audio task with a small stack. */
     static JPEGDEC decoder;
     if (!decoder.openRAM(jpg, (int)image_size, dibujar_portada_jpeg)) {
         printf("[cover] JPEGDEC openRAM failed\\n");
@@ -1133,12 +1149,12 @@ lv_obj_t *pantalla_archivos(void)
     fallo_repro = false;
     /* Сразу открываем плеер; файл выбирается отдельной кнопкой обзора. */
     modo_pleer = true;
-    /* Rebuild the selected MP3 from persisted settings when returning to the
-     * player after boot. The audio decoder may already be running while the
-     * in-memory row index was not retained across startup/navigation. */
-    if (audio_modo_archivo() && ajustes.ultimo_mp3[0] != '\0' &&
+    /* Restore the last selected MP3 every time the music player is opened.
+     * If it is already playing, only rebuild its row index; otherwise start it. */
+    bool archivo_activo = audio_modo_archivo() &&
         (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO ||
-         audio_en_pausa())) {
+         audio_en_pausa());
+    if (archivo_activo && ajustes.ultimo_mp3[0] != '\0') {
         char ruta[256];
         strncpy(ruta, ajustes.ultimo_mp3, sizeof(ruta) - 1);
         ruta[sizeof(ruta) - 1] = '\0';
@@ -1160,9 +1176,14 @@ lv_obj_t *pantalla_archivos(void)
                 modo_pleer = true;
             }
         }
-    } else if (pedida_repro && audio_estado() == AUDIO_PARADO && !audio_en_pausa()) {
-        pedida_repro = false;
-        reproducida = -1;
+    } else {
+        if (pedida_repro && audio_estado() == AUDIO_PARADO && !audio_en_pausa()) {
+            pedida_repro = false;
+            reproducida = -1;
+        }
+        if (ajustes.ultimo_mp3[0] != '\0') {
+            (void)ui_archivos_reanudar(ajustes.ultimo_mp3);
+        }
     }
 
     comun_cabecera(pantalla_actual, TR("Music", "Музыка"), false, &titulo);
