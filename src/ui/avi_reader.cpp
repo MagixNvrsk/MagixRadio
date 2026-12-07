@@ -1,6 +1,6 @@
 /**
- * Small streaming AVI reader for MJPEG video frames.
- * It never loads the complete AVI into memory; only one JPEG frame is kept.
+ * Streaming AVI reader for MJPEG video with optional PCM audio.
+ * Only one JPEG frame and the audio chunks between frames are buffered.
  */
 #include "avi_reader.h"
 #include "hal.h"
@@ -22,7 +22,18 @@ static uint32_t total_frames;
 static uint32_t frames_read;
 static uint8_t *frame_data;
 static size_t frame_capacity;
+static uint8_t *audio_data;
+static size_t audio_capacity;
+static size_t audio_size;
+static int video_stream_index;
+static int audio_stream_index;
+static int stream_count;
 static AviReaderInfo info;
+
+static uint16_t le16(const uint8_t *p)
+{
+    return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
 
 static uint32_t le32(const uint8_t *p)
 {
@@ -42,7 +53,15 @@ static bool id_is(const uint8_t *id, const char *text)
     return memcmp(id, text, 4) == 0;
 }
 
-static void scan_header(uint32_t start, uint32_t end, unsigned depth)
+static bool stream_chunk(const uint8_t *id, int index, char a, char b)
+{
+    if (index < 0 || index > 99) return false;
+    return id[0] == (uint8_t)('0' + index / 10) &&
+           id[1] == (uint8_t)('0' + index % 10) &&
+           id[2] == (uint8_t)a && id[3] == (uint8_t)b;
+}
+
+static void scan_header(uint32_t start, uint32_t end, unsigned depth, int stream_index)
 {
     if (depth > 4) return;
     uint32_t pos = start;
@@ -62,24 +81,49 @@ static void scan_header(uint32_t start, uint32_t end, unsigned depth)
             total_frames = le32(avih + 16);
             info.width = le32(avih + 32);
             info.height = le32(avih + 36);
-        } else if (id_is(h, "strh") && size >= 8 && read_at(payload, h, 8)) {
-            if (id_is(h, "vids") &&
-                (id_is(h + 4, "MJPG") || id_is(h + 4, "mjpg") || id_is(h + 4, "JPEG")))
-                info.mjpeg = true;
-        } else if (id_is(h, "strf") && size >= 20) {
-            uint8_t strf[20];
-            if (read_at(payload, strf, sizeof(strf)) &&
-                (id_is(strf + 16, "MJPG") || id_is(strf + 16, "mjpg") ||
-                 id_is(strf + 16, "JPEG"))) {
-                info.mjpeg = true;
-                if (info.width == 0) info.width = le32(strf + 4);
-                if (info.height == 0) info.height = le32(strf + 8);
+        } else if (id_is(h, "strh") && size >= 8) {
+            uint8_t strh[56] = {0};
+            size_t amount = size < sizeof(strh) ? size : sizeof(strh);
+            if (!read_at(payload, strh, amount)) return;
+            if (id_is(strh, "vids")) {
+                video_stream_index = stream_index;
+                if (id_is(strh + 4, "MJPG") || id_is(strh + 4, "mjpg") ||
+                    id_is(strh + 4, "JPEG")) {
+                    info.mjpeg = true;
+                }
+            } else if (id_is(strh, "auds")) {
+                audio_stream_index = stream_index;
+            }
+        } else if (id_is(h, "strf") && stream_index >= 0) {
+            if (stream_index == audio_stream_index && size >= 16) {
+                uint8_t wave[16];
+                if (!read_at(payload, wave, sizeof(wave))) return;
+                uint16_t format = le16(wave);
+                info.audio_channels = le16(wave + 2);
+                info.audio_sample_rate = le32(wave + 4);
+                info.audio_block_align = le16(wave + 12);
+                info.audio_bits_per_sample = le16(wave + 14);
+                info.pcm_audio = format == 1 &&
+                    info.audio_channels == 1 &&
+                    info.audio_sample_rate == 22050 &&
+                    info.audio_bits_per_sample == 16 &&
+                    info.audio_block_align == 2;
+            } else if (stream_index == video_stream_index && size >= 20) {
+                uint8_t strf[20];
+                if (!read_at(payload, strf, sizeof(strf))) return;
+                if (id_is(strf + 16, "MJPG") || id_is(strf + 16, "mjpg") ||
+                    id_is(strf + 16, "JPEG")) {
+                    info.mjpeg = true;
+                    if (info.width == 0) info.width = le32(strf + 4);
+                    if (info.height == 0) info.height = le32(strf + 8);
+                }
             }
         } else if (id_is(h, "LIST") && size >= 4 && read_at(payload, h + 8, 4)) {
             if (id_is(h + 8, "strl")) {
-                scan_header(payload + 4, payload + size, depth + 1);
+                int index = stream_count++;
+                scan_header(payload + 4, payload + size, depth + 1, index);
             } else if (id_is(h + 8, "hdrl")) {
-                scan_header(payload + 4, payload + size, depth + 1);
+                scan_header(payload + 4, payload + size, depth + 1, -1);
             } else if (id_is(h + 8, "movi")) {
                 movi_pos = payload + 4;
                 movi_end = payload + size;
@@ -105,6 +149,22 @@ static bool reserve_frame(size_t needed)
     return true;
 }
 
+static bool reserve_audio(size_t needed)
+{
+    if (needed <= audio_capacity) return true;
+#ifdef RADIO_ESP32
+    uint8_t *next = (uint8_t *)heap_caps_malloc(needed, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (next == NULL) next = (uint8_t *)malloc(needed);
+#else
+    uint8_t *next = (uint8_t *)malloc(needed);
+#endif
+    if (next == NULL) return false;
+    if (audio_data != NULL) free(audio_data);
+    audio_data = next;
+    audio_capacity = needed;
+    return true;
+}
+
 void avi_reader_close(void)
 {
     if (file != NULL) {
@@ -115,10 +175,17 @@ void avi_reader_close(void)
         free(frame_data);
         frame_data = NULL;
     }
-    frame_capacity = 0;
+    if (audio_data != NULL) {
+        free(audio_data);
+        audio_data = NULL;
+    }
+    frame_capacity = audio_capacity = audio_size = 0;
     file_size = movi_pos = movi_end = next_pos = 0;
     frame_interval_us = 40000;
     total_frames = frames_read = 0;
+    video_stream_index = 0;
+    audio_stream_index = -1;
+    stream_count = 0;
     memset(&info, 0, sizeof(info));
 }
 
@@ -136,7 +203,7 @@ bool avi_reader_open(const char *path, AviReaderInfo *out)
     }
 
     frame_interval_us = 40000;
-    scan_header(12, file_size, 0);
+    scan_header(12, file_size, 0, -1);
     if (movi_pos == 0 || movi_end <= movi_pos) {
         avi_reader_close();
         return false;
@@ -171,9 +238,17 @@ bool avi_reader_next(const uint8_t **jpeg, size_t *jpeg_size)
             continue;
         }
 
-        /* Stream 00, compressed video frame: 00dc or 00db. */
-        if (h[0] == '0' && h[1] == '0' &&
-            ((h[2] == 'd' && h[3] == 'c') || (h[2] == 'd' && h[3] == 'b'))) {
+        if (info.pcm_audio && stream_chunk(h, audio_stream_index, 'w', 'b') && size > 0) {
+            if (size <= 65536 && audio_size <= 65536 - size &&
+                reserve_audio(audio_size + size) &&
+                read_at(payload, audio_data + audio_size, size)) {
+                audio_size += size;
+            }
+            continue;
+        }
+
+        if (stream_chunk(h, video_stream_index, 'd', 'c') ||
+            stream_chunk(h, video_stream_index, 'd', 'b')) {
             if (size < 4 || size > 2U * 1024U * 1024U || !reserve_frame(size)) continue;
             if (!read_at(payload, frame_data, size)) return false;
             if (frame_data[0] != 0xFF || frame_data[1] != 0xD8) continue;
@@ -186,10 +261,20 @@ bool avi_reader_next(const uint8_t **jpeg, size_t *jpeg_size)
     return false;
 }
 
+bool avi_reader_take_audio(const uint8_t **pcm, size_t *pcm_size)
+{
+    if (pcm == NULL || pcm_size == NULL) return false;
+    *pcm = audio_data;
+    *pcm_size = audio_size;
+    audio_size = 0;
+    return *pcm_size > 0;
+}
+
 bool avi_reader_seek_frame(uint32_t frame)
 {
     if (file == NULL || movi_pos == 0 || movi_end <= movi_pos) return false;
     if (total_frames > 0 && frame >= total_frames) frame = total_frames - 1;
+    audio_size = 0;
 
     uint32_t pos = movi_pos;
     uint32_t found = 0;
@@ -208,8 +293,8 @@ bool avi_reader_seek_frame(uint32_t frame)
                 pos = payload + 4;
                 continue;
             }
-        } else if (h[0] == '0' && h[1] == '0' &&
-                   ((h[2] == 'd' && h[3] == 'c') || (h[2] == 'd' && h[3] == 'b'))) {
+        } else if (stream_chunk(h, video_stream_index, 'd', 'c') ||
+                   stream_chunk(h, video_stream_index, 'd', 'b')) {
             if (found == frame) {
                 next_pos = pos;
                 frames_read = frame;
