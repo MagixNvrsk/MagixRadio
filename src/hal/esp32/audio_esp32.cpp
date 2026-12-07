@@ -61,7 +61,7 @@ static bool pausa_pedida = false;
 static bool seek_pedido = false;
 static uint16_t seek_segundo_pedido = 0;
 
-/* PCM AVI feeds the existing Audio::playSample/I2S path; no MP3 sidecar. */
+/* PCM AVI is streamed through the I2S driver already owned by Audio; no MP3 sidecar. */
 static StreamBufferHandle_t pcm_stream;
 static bool pcm_start_pedido;
 static bool pcm_stop_pedido;
