@@ -402,7 +402,7 @@ static void al_elegir_fila(uint16_t fila)
         al_refrescar(NULL);
         return;
     }
-    int red = (int)fila - filas_estado - 1;
+    int red = (int)fila - filas_estado;
     if (red < 0 || red >= num_redes) return;
     Red *r = &redes[red];
     copiar_bytes(r->ssid, ssid_elegida, sizeof(ssid_elegida));
