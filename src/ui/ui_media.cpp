@@ -1179,9 +1179,12 @@ static void video_open(int file_index)
                 video_audio_stopped = true;
             }
             if (video_status != NULL) {
-                lv_label_set_text(video_status, video_audio_available
-                    ? TR("Playing video · PCM audio", "Видео · звук PCM")
-                    : TR("No PCM audio track in AVI", "В AVI нет дорожки PCM"));
+                const char *audio_text = !video_info.pcm_audio
+                    ? TR("No PCM audio track in AVI", "В AVI нет дорожки PCM")
+                    : (!video_audio_available
+                        ? TR("PCM output could not be initialized", "Не удалось запустить вывод PCM")
+                        : TR("Playing video · PCM audio", "Видео · звук PCM"));
+                lv_label_set_text(video_status, audio_text);
                 lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
             }
             video_frame_timer = lv_timer_create(video_frame_cb,
