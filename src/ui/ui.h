@@ -29,3 +29,4 @@ void red_ui_iniciar(void);
 
 /* Abre el menú de ajustes (idioma y WiFi) */
 void ui_ajustes_abrir(void);
+void ui_ajustes_cerrar(void);
