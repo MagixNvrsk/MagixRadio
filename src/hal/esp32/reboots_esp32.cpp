@@ -30,6 +30,7 @@ RTC_NOINIT_ATTR static uint32_t magico;
 RTC_NOINIT_ATTR static int32_t minuto_rtc;
 
 static Reinicios datos = {0, "", -1};
+static bool reinicio_inesperado = false;
 
 /* Texto corto del motivo, o NULL si el reinicio fue normal (encendido,
  * reinicio pedido, despertar del apagado, actualización...) */
@@ -57,6 +58,7 @@ void reinicios_iniciar(void)
     datos.minuto_del_dia = nvs.getInt("minuto", -1);
 
     const char *motivo = motivo_inesperado(esp_reset_reason());
+    reinicio_inesperado = motivo != NULL;
     if (motivo != NULL) {
         datos.veces++;
         strncpy(datos.motivo, motivo, sizeof(datos.motivo) - 1);
@@ -96,6 +98,11 @@ void reinicios_atender(void)
 void hal_reinicios(Reinicios *r)
 {
     *r = datos;
+}
+
+bool hal_reinicio_inesperado(void)
+{
+    return reinicio_inesperado;
 }
 
 void hal_reinicios_borrar(void)
