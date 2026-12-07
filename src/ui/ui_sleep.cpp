@@ -57,6 +57,7 @@ static lv_obj_t *lienzo;                 /* contiene las páginas */
 static lv_obj_t *pagina[NUM_PAGINAS];
 static int visible;
 static uint32_t segundos;                /* seconds since the screen went to sleep */
+static bool reposo_bloqueado;              /* media playback keeps the screen awake */
 
 /* Clock page */
 static lv_obj_t *reloj, *fecha, *emisora, *cancion, *resumen;
@@ -600,10 +601,16 @@ static void vigilar(lv_timer_t *t)
         } else if (segundos % SEGUNDOS_PAGINA == 0) {
             pasar_pagina();
         }
-    } else if (!alarmas_sonando() && !alarmas_en_espera() && ajustes.reposo_s > 0 &&
+    } else if (!reposo_bloqueado && !alarmas_sonando() && !alarmas_en_espera() && ajustes.reposo_s > 0 &&
                lv_disp_get_inactive_time(NULL) > ajustes.reposo_s * 1000UL) {
         dormir();
     }
+}
+
+void reposo_bloquear(bool bloquear)
+{
+    reposo_bloqueado = bloquear;
+    if (bloquear && capa != NULL) reposo_despertar();
 }
 
 void reposo_iniciar(void)
