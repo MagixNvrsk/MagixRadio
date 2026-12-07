@@ -2,7 +2,7 @@ name: Validate AVI PCM firmware
 
 on:
   push:
-    branches: [feature/avi-pcm]
+    branches: [feature/avi-pcm, fix/m145-media-navigation]
   pull_request:
     branches: [main]
 
