@@ -43,6 +43,9 @@ static uint8_t display_map[MEDIA_MAX];
 static int count;
 static int display_count;
 static bool video_mode;
+static lv_obj_t *media_prompt;
+static lv_obj_t *media_browse_button;
+static void media_browse_event(lv_event_t *e);
 static int extra_rows;
 static int photo_position = -1;
 static bool photo_slideshow = true;
@@ -709,6 +712,15 @@ static void media_load(void)
     lv_label_set_text(hint, video_mode
         ? TR("AVI / MJPEG", "AVI / MJPEG")
         : TR("JPEG photos · 4 s slideshow", "JPEG · слайд-шоу 4 с"));
+}
+
+static void media_browse_event(lv_event_t *e)
+{
+    (void)e;
+    if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
+    if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
+    if (list != NULL) lv_obj_clear_flag(list, LV_OBJ_FLAG_HIDDEN);
+    if (hint != NULL) lv_obj_clear_flag(hint, LV_OBJ_FLAG_HIDDEN);
 }
 
 static lv_obj_t *media_screen(bool videos)
