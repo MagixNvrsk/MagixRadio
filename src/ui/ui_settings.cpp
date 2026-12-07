@@ -15,6 +15,7 @@
 #include "alarms.h"
 #include "hal.h"
 #include "language.h"
+#include "radio_time.h"
 #include "light.h"
 
 #include <lvgl.h>
@@ -157,6 +158,27 @@ static void al_actualizar(lv_event_t *e)
     (void)e;
     cerrar();
     nav_ir(PANT_ACTUALIZAR);
+}
+
+static void al_horas(lv_event_t *e)
+{
+    (void)e;
+    cerrar();
+    nav_ir(PANT_HORAS);
+}
+
+static const char *texto_zastavka(void)
+{
+    return ajustes.zastavka_foto
+        ? TR(LV_SYMBOL_IMAGE " Photos", LV_SYMBOL_IMAGE " Фото")
+        : TR(LV_SYMBOL_CLOCK " Clock", LV_SYMBOL_CLOCK " Часы");
+}
+
+static void al_zastavka(lv_event_t *e)
+{
+    ajustes.zastavka_foto = !ajustes.zastavka_foto;
+    ajustes_guardar();
+    lv_label_set_text(lv_obj_get_child(lv_event_get_target(e), 0), texto_zastavka());
 }
 
 static void al_ubicacion(lv_event_t *e)
@@ -364,6 +386,8 @@ void ui_ajustes_abrir(void)
     }
     boton_en(x1, Y_FILA(1), ANCHO_BOTON, texto_wifi, false, al_wifi);
     boton_en(x2, Y_FILA(1), ANCHO_BOTON, texto_luz(), false, al_luz);
+    boton_en(x1, Y_FILA(2), ANCHO_BOTON, TR(LV_SYMBOL_CLOCK " Clock", LV_SYMBOL_CLOCK " Часы"), false, al_horas);
+    boton_en(x2, Y_FILA(2), ANCHO_BOTON, texto_zastavka(), ajustes.zastavka_foto, al_zastavka);
 
     boton_en(x1, Y_FILA(3), ANCHO_BOTON, texto_brillo(), false, al_brillo);
     boton_en(x2, Y_FILA(3), ANCHO_BOTON, TR("Close", "Закрыть"), false, al_cerrar);
