@@ -235,53 +235,63 @@ static void al_salida(lv_event_t *e)
     }
 }
 
-/* The slider only powers off when the finger starts on its left half and
- * reaches near the end: intentional to use, but a stray tap cannot shut down. */
-static bool empezo_a_la_izquierda;
+/* Compact power control: tap once to arm, then hold for a deliberate shutdown.
+ * The arm expires after four seconds, so a stray tap cannot leave it armed. */
+static bool apagar_armado;
+static lv_obj_t *boton_apagar;
+static lv_timer_t *temporizador_apagar;
 
-static void al_pulsar_deslizador(lv_event_t *e)
+static void desarmar_apagado(lv_timer_t *t)
 {
-    lv_obj_t *deslizador = lv_event_get_target(e);
-    lv_point_t punto;
-    lv_indev_get_point(lv_indev_get_act(), &punto);
-    empezo_a_la_izquierda = punto.x < deslizador->coords.x1 + lv_obj_get_width(deslizador) / 2;
+    (void)t;
+    temporizador_apagar = NULL;
+    apagar_armado = false;
+    if (boton_apagar != NULL) {
+        lv_obj_t *etiqueta = lv_obj_get_child(boton_apagar, 0);
+        if (etiqueta != NULL) lv_label_set_text(etiqueta, LV_SYMBOL_POWER);
+        lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(0x111F2D), 0);
+    }
 }
 
-/* On release, power off if the slider reached the end; otherwise reset it. */
-static void al_deslizar(lv_event_t *e)
+static void al_tocar_apagar(lv_event_t *e)
 {
-    lv_obj_t *deslizador = lv_event_get_target(e);
-    if (!empezo_a_la_izquierda || lv_slider_get_value(deslizador) < 80) {
-        lv_slider_set_value(deslizador, 0, LV_ANIM_ON);
-        return;
+    (void)e;
+    if (apagar_armado) return;
+    apagar_armado = true;
+    lv_label_set_text(lv_obj_get_child(boton_apagar, 0), "!");
+    lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(COLOR_ERROR), 0);
+    temporizador_apagar = lv_timer_create(desarmar_apagado, 4000, NULL);
+    lv_timer_set_repeat_count(temporizador_apagar, 1);
+}
+
+static void al_mantener_apagar(lv_event_t *e)
+{
+    (void)e;
+    if (!apagar_armado) return;
+    if (temporizador_apagar != NULL) {
+        lv_timer_del(temporizador_apagar);
+        temporizador_apagar = NULL;
     }
+    apagar_armado = false;
     audio_parar();
     ajustes_guardar();
     hal_apagar(alarmas_segundos_para_despertar());
 }
 
-/* "Slide to power off": drag the round knob to the end to prevent
- * accidental shutdowns from a tap. */
-static void deslizador_apagar(lv_obj_t *padre)
+static void boton_apagado(lv_obj_t *padre)
 {
-    lv_obj_t *d = lv_slider_create(padre);
-    lv_obj_set_size(d, ANCHO_IZQUIERDA - 40, 40);  /* el botón sobresale media altura a cada lado */
-    lv_obj_set_pos(d, X_IZQUIERDA + 20, Y_FILA(2));
-    lv_slider_set_range(d, 0, 100);
-    lv_obj_set_ext_click_area(d, 8);
-    lv_obj_set_style_radius(d, 20, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(d, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
-    lv_obj_set_style_radius(d, 20, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(d, lv_color_hex(COLOR_ERROR), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(d, lv_color_hex(COLOR_ERROR), LV_PART_KNOB);
-    lv_obj_set_style_pad_all(d, 0, LV_PART_KNOB);
-    lv_obj_add_event_cb(d, al_pulsar_deslizador, LV_EVENT_PRESSED, NULL);
-    lv_obj_add_event_cb(d, al_deslizar, LV_EVENT_RELEASED, NULL);
-
-    lv_obj_t *etiqueta = lv_label_create(d);
-    lv_label_set_text(etiqueta, TR(LV_SYMBOL_POWER "  Slide to power off", LV_SYMBOL_POWER "  Сдвиньте вправо"));
+    boton_apagar = lv_btn_create(padre);
+    lv_obj_set_size(boton_apagar, 30, 30);
+    lv_obj_align(boton_apagar, LV_ALIGN_BOTTOM_RIGHT, -4, -4);
+    lv_obj_set_style_radius(boton_apagar, 15, 0);
+    lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(0x111F2D), 0);
+    lv_obj_set_style_border_width(boton_apagar, 1, 0);
+    lv_obj_set_style_border_color(boton_apagar, lv_color_hex(COLOR_ERROR), 0);
+    lv_obj_add_event_cb(boton_apagar, al_tocar_apagar, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(boton_apagar, al_mantener_apagar, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_t *etiqueta = lv_label_create(boton_apagar);
+    lv_label_set_text(etiqueta, LV_SYMBOL_POWER);
     lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
-    lv_obj_set_style_text_color(etiqueta, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_center(etiqueta);
 }
 
@@ -354,7 +364,7 @@ void ui_ajustes_abrir(void)
     }
     boton_en(x1, Y_FILA(1), ANCHO_BOTON, texto_wifi, false, al_wifi);
     boton_en(x2, Y_FILA(1), ANCHO_BOTON, texto_luz(), false, al_luz);
-    deslizador_apagar(capa);
+
     boton_en(x1, Y_FILA(3), ANCHO_BOTON, texto_brillo(), false, al_brillo);
     boton_en(x2, Y_FILA(3), ANCHO_BOTON, TR("Close", "Закрыть"), false, al_cerrar);
 
@@ -367,4 +377,5 @@ void ui_ajustes_abrir(void)
     if (ajustes.salida_externa) {
         lv_obj_set_style_text_font(lv_obj_get_child(salida, 0), &radio_14, 0);
     }
+    boton_apagado(capa);
 }
