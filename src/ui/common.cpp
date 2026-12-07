@@ -14,6 +14,7 @@
  * Teal = playing, amber = connecting, dim teal = local MP3 paused. */
 static lv_obj_t *indicador_audio = NULL;
 static lv_obj_t *etiqueta_fecha_hora = NULL;
+static lv_obj_t *cabecera_actual = NULL;
 static lv_timer_t *temporizador_fecha_hora = NULL;
 static lv_timer_t *temporizador_indicador_audio = NULL;
 
@@ -62,13 +63,11 @@ static void al_pulsar_ajustes_inicio(lv_event_t *e)
 
 static void al_borrar_cabecera(lv_event_t *e)
 {
-    lv_obj_t *cabecera = lv_event_get_target(e);
-    /* La pantalla nueva se construye antes de borrar la anterior. No tocar
-     * los temporizadores ni las etiquetas que ya pertenecen a la nueva. */
-    if (indicador_audio != NULL && lv_obj_get_parent(indicador_audio) == cabecera)
+    if (lv_event_get_target(e) == cabecera_actual) {
+        cabecera_actual = NULL;
         indicador_audio = NULL;
-    if (etiqueta_fecha_hora != NULL && lv_obj_get_parent(etiqueta_fecha_hora) == cabecera)
         etiqueta_fecha_hora = NULL;
+    }
 }
 
 lv_obj_t *comun_pantalla(void)
@@ -137,6 +136,7 @@ lv_obj_t *comun_cabecera(lv_obj_t *pantalla, const char *texto, bool con_atras, 
     lv_obj_set_style_bg_color(cabecera, lv_color_hex(COLOR_CABECERA), 0);
     lv_obj_set_style_bg_opa(cabecera, LV_OPA_COVER, 0);
     lv_obj_clear_flag(cabecera, LV_OBJ_FLAG_SCROLLABLE);
+    cabecera_actual = cabecera;
 
     bool principal = strcmp(texto, "MagixRadio") == 0;
     lv_obj_t *inicio = boton_cabecera(cabecera, principal ? LV_SYMBOL_SETTINGS : LV_SYMBOL_HOME,
