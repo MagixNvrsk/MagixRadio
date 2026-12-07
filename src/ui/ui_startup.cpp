@@ -9,6 +9,7 @@
 #include "image.h"
 #include "brand.h"
 #include "settings.h"
+#include "battery.h"
 #include "language.h"
 
 #include <lvgl.h>
@@ -106,6 +107,7 @@ static void seguir(void)
     if (temporizador != NULL) {
         lv_timer_del(temporizador);
         temporizador = NULL;
+        bateria_mostrar(true);  /* Los indicadores aparecen tras la pantalla de arranque. */
         if (ajustes.idioma_elegido) {
             empezar();
         } else {
