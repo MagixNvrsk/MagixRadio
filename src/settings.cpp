@@ -66,6 +66,7 @@ void ajustes_cargar(void)
     ajustes.ultimo_mp3[0] = '\0';
     ajustes.luz = LUZ_RITMO;
     ajustes.luz_brillo = 0;
+    ajustes.horario_verano = true;
 
     char *texto = hal_ajustes_leer();
     bool de_la_sd = false;
@@ -154,6 +155,7 @@ void ajustes_cargar(void)
         copiar(ajustes.ciudad, sizeof(ajustes.ciudad), u["c"]);
         ajustes.latitud = u["la"] | 0.0f;
         ajustes.longitud = u["lo"] | 0.0f;
+        copiar(ajustes.codigo_pais, sizeof(ajustes.codigo_pais), u["pa"]);
         ajustes.ubicacion_fija = ajustes.ciudad[0] != '\0';
     }
 
@@ -215,6 +217,7 @@ void ajustes_guardar(void)
         u["c"] = ajustes.ciudad;
         u["la"] = ajustes.latitud;
         u["lo"] = ajustes.longitud;
+        u["pa"] = ajustes.codigo_pais;
     }
 
     size_t tam = measureJsonPretty(doc) + 1;
