@@ -31,6 +31,10 @@
 #define Y_FILA(n)      (44 + (n) * 48)                     /* 44, 92, 140, 188 */
 
 static lv_obj_t *capa;
+static bool apagar_armado;
+static bool apagando;
+static lv_obj_t *boton_apagar;
+static lv_timer_t *temporizador_apagar;
 
 /* Current local date and time, refreshed while the settings overlay is open. */
 static lv_obj_t *etiqueta_reloj;
@@ -113,6 +117,12 @@ static void mostrar_aviso(const char *texto)
 
 static void cerrar(void)
 {
+    if (temporizador_apagar != NULL) {
+        lv_timer_del(temporizador_apagar);
+        temporizador_apagar = NULL;
+    }
+    apagar_armado = false;
+    boton_apagar = NULL;
     if (temporizador_reloj != NULL) {
         lv_timer_del(temporizador_reloj);
         temporizador_reloj = NULL;
@@ -259,11 +269,6 @@ static void al_salida(lv_event_t *e)
 
 /* Compact power control: tap once to arm, then hold for a deliberate shutdown.
  * The arm expires after four seconds, so a stray tap cannot leave it armed. */
-static bool apagar_armado;
-static bool apagando;
-static lv_obj_t *boton_apagar;
-static lv_timer_t *temporizador_apagar;
-
 static void desarmar_apagado(lv_timer_t *t)
 {
     (void)t;
