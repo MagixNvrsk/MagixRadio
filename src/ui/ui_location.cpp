@@ -215,7 +215,7 @@ static void vigilar(lv_timer_t *t)
 /* UTF-8 must be percent-encoded in an HTTP URL (especially Cyrillic city names). */
 static void codificar_nombre_url(const char *origen, char *destino, size_t tam)
 {
-    static const char HEX[] = "0123456789ABCDEF";
+    static const char hex_digits[] = "0123456789ABCDEF";
     size_t n = 0;
     bool espacio = true;
     for (const unsigned char *p = (const unsigned char *)origen; *p; ++p) {
@@ -236,8 +236,8 @@ static void codificar_nombre_url(const char *origen, char *destino, size_t tam)
         } else {
             if (n + 3 >= tam) break;
             destino[n++] = '%';
-            destino[n++] = HEX[*p >> 4];
-            destino[n++] = HEX[*p & 0x0F];
+            destino[n++] = hex_digits[*p >> 4];
+            destino[n++] = hex_digits[*p & 0x0F];
         }
     }
     destino[n] = '\0';
@@ -324,7 +324,7 @@ lv_obj_t *pantalla_ubicacion(void)
     if (language_ru) {
         /* Полная русская раскладка: можно искать город кириллицей, а не
          * транслитерацией. Клавиатура оставлена в верхнем регистре. */
-        static const char *const ru_map[] = {
+        static const char *ru_map[] = {
             "Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","\n",
             "Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э","\n",
             "Я","Ч","С","М","И","Т","Ь","Б","Ю","Ё","Ъ","\n",
