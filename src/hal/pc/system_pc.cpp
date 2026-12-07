@@ -167,6 +167,23 @@ bool hal_mis_emisoras_guardar(const char *json)
     return ok;
 }
 
+bool hal_ajustes_personalizados_leer(void)
+{
+    FILE *f = fopen("ajustes_modo.txt", "rb");
+    if (f == NULL) return true;
+    int c = fgetc(f);
+    fclose(f);
+    return c != '0';
+}
+
+void hal_ajustes_personalizados_guardar(bool usar)
+{
+    FILE *f = fopen("ajustes_modo.txt", "wb");
+    if (f == NULL) return;
+    fputc(usar ? '1' : '0', f);
+    fclose(f);
+}
+
 bool hal_ajustes_guardar(const char *json)
 {
     FILE *f = fopen(ruta_ajustes(), "wb");

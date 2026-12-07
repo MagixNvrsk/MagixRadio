@@ -175,6 +175,8 @@ void hal_red_conectar(const char *ssid, const char *clave);
 
 /* Lee los ajustes guardados (texto JSON). NULL si no hay. Liberar con free(). */
 char *hal_ajustes_leer(void);
+bool hal_ajustes_personalizados_leer(void);
+void hal_ajustes_personalizados_guardar(bool usar);
 
 /* Guarda los ajustes (texto JSON) */
 bool hal_ajustes_guardar(const char *json);
@@ -211,6 +213,8 @@ void hal_archivo_cerrar(HalArchivo *archivo);
 
 /* true si hay tarjeta SD montada */
 bool hal_sd_presente(void);
+/* Find the first supported media file recursively, returning an absolute SD path. */
+bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam);
 
 /* Lee un archivo de la SD. NULL si no hay tarjeta o no existe. Liberar con free(). */
 uint8_t *hal_sd_leer(const char *ruta, size_t *tam);

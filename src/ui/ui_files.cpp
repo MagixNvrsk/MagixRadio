@@ -1181,8 +1181,16 @@ lv_obj_t *pantalla_archivos(void)
             pedida_repro = false;
             reproducida = -1;
         }
-        if (ajustes.ultimo_mp3[0] != '\0') {
-            (void)ui_archivos_reanudar(ajustes.ultimo_mp3);
+        bool restaurado = ajustes.ultimo_mp3[0] != '\0' &&
+            ui_archivos_reanudar(ajustes.ultimo_mp3);
+        if (!restaurado) {
+            char primero[256];
+            if (hal_sd_buscar_primero(HAL_SD_MP3, primero, sizeof(primero))) {
+                printf("[music] saved track unavailable; starting first MP3: %s\\n", primero);
+                (void)ui_archivos_reanudar(primero);
+            } else {
+                printf("[music] no MP3 files found on SD\\n");
+            }
         }
     }
 

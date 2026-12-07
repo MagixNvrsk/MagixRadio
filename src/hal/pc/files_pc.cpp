@@ -265,6 +265,34 @@ int hal_sd_entradas(const char *dir, char entradas[][72], uint8_t tipo[], int ma
     return out;
 }
 
+static bool buscar_primero_rec_pc(const char *dir, uint8_t wanted, char *destino, size_t tam, uint8_t depth)
+{
+    if (depth > 5) return false;
+    char nombres[24][72];
+    uint8_t tipos[24];
+    int n = hal_sd_medias(dir, nombres, tipos, 24);
+    if (n <= 0) return false;
+    for (int i = 0; i < n; ++i) {
+        if (tipos[i] == HAL_SD_CARPETA) {
+            char subdir[192];
+            if (dir == NULL || dir[0] == '\0') snprintf(subdir, sizeof(subdir), "%s", nombres[i]);
+            else snprintf(subdir, sizeof(subdir), "%s/%s", dir, nombres[i]);
+            if (buscar_primero_rec_pc(subdir, wanted, destino, tam, depth + 1)) return true;
+        } else if (tipos[i] == wanted) {
+            hal_sd_ruta(dir, nombres[i], destino, tam);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam)
+{
+    if (ruta == NULL || tam == 0 || !hal_sd_presente()) return false;
+    ruta[0] = '\0';
+    return buscar_primero_rec_pc("", tipo, ruta, tam, 0);
+}
+
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
 {
     const char *directorio = dir == NULL ? "" : dir;

@@ -262,6 +262,21 @@ char *hal_ajustes_leer(void)
     return texto;
 }
 
+bool hal_ajustes_personalizados_leer(void)
+{
+    preferencias.begin("radio", true);
+    bool usar = preferencias.getBool("personal", true);
+    preferencias.end();
+    return usar;
+}
+
+void hal_ajustes_personalizados_guardar(bool usar)
+{
+    preferencias.begin("radio", false);
+    preferencias.putBool("personal", usar);
+    preferencias.end();
+}
+
 bool hal_ajustes_guardar(const char *json)
 {
     preferencias.begin("radio", false);
@@ -399,6 +414,34 @@ void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
     } else {
         snprintf(destino, tam, "/%s/%s", directorio, nombre);
     }
+}
+
+static bool buscar_primero_rec(const char *dir, uint8_t wanted, char *destino, size_t tam, uint8_t depth)
+{
+    if (depth > 5) return false;
+    char nombres[24][72];
+    uint8_t tipos[24];
+    int n = hal_sd_medias(dir, nombres, tipos, 24);
+    if (n <= 0) return false;
+    for (int i = 0; i < n; ++i) {
+        if (tipos[i] == HAL_SD_CARPETA) {
+            char subdir[192];
+            if (dir == NULL || dir[0] == '\0') snprintf(subdir, sizeof(subdir), "%s", nombres[i]);
+            else snprintf(subdir, sizeof(subdir), "%s/%s", dir, nombres[i]);
+            if (buscar_primero_rec(subdir, wanted, destino, tam, depth + 1)) return true;
+        } else if (tipos[i] == wanted) {
+            hal_sd_ruta(dir, nombres[i], destino, tam);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam)
+{
+    if (ruta == NULL || tam == 0 || !sd_montada) return false;
+    ruta[0] = '\0';
+    return buscar_primero_rec("", tipo, ruta, tam, 0);
 }
 
 /* Abrir un fichero de la SD sin cargarlo entero en memoria. */
