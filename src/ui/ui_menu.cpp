@@ -68,7 +68,7 @@ static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *icono, lv_
 lv_obj_t *pantalla_menu(void)
 {
     pantalla_actual = comun_pantalla();
-    lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Home", "Главная"), false, NULL);
+    lv_obj_t *cabecera = comun_cabecera(pantalla_actual, "MagixRadio", false, NULL);
     lv_obj_t *ajustes = comun_boton_cabecera(cabecera, LV_SYMBOL_SETTINGS, al_ajustes);
     lv_obj_align(ajustes, LV_ALIGN_RIGHT_MID, -44, 0);
 
