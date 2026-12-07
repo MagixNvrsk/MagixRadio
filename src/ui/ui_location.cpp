@@ -320,23 +320,10 @@ lv_obj_t *pantalla_ubicacion(void)
     if (language_ru) {
         /* Полная русская раскладка: можно искать город кириллицей, а не
          * транслитерацией. Клавиатура оставлена в верхнем регистре. */
-        static const char *const ru_keys[] = {
-            "Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","\\n",
-            "Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э","\\n",
-            "Я","Ч","С","М","И","Т","Ь","Б","Ю","Ё","Ъ","\\n",
-            " ","" /* keep the map terminated below */
-        };
-        static const lv_btnmatrix_ctrl_t ru_ctrl[] = {
-            1,1,1,1,1,1,1,1,1,1,1,
-            1,1,1,1,1,1,1,1,1,1,1,
-            1,1,1,1,1,1,1,1,1,1,1,
-            6
-        };
-        /* Backspace and OK occupy the final row with Space. */
         static const char *const ru_map[] = {
-            "Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","\\n",
-            "Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э","\\n",
-            "Я","Ч","С","М","И","Т","Ь","Б","Ю","Ё","Ъ","\\n",
+            "Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","\n",
+            "Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э","\n",
+            "Я","Ч","С","М","И","Т","Ь","Б","Ю","Ё","Ъ","\n",
             " ",LV_SYMBOL_BACKSPACE,LV_SYMBOL_OK,""
         };
         static const lv_btnmatrix_ctrl_t ru_map_ctrl[] = {
@@ -345,8 +332,6 @@ lv_obj_t *pantalla_ubicacion(void)
             1,1,1,1,1,1,1,1,1,1,1,
             6,LV_BTNMATRIX_CTRL_CHECKED | 3,LV_KEYBOARD_CTRL_BTN_FLAGS | 2
         };
-        (void)ru_keys;
-        (void)ru_ctrl;
         lv_keyboard_set_map(teclado, LV_KEYBOARD_MODE_TEXT_UPPER, ru_map, ru_map_ctrl);
         lv_keyboard_set_mode(teclado, LV_KEYBOARD_MODE_TEXT_UPPER);
     }
