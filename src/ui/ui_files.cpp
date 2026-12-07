@@ -809,27 +809,28 @@ static void crear_interfaz(void)
     lv_obj_set_height(lista, PANTALLA_ALTO - ALTO_CABECERA - bateria_reserva()
                                 - (pedida_repro && audio_archivo_sonando() ? ALTO_PLEER : 0));
 
-    filas_extra = 0;
+    filas_extra = 1;
+    comun_lista_agregar(lista, LV_SYMBOL_AUDIO, TR("Back to player", "Вернуться в плеер"), NULL, false);
     if (fallo_repro) {
         comun_lista_agregar(lista, LV_SYMBOL_WARNING,
                             TR("Could not play that file", "Не удалось воспроизвести файл"), NULL, true);
-        filas_extra = 1;
+        filas_extra++;
         /* техническое сообщение библиотеки: видно, в чём дело */
         const char *aviso = audio_ultimo_aviso();
         if (aviso[0] != '\0') {
             char fila[52];
             comun_texto_seguro(aviso, fila, sizeof(fila));
             comun_lista_agregar(lista, LV_SYMBOL_CLOSE, fila, NULL, true);
-            filas_extra = 2;
+            filas_extra++;
         }
     } else if (num_entradas < 0) {
         comun_lista_agregar(lista, LV_SYMBOL_WARNING,
                             TR("Insert a FAT32 card", "Вставьте карту памяти (FAT32)"), NULL, true);
-        filas_extra = 1;
+        filas_extra++;
     } else if (num_entradas == 0) {
         comun_lista_agregar(lista, LV_SYMBOL_WARNING,
                             TR("Card is empty", "На карте ничего нет"), NULL, true);
-        filas_extra = 1;
+        filas_extra++;
     }
     for (int i = 0; i < num_entradas; i++) {
         char fila[TAM_NOMBRE + 4];
@@ -906,6 +907,11 @@ static void cargar_carpeta(void)
 
 static void al_elegir_fila(uint16_t fila)
 {
+    if (fila == 0) {
+        modo_pleer = true;
+        crear_interfaz();
+        return;
+    }
     int i = fila - filas_extra;
     if (i < 0 || i >= num_entradas) {
         return;
