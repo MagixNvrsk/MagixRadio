@@ -447,8 +447,7 @@ static void photo_open(int file_index)
     lv_obj_set_pos(photo_image, 0, ALTO_CABECERA + 2);
     lv_obj_add_flag(photo_image, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(photo_image, photo_image_tap, LV_EVENT_CLICKED, NULL);
-    photo_status = lv_label_create(viewer);
-    lv_obj_set_width(photo_status, PHOTO_W - 16);
+    photo_status = lv_label_create(viewer);    lv_obj_set_width(photo_status, PHOTO_W - 16);
     lv_obj_set_style_text_color(photo_status, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_set_style_text_align(photo_status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(photo_status);
@@ -780,8 +779,29 @@ static bool video_prepare_next_frame(void)
     return true;
 }
 
+static void video_open(int file_index);
+
+static int video_adjacent_index(int direction)
+{
+    if (video_position < 0 || direction == 0) return -1;
+    for (int position = video_position + direction;
+         position >= 0 && position < display_count;
+         position += direction) {
+        int index = display_map[position];
+        if (types[index] == HAL_SD_AVI) return index;
+    }
+    return -1;
+}
+
 static void video_finish(void)
 {
+    /* Advance only through AVI entries; folders in the browser are not playlist items. */
+    int next_index = video_adjacent_index(1);
+    if (next_index >= 0) {
+        printf("[video] end of clip; opening next AVI: %s\\n", names[next_index]);
+        video_open(next_index);
+        return;
+    }
     video_playing = false;
     video_end_pending = false;
     video_frame_pending = false;
@@ -897,8 +917,7 @@ static void video_frame_cb(lv_timer_t *timer)
     video_pending_has_pcm = false;
     video_pending_deadline_ms = 0;
     if (video_progress != NULL && video_info.total_frames > 0 &&
-        !lv_obj_has_state(video_progress, LV_STATE_PRESSED)) {
-        uint32_t value = avi_reader_frames_read() * 1000U / video_info.total_frames;
+        !lv_obj_has_state(video_progress, LV_STATE_PRESSED)) {        uint32_t value = avi_reader_frames_read() * 1000U / video_info.total_frames;
         if (value > 1000) value = 1000;
         lv_slider_set_value(video_progress, (int)value, LV_ANIM_OFF);
     }
@@ -918,8 +937,6 @@ static void video_frame_cb(lv_timer_t *timer)
         video_set_play_icon();
     }
 }
-static void video_open(int file_index);
-
 static void video_sleep_event(lv_event_t *e)
 {
     (void)e;
@@ -945,14 +962,15 @@ static void video_stop_event(lv_event_t *e)
 static void video_previous_event(lv_event_t *e)
 {
     (void)e;
-    if (video_position > 0) video_open(display_map[video_position - 1]);
+    int previous_index = video_adjacent_index(-1);
+    if (previous_index >= 0) video_open(previous_index);
 }
 
 static void video_next_event(lv_event_t *e)
 {
     (void)e;
-    if (video_position >= 0 && video_position + 1 < display_count)
-        video_open(display_map[video_position + 1]);
+    int next_index = video_adjacent_index(1);
+    if (next_index >= 0) video_open(next_index);
 }
 
 static void video_seek_event(lv_event_t *e)
@@ -1059,7 +1077,9 @@ static void video_image_tap(lv_event_t *e)
 static void video_back_event(lv_event_t *e)
 {
     (void)e;
-    nav_atras();
+    /* The folder button must always open the video browser, even when the
+     * player was entered directly from the Video menu rather than the browser. */
+    nav_ir(PANT_VIDEOS_BROWSER);
 }
 
 static void video_open(int file_index)
@@ -1397,8 +1417,7 @@ static lv_obj_t *media_screen(bool videos)
 
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
-    media_prompt = lv_label_create(screen);
-    lv_label_set_text(media_prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
+    media_prompt = lv_label_create(screen);    lv_label_set_text(media_prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
     lv_obj_set_width(media_prompt, PANTALLA_ANCHO - 24);
     lv_obj_set_style_text_font(media_prompt, &radio_20, 0);
     lv_obj_set_style_text_color(media_prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
