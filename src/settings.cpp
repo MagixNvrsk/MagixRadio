@@ -100,6 +100,7 @@ void ajustes_cargar(void)
         ajustes.luz = LUZ_RITMO;
     }
     ajustes.horario_verano = doc["horario_verano"] | ajustes.horario_verano;
+    ajustes.zastavka_foto = doc["zastavka_foto"] | false;
     ajustes.luz_brillo = doc["luz_brillo"] | ajustes.luz_brillo;
     if (ajustes.luz_brillo >= NUM_BRILLOS_LUZ) {
         ajustes.luz_brillo = 0;
@@ -178,6 +179,7 @@ void ajustes_guardar(void)
     doc["luz"] = ajustes.luz;
     doc["luz_brillo"] = ajustes.luz_brillo;
     doc["horario_verano"] = ajustes.horario_verano;
+    doc["zastavka_foto"] = ajustes.zastavka_foto;
     doc["salida_externa"] = ajustes.salida_externa;
     doc["bateria_vista"] = ajustes.bateria_vista;
     if (ajustes.idioma_elegido) {
