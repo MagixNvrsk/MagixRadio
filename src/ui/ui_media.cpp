@@ -12,6 +12,7 @@
 #include "battery.h"
 #include "alarms.h"
 #include "alarms.h"
+#include "alarms.h"
 #include "battery.h"
 
 #include <lvgl.h>
@@ -250,6 +251,22 @@ static void photo_toggle_event(lv_event_t *e)
 
 static void photo_back_event(lv_event_t *e);
 
+static void photo_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
+static void photo_stop_event(lv_event_t *e)
+{
+    (void)e;
+    photo_slideshow = false;
+    if (photo_play_button != NULL) {
+        lv_obj_t *label = lv_obj_get_child(photo_play_button, 0);
+        if (label != NULL) lv_label_set_text(label, LV_SYMBOL_PLAY);
+    }
+}
+
 static void photo_open(int file_index)
 {
     photo_position = -1;
@@ -283,29 +300,18 @@ static void photo_open(int file_index)
     lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
     lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *prev = lv_btn_create(controls);
-    lv_obj_set_size(prev, 56, 32);
-    lv_obj_align(prev, LV_ALIGN_LEFT_MID, 8, 0);
-    lv_obj_add_event_cb(prev, photo_previous_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(prev), LV_SYMBOL_LEFT);
-
-    photo_play_button = lv_btn_create(controls);
-    lv_obj_set_size(photo_play_button, 56, 32);
-    lv_obj_align(photo_play_button, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_add_event_cb(photo_play_button, photo_toggle_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(photo_play_button), LV_SYMBOL_PAUSE);
-
-    lv_obj_t *next = lv_btn_create(controls);
-    lv_obj_set_size(next, 56, 32);
-    lv_obj_align(next, LV_ALIGN_RIGHT_MID, -60, 0);
-    lv_obj_add_event_cb(next, photo_next_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(next), LV_SYMBOL_RIGHT);
-
-    lv_obj_t *browse_photo = lv_btn_create(controls);
-    lv_obj_set_size(browse_photo, 44, 32);
-    lv_obj_align(browse_photo, LV_ALIGN_RIGHT_MID, -8, 0);
-    lv_obj_add_event_cb(browse_photo, photo_back_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(browse_photo), "\xEF\x81\xBB");
+    const lv_coord_t photo_x[6] = {12, 62, 112, 162, 212, 262};
+    const char *photo_icons[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    lv_event_cb_t photo_actions[6] = {photo_sleep_event, photo_previous_event, photo_toggle_event,
+                                      photo_next_event, photo_stop_event, photo_back_event};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, photo_x[i], 3);
+        lv_obj_add_event_cb(button, photo_actions[i], LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(button), photo_icons[i]);
+        if (i == 2) photo_play_button = button;
+    }
 
     photo_slideshow = true;
     photo_show_current();
