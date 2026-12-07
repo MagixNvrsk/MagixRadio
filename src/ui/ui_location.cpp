@@ -252,7 +252,7 @@ static void buscar(void)
     const char *texto = lv_textarea_get_text(campo);
     size_t caracteres = 0;
     for (const unsigned char *p = (const unsigned char *)texto; *p; ++p) {
-        if (*p != ' ' && *p != '\\t' && (*p & 0xC0) != 0x80) caracteres++;
+        if (*p != ' ' && *p != '\t' && (*p & 0xC0) != 0x80) caracteres++;
     }
     if (caracteres < 2) {
         return;  /* el geocodificador pide al menos dos caracteres */
