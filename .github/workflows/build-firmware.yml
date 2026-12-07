@@ -4,13 +4,22 @@ on:
   workflow_dispatch:
   push:
     branches: [main, ruso]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - '.github/workflows/**'
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,3 +66,12 @@ jobs:
             --title "Прошивка с русским интерфейсом" \
             --notes "Русифицированная прошивка Radio Mundial для Freenove FNK0104 (ESP32-S3). Частей для esptool: arranque 0x0, particiones 0x8000, otadata 0xe000, programa 0x10000, datos 0x310000; manifest для веб-установщика и полный образ прилагаются." \
             --target "$GITHUB_SHA"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
