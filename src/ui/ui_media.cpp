@@ -165,6 +165,7 @@ static lv_obj_t *media_transport_button(lv_obj_t *parent, lv_coord_t x,
 static void photo_screen_deleted(lv_event_t *e)
 {
     if (e != NULL && lv_event_get_target(e) != photo_viewer) return;
+    if (ajustes.ultima_foto[0] != '\\0') ajustes_guardar();
     if (photo_timer != NULL) {
         lv_timer_del(photo_timer);
         photo_timer = NULL;
@@ -268,6 +269,10 @@ static void photo_show_current(void)
     int file_index = display_map[photo_position];
     char path[160];
     hal_sd_ruta(directory, names[file_index], path, sizeof(path));
+    /* Запоминаем не только файл, открытый первым, но и каждый следующий
+     * кадр слайд-шоу: при повторном входе начнём с последнего просмотренного. */
+    strncpy(ajustes.ultima_foto, path, sizeof(ajustes.ultima_foto) - 1);
+    ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = '\\0';
     photo_free_pixels();
 
     if (title != NULL) lv_label_set_text(title, names[file_index]);
