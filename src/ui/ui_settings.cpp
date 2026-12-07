@@ -42,6 +42,25 @@ static lv_timer_t *temporizador_mantener;
 static lv_obj_t *etiqueta_reloj;
 static lv_timer_t *temporizador_reloj;
 
+static void al_pedir_reset(lv_event_t *e);
+
+static void boton_modo_personalizado(lv_obj_t *padre)
+{
+    lv_obj_t *b = lv_btn_create(padre);
+    lv_obj_set_size(b, 46, 40);
+    lv_obj_set_pos(b, PANTALLA_ANCHO - 54, Y_FILA(3));
+    lv_obj_set_style_radius(b, 10, 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(ajustes_usa_personalizados() ? COLOR_ACENTO : 0x111F2D), 0);
+    lv_obj_set_style_border_width(b, 1, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_add_event_cb(b, al_pedir_reset, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *etiqueta = lv_label_create(b);
+    lv_label_set_text(etiqueta, ajustes_usa_personalizados() ? "USR ON" : "USR OFF");
+    lv_obj_set_style_text_font(etiqueta, &radio_14, 0);
+    lv_obj_set_style_text_color(etiqueta, lv_color_hex(ajustes_usa_personalizados() ? COLOR_FONDO : COLOR_TEXTO), 0);
+    lv_obj_center(etiqueta);
+}
+
 static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_event_cb_t accion, void *dato,
                        lv_coord_t ancho);
 
@@ -168,8 +187,11 @@ static void al_confirmar_reset(lv_event_t *e)
 {
     (void)e;
     cerrar_confirmacion_reset();
+    bool activar = !ajustes_usa_personalizados();
+    /* Do not persist the final playback state while leaving custom mode. */
+    if (!activar) ajustes_personalizados_poner(false);
     audio_parar();
-    ajustes_restablecer();
+    if (activar) ajustes_personalizados_poner(true);
     hal_reiniciar();
 }
 
@@ -197,8 +219,8 @@ static void al_pedir_reset(lv_event_t *e)
 
     lv_obj_t *mensaje = lv_label_create(panel);
     lv_label_set_text(mensaje, TR(
-        "Reset personal settings? Favorites, alarms, location and playback history will be cleared. Wi-Fi, custom stations and SD files will stay.",
-        "Сбросить пользовательские настройки? Избранное, будильники, местоположение и историю воспроизведения будут очищены. Wi-Fi, свои станции и файлы на SD останутся."));
+        "Change settings mode? When enabled, saved settings are loaded and changes are stored. When disabled, factory defaults are used and user settings are neither read nor saved.",
+        "Изменить режим настроек? Если включено — сохранённые настройки загружаются и изменения записываются. Если выключено — используются значения по умолчанию, пользовательские данные не читаются и не сохраняются."));
     lv_obj_set_width(mensaje, 268);
     lv_label_set_long_mode(mensaje, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(mensaje, &radio_14, 0);
@@ -207,7 +229,7 @@ static void al_pedir_reset(lv_event_t *e)
 
     lv_obj_t *cancelar = boton(panel, TR("Cancel", "Отмена"), false, al_cancelar_reset, NULL, 112);
     lv_obj_align(cancelar, LV_ALIGN_BOTTOM_LEFT, 8, -8);
-    lv_obj_t *confirmar = boton(panel, TR("Reset", "Сбросить"), false, al_confirmar_reset, NULL, 112);
+    lv_obj_t *confirmar = boton(panel, ajustes_usa_personalizados() ? TR("Disable", "Выключить") : TR("Enable", "Включить"), false, al_confirmar_reset, NULL, 112);
     lv_obj_set_style_border_color(confirmar, lv_color_hex(COLOR_ERROR), 0);
     lv_obj_align(confirmar, LV_ALIGN_BOTTOM_RIGHT, -8, -8);
 }
@@ -411,7 +433,7 @@ static void boton_apagado(lv_obj_t *padre)
 {
     boton_apagar = lv_btn_create(padre);
     lv_obj_set_size(boton_apagar, 30, 30);
-    lv_obj_align(boton_apagar, LV_ALIGN_BOTTOM_RIGHT, -44, -4);
+    lv_obj_set_pos(boton_apagar, 136, 4);
     lv_obj_set_style_radius(boton_apagar, 15, 0);
     lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(0x111F2D), 0);
     lv_obj_set_style_border_width(boton_apagar, 1, 0);
@@ -476,7 +498,6 @@ void ui_ajustes_abrir(void)
     lv_obj_set_style_text_font(titulo, &radio_20, 0);
     lv_obj_set_style_text_color(titulo, lv_color_hex(COLOR_ACENTO), 0);
     lv_obj_set_pos(titulo, X_IZQUIERDA + 4, 12);
-    boton_en(136, 4, 30, LV_SYMBOL_REFRESH, false, al_pedir_reset);
     crear_reloj(capa);
 
     /* Large buttons in two columns on the left. */
@@ -511,6 +532,7 @@ void ui_ajustes_abrir(void)
         lv_obj_set_style_text_font(lv_obj_get_child(salida, 0), &radio_14, 0);
     }
     boton_apagado(capa);
+    boton_modo_personalizado(capa);
     bateria_al_frente(true);
 }
 

@@ -1423,15 +1423,29 @@ static lv_obj_t *media_screen(bool videos)
     /* Restore and immediately show the last selected file on direct entry.
      * If it was removed from the SD card, keep the normal empty player screen. */
     const char *saved = videos ? ajustes.ultimo_video : ajustes.ultima_foto;
-    if (saved[0] != '\0') {
-        int last_index = media_find_saved_index(videos);
-        if (last_index >= 0) {
-            construir_desde_menu = true;
-            if (videos) video_open(last_index);
-            else photo_open(last_index);
-            construir_desde_menu = false;
-            return screen;
+    int last_index = saved[0] != '\0' ? media_find_saved_index(videos) : -1;
+    if (last_index < 0) {
+        char primero[160];
+        uint8_t tipo = videos ? HAL_SD_AVI : HAL_SD_JPEG;
+        if (hal_sd_buscar_primero(tipo, primero, sizeof(primero))) {
+            if (videos) {
+                strncpy(ajustes.ultimo_video, primero, sizeof(ajustes.ultimo_video) - 1);
+                ajustes.ultimo_video[sizeof(ajustes.ultimo_video) - 1] = '\0';
+            } else {
+                strncpy(ajustes.ultima_foto, primero, sizeof(ajustes.ultima_foto) - 1);
+                ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = '\0';
+            }
+            media_restore_last_path(videos);
+            last_index = media_find_saved_index(videos);
+            printf("[media] saved file missing; first supported file: %s\n", primero);
         }
+    }
+    if (last_index >= 0) {
+        construir_desde_menu = true;
+        if (videos) video_open(last_index);
+        else photo_open(last_index);
+        construir_desde_menu = false;
+        return screen;
     }
     return screen;
 }

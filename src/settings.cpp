@@ -9,6 +9,7 @@
 #include <string.h>
 
 Ajustes ajustes;
+static bool usar_ajustes_personalizados = true;
 
 /* Interface language; English is the default. */
 bool language_ru = false;
@@ -67,6 +68,13 @@ void ajustes_cargar(void)
     ajustes.luz = LUZ_RITMO;
     ajustes.luz_brillo = 0;
     ajustes.horario_verano = true;
+
+    usar_ajustes_personalizados = hal_ajustes_personalizados_leer();
+    if (!usar_ajustes_personalizados) {
+        language_ru = false;
+        printf("[ajustes] modo=predeterminados; no se lee NVS ni JSON de SD\n");
+        return;
+    }
 
     char *texto = hal_ajustes_leer();
     bool de_la_sd = false;
@@ -183,26 +191,20 @@ void ajustes_cargar(void)
     }
 }
 
-/* Restore factory defaults for user settings and persist them in NVS.
- * Writing defaults (rather than deleting the NVS key) also prevents an old
- * radio_mundial_ajustes.json on an SD card from being imported again. */
-void ajustes_restablecer(void)
+bool ajustes_usa_personalizados(void)
 {
-    memset(&ajustes, 0, sizeof(ajustes));
-    ajustes.volumen = 70;
-    ajustes.reposo_s = 120;
-    ajustes.reanudar = true;
-    ajustes.sonaba = true;
-    ajustes.modo_ultimo = 1;
-    ajustes.luz = LUZ_RITMO;
-    ajustes.luz_brillo = 0;
-    ajustes.horario_verano = true;
-    language_ru = false;
-    ajustes_guardar();
+    return usar_ajustes_personalizados;
+}
+
+void ajustes_personalizados_poner(bool usar)
+{
+    hal_ajustes_personalizados_guardar(usar);
+    usar_ajustes_personalizados = usar;
 }
 
 void ajustes_guardar(void)
 {
+    if (!usar_ajustes_personalizados) return;
     JsonDocument doc;
     doc["volumen"] = ajustes.volumen;
     doc["reposo"] = ajustes.reposo_s;

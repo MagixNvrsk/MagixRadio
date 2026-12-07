@@ -40,8 +40,23 @@ static void al_radio(lv_event_t *e)
         memset(&nav.sonando, 0, sizeof(nav.sonando));
         nav.hay_sonando = false;
     }
-    /* Радио всегда открывается плеером. Если станция ещё не выбрана,
-     * экран остаётся пустым до нажатия «Обзор». */
+    /* If there is no saved station, use the first station in Russia's list. */
+    if (nav.emisora.url[0] == '\0') {
+        ListaEmisoras rus;
+        if (datos_cargar_emisoras("RU", &rus) && rus.num > 0) {
+            nav.emisora = rus.emisoras[0];
+            memset(&nav.pais, 0, sizeof(nav.pais));
+            if (!datos_buscar_pais("RU", &nav.pais)) {
+                strncpy(nav.pais.codigo, "RU", sizeof(nav.pais.codigo) - 1);
+                strncpy(nav.pais.nombre, "Россия", sizeof(nav.pais.nombre) - 1);
+            }
+            nav.aleatoria = false;
+            datos_liberar_emisoras(&rus);
+            nav_reproducir();
+        } else {
+            datos_liberar_emisoras(&rus);
+        }
+    }
     nav_ir(PANT_SONANDO);
 }
 
