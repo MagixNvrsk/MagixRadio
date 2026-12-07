@@ -792,6 +792,13 @@ static void video_toggle_event(lv_event_t *e)
         if (!video_audio_stopped) {
             /* Also queues correctly while the MP3 file is still opening. */
             audio_pausa();
+            if (video_playing) {
+                int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
+                uint32_t frame = video_info.total_frames > 0
+                    ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
+                uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
+                audio_seek((int)seconds);
+            }
         } else {
             audio_reproducir_archivo(video_audio_path);
             int value = video_progress != NULL ? lv_slider_get_value(video_progress) : 0;
