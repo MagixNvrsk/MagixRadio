@@ -12,6 +12,9 @@ void ui_arranque(void);
 /* Activa la pantalla de reposo (reloj) tras un rato sin tocar la pantalla */
 void reposo_iniciar(void);
 
+/* Блокирует автоматическую заставку на время воспроизведения медиа. */
+void reposo_bloquear(bool bloquear);
+
 /* Quita la pantalla de reposo si está puesta */
 void reposo_despertar(void);
 
