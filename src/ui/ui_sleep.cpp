@@ -79,6 +79,7 @@ static char nombre_ultima_foto[72];
 static char fotos[60][72];
 static uint8_t tipos_foto[60];
 static int num_fotos, indice_foto = -1;
+static bool foto_ajustes_pendientes;
 static uint16_t *pixeles_foto;
 static lv_img_dsc_t descriptor_foto;
 #ifdef RADIO_ESP32
@@ -117,8 +118,10 @@ static bool mostrar_foto(int indice)
     if (indice < 0 || indice >= num_fotos || foto_imagen == NULL) return false;
     char ruta[160];
     hal_sd_ruta(directorio_fotos, fotos[indice], ruta, sizeof(ruta));
+    /* hal_sd_leer espera una ruta relativa: hal_sd_ruta devuelve una ruta
+     * con barra inicial. Evitar que se abra "//carpeta/foto.jpg". */
     size_t tam = 0;
-    uint8_t *jpg = hal_sd_leer(ruta, &tam);
+    uint8_t *jpg = hal_sd_leer(ruta[0] == '/' ? ruta + 1 : ruta, &tam);
     if (jpg == NULL || tam < 4 || tam > 8U * 1024U * 1024U || jpg[0] != 0xFF || jpg[1] != 0xD8) {
         if (jpg != NULL) free(jpg);
         return false;
@@ -174,6 +177,14 @@ static bool mostrar_foto(int indice)
 #endif
 }
 
+static bool hay_fotos_jpeg(void)
+{
+    for (int i = 0; i < num_fotos; ++i) {
+        if (tipos_foto[i] == HAL_SD_JPEG) return true;
+    }
+    return false;
+}
+
 static void siguiente_foto(void)
 {
     if (num_fotos <= 0) return;
@@ -181,6 +192,8 @@ static void siguiente_foto(void)
         int i = (indice_foto + paso) % num_fotos;
         if (tipos_foto[i] == HAL_SD_JPEG && mostrar_foto(i)) {
             indice_foto = i;
+            hal_sd_ruta(directorio_fotos, fotos[i], ajustes.ultima_foto, sizeof(ajustes.ultima_foto));
+            foto_ajustes_pendientes = true;
             return;
         }
     }
@@ -205,34 +218,61 @@ static void crear_fotos(lv_obj_t *p)
     if (ajustes.zastavka_foto) {
         /* ultima_foto хранит полный путь, выбранный в фотоплеере.
          * Ищем заставку в той же папке и начинаем с последнего открытого JPEG. */
-        directorio_fotos[0] = '\\0';
-        nombre_ultima_foto[0] = '\\0';
-        if (ajustes.ultima_foto[0] != '\\0') {
+        directorio_fotos[0] = '\0';
+        nombre_ultima_foto[0] = '\0';
+        if (ajustes.ultima_foto[0] != '\0') {
             char guardada[sizeof(ajustes.ultima_foto)];
             strncpy(guardada, ajustes.ultima_foto, sizeof(guardada) - 1);
-            guardada[sizeof(guardada) - 1] = '\\0';
+            guardada[sizeof(guardada) - 1] = '\0';
             char *separador = strrchr(guardada, '/');
             if (separador != NULL) {
-                *separador = '\\0';
+                *separador = '\0';
                 strncpy(directorio_fotos, guardada, sizeof(directorio_fotos) - 1);
-                directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
+                directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
                 strncpy(nombre_ultima_foto, separador + 1, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
             } else {
                 strncpy(nombre_ultima_foto, guardada, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
             }
         }
         num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
-        if (num_fotos < 0) num_fotos = 0;
-        if (num_fotos == 0) {
-            lv_label_set_text(foto_aviso, TR("Insert an SD card with JPEG photos",
-                                             "Вставьте карту microSD с фотографиями JPEG"));
+        /* Si la carpeta guardada ya no existe o no contiene JPEG, probar
+         * la raíz de la tarjeta y después sus subcarpetas. */
+        if (!hay_fotos_jpeg() && directorio_fotos[0] != '\0') {
+            directorio_fotos[0] = '\0';
+            num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
+        }
+        if (!hay_fotos_jpeg() && hal_sd_presente()) {
+            char raiz[60][72];
+            uint8_t tipos_raiz[60];
+            int cantidad = hal_sd_medias("", raiz, tipos_raiz, 60);
+            bool encontrada = false;
+            for (int r = 0; r < cantidad && r < 60 && !encontrada; ++r) {
+                if (tipos_raiz[r] != HAL_SD_CARPETA) continue;
+                char carpeta[120];
+                snprintf(carpeta, sizeof(carpeta), "%s", raiz[r]);
+                int cantidad_carpeta = hal_sd_medias(carpeta, fotos, tipos_foto, 60);
+                for (int j = 0; j < cantidad_carpeta; ++j) {
+                    if (tipos_foto[j] == HAL_SD_JPEG) {
+                        strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
+                        directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
+                        num_fotos = cantidad_carpeta;
+                        encontrada = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!hay_fotos_jpeg()) {
+            lv_label_set_text(foto_aviso, hal_sd_presente()
+                ? TR("No JPEG photos found on the SD card", "На карте не найдены фотографии JPEG")
+                : TR("Insert an SD card with JPEG photos", "Вставьте карту microSD с фотографиями JPEG"));
         } else {
             indice_foto = -1;
             for (int i = 0; i < num_fotos; ++i) {
                 if (tipos_foto[i] == HAL_SD_JPEG &&
-                    nombre_ultima_foto[0] != '\\0' &&
+                    nombre_ultima_foto[0] != '\0' &&
                     strcasecmp(fotos[i], nombre_ultima_foto) == 0) {
                     indice_foto = i;
                     break;
@@ -558,6 +598,10 @@ static void pasar_pagina(void)
 void reposo_despertar(void)
 {
     if (capa != NULL) {
+        if (foto_ajustes_pendientes) {
+            ajustes_guardar();
+            foto_ajustes_pendientes = false;
+        }
         lv_obj_del_async(capa);
         capa = NULL;
         liberar_foto();
@@ -601,6 +645,7 @@ static void dormir(void)
     crear_reloj(pagina[PAG_RELOJ]);
     crear_tiempo(pagina[PAG_TIEMPO]);
     crear_aire(pagina[PAG_AIRE]);
+    foto_ajustes_pendientes = false;
     crear_fotos(pagina[PAG_FOTOS]);
     visible = ajustes.zastavka_foto ? PAG_FOTOS : PAG_RELOJ;
     lv_obj_set_style_opa(pagina[visible], LV_OPA_COVER, 0);
@@ -633,6 +678,12 @@ static void vigilar(lv_timer_t *t)
         actualizar_aire();
         if (ajustes.zastavka_foto) {
             if (segundos % 5 == 0) siguiente_foto();
+            /* Не пишем флеш-память каждые пять секунд: сохраняем позицию
+             * раз в полминуты и окончательно при выходе из заставки. */
+            if (foto_ajustes_pendientes && segundos % 30 == 0) {
+                ajustes_guardar();
+                foto_ajustes_pendientes = false;
+            }
         } else if (segundos % SEGUNDOS_PAGINA == 0) {
             pasar_pagina();
         }

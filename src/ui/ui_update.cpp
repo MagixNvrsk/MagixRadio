@@ -7,6 +7,7 @@
 #include "battery.h"
 #include "hal.h"
 #include "language.h"
+#include "ui.h"
 
 #include <lvgl.h>
 #include <string.h>
@@ -123,7 +124,10 @@ static void al_pulsar_accion(lv_event_t *e)
 static void al_pulsar_volver(lv_event_t *e)
 {
     (void)e;
+    /* La pantalla de actualización se abre desde el menú superpuesto de Ajustes.
+     * Al volver, mostrar de nuevo ese menú en vez de dejar solo el mapamundi. */
     nav_atras();
+    ui_ajustes_abrir();
 }
 
 static void al_borrar(lv_event_t *e)

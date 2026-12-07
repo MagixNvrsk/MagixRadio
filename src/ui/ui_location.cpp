@@ -38,7 +38,7 @@ enum { BUSQUEDA_NADA, BUSQUEDA_EN_CURSO, BUSQUEDA_LISTA, BUSQUEDA_FALLO };
 
 /* Shared by the UI and background task: the task writes only while state
  * is BUSQUEDA_EN_CURSO, and the UI reads only after that. */
-static char url_busqueda[200];
+static char url_busqueda[360];
 static Ciudad ciudades[MAX_CIUDADES];
 static int num_ciudades;
 static volatile int estado = BUSQUEDA_NADA;
@@ -212,31 +212,53 @@ static void vigilar(lv_timer_t *t)
     }
 }
 
+/* UTF-8 must be percent-encoded in an HTTP URL (especially Cyrillic city names). */
+static void codificar_nombre_url(const char *origen, char *destino, size_t tam)
+{
+    static const char hex_digits[] = "0123456789ABCDEF";
+    size_t n = 0;
+    bool espacio = true;
+    for (const unsigned char *p = (const unsigned char *)origen; *p; ++p) {
+        if (*p == ' ' || *p == '\t') {
+            if (!espacio && p[1] != '\0') {
+                if (n + 3 >= tam) break;
+                memcpy(destino + n, "%20", 3);
+                n += 3;
+            }
+            espacio = true;
+            continue;
+        }
+        espacio = false;
+        if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') ||
+            (*p >= '0' && *p <= '9') || *p == '-' || *p == '_' || *p == '.' || *p == '~') {
+            if (n + 1 >= tam) break;
+            destino[n++] = (char)*p;
+        } else {
+            if (n + 3 >= tam) break;
+            destino[n++] = '%';
+            destino[n++] = hex_digits[*p >> 4];
+            destino[n++] = hex_digits[*p & 0x0F];
+        }
+    }
+    destino[n] = '\0';
+}
+
 /* ✓ en el teclado: buscar lo escrito */
 static void buscar(void)
 {
     if (estado == BUSQUEDA_EN_CURSO) {
         return;  /* ya hay una búsqueda en marcha */
     }
-    /* El teclado solo escribe A-Z, 0-9 y espacios: basta cambiar los
-     * espacios por %20 (y quitar los de los extremos) */
     const char *texto = lv_textarea_get_text(campo);
-    char nombre[80];
-    size_t n = 0;
-    for (const char *p = texto; *p && n + 4 < sizeof(nombre); p++) {
-        if (*p == ' ') {
-            if (n > 0 && p[1] != '\0' && p[1] != ' ') {
-                memcpy(nombre + n, "%20", 3);
-                n += 3;
-            }
-        } else {
-            nombre[n++] = *p;
-        }
+    size_t caracteres = 0;
+    for (const unsigned char *p = (const unsigned char *)texto; *p; ++p) {
+        if (*p != ' ' && *p != '\t' && (*p & 0xC0) != 0x80) caracteres++;
     }
-    nombre[n] = '\0';
-    if (n < 2) {
-        return;  /* el geocodificador pide al menos dos letras */
+    if (caracteres < 2) {
+        return;  /* el geocodificador pide al menos dos caracteres */
     }
+    char nombre[220];
+    codificar_nombre_url(texto, nombre, sizeof(nombre));
     snprintf(url_busqueda, sizeof(url_busqueda),
              "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
              MAX_CIUDADES, language_ru ? "ru" : "en");
@@ -299,6 +321,24 @@ lv_obj_t *pantalla_ubicacion(void)
     lv_obj_add_event_cb(campo, al_cambiar_campo, LV_EVENT_ALL, NULL);
 
     teclado = comun_teclado(pantalla, campo, ALTO_TECLADO);
+    if (language_ru) {
+        /* Полная русская раскладка: можно искать город кириллицей, а не
+         * транслитерацией. Клавиатура оставлена в верхнем регистре. */
+        static const char *ru_map[] = {
+            "Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","\n",
+            "Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э","\n",
+            "Я","Ч","С","М","И","Т","Ь","Б","Ю","Ё","Ъ","\n",
+            " ",LV_SYMBOL_BACKSPACE,LV_SYMBOL_OK,""
+        };
+        static const lv_btnmatrix_ctrl_t ru_map_ctrl[] = {
+            1,1,1,1,1,1,1,1,1,1,1,
+            1,1,1,1,1,1,1,1,1,1,1,
+            1,1,1,1,1,1,1,1,1,1,1,
+            6,LV_BTNMATRIX_CTRL_CHECKED | 3,LV_KEYBOARD_CTRL_BTN_FLAGS | 2
+        };
+        lv_keyboard_set_map(teclado, LV_KEYBOARD_MODE_TEXT_UPPER, ru_map, ru_map_ctrl);
+        lv_keyboard_set_mode(teclado, LV_KEYBOARD_MODE_TEXT_UPPER);
+    }
     lv_obj_add_event_cb(teclado, al_usar_teclado, LV_EVENT_ALL, NULL);
 
     vigilante = lv_timer_create(vigilar, 200, NULL);
