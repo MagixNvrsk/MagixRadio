@@ -1067,6 +1067,7 @@ static void media_browse_event(lv_event_t *e)
 static lv_obj_t *media_screen(bool videos)
 {
     video_mode = videos;
+    if (videos) audio_parar(); /* Opening the video player stops radio/MP3 playback. */
     list = NULL;
     title = NULL;
     hint = NULL;
