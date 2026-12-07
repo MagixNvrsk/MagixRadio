@@ -72,8 +72,10 @@ static bool icono_tiempo;  /* ¿se ve el icono de la esquina? (batería o WiFi) 
 /* Página del aire */
 static lv_obj_t *aire_nivel, *aire_valores, *aire_marca, *sol;
 
-/* Página de fotos: se muestran JPEG de la raíz de la microSD. */
+/* Página de fotos: usa la carpeta de la última foto abierta en el visor. */
 static lv_obj_t *foto_imagen, *foto_aviso;
+static char directorio_fotos[120];
+static char nombre_ultima_foto[72];
 static char fotos[60][72];
 static uint8_t tipos_foto[60];
 static int num_fotos, indice_foto = -1;
@@ -114,7 +116,7 @@ static bool mostrar_foto(int indice)
 #ifdef RADIO_ESP32
     if (indice < 0 || indice >= num_fotos || foto_imagen == NULL) return false;
     char ruta[160];
-    hal_sd_ruta("", fotos[indice], ruta, sizeof(ruta));
+    hal_sd_ruta(directorio_fotos, fotos[indice], ruta, sizeof(ruta));
     size_t tam = 0;
     uint8_t *jpg = hal_sd_leer(ruta, &tam);
     if (jpg == NULL || tam < 4 || tam > 8U * 1024U * 1024U || jpg[0] != 0xFF || jpg[1] != 0xD8) {
@@ -201,13 +203,46 @@ static void crear_fotos(lv_obj_t *p)
     lv_obj_center(foto_aviso);
 #ifdef RADIO_ESP32
     if (ajustes.zastavka_foto) {
-        num_fotos = hal_sd_medias("", fotos, tipos_foto, 60);
+        /* ultima_foto хранит полный путь, выбранный в фотоплеере.
+         * Ищем заставку в той же папке и начинаем с последнего открытого JPEG. */
+        directorio_fotos[0] = '\\0';
+        nombre_ultima_foto[0] = '\\0';
+        if (ajustes.ultima_foto[0] != '\\0') {
+            char guardada[sizeof(ajustes.ultima_foto)];
+            strncpy(guardada, ajustes.ultima_foto, sizeof(guardada) - 1);
+            guardada[sizeof(guardada) - 1] = '\\0';
+            char *separador = strrchr(guardada, '/');
+            if (separador != NULL) {
+                *separador = '\\0';
+                strncpy(directorio_fotos, guardada, sizeof(directorio_fotos) - 1);
+                directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
+                strncpy(nombre_ultima_foto, separador + 1, sizeof(nombre_ultima_foto) - 1);
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+            } else {
+                strncpy(nombre_ultima_foto, guardada, sizeof(nombre_ultima_foto) - 1);
+                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\\0';
+            }
+        }
+        num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
         if (num_fotos < 0) num_fotos = 0;
         if (num_fotos == 0) {
             lv_label_set_text(foto_aviso, TR("Insert an SD card with JPEG photos",
                                              "Вставьте карту microSD с фотографиями JPEG"));
         } else {
-            siguiente_foto();
+            indice_foto = -1;
+            for (int i = 0; i < num_fotos; ++i) {
+                if (tipos_foto[i] == HAL_SD_JPEG &&
+                    nombre_ultima_foto[0] != '\\0' &&
+                    strcasecmp(fotos[i], nombre_ultima_foto) == 0) {
+                    indice_foto = i;
+                    break;
+                }
+            }
+            if (indice_foto >= 0 && mostrar_foto(indice_foto)) {
+                /* Последнее фото уже показано; слайд-шоу продолжится со следующего. */
+            } else {
+                siguiente_foto();
+            }
         }
     }
 #else
