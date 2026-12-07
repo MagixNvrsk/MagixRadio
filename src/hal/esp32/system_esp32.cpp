@@ -89,9 +89,7 @@ void hal_zona_horaria(int segundos)
     int minutos = abs(segundos) / 60;
     char zona[24];
     snprintf(zona, sizeof(zona), "UTC%c%d:%02d", segundos > 0 ? '-' : '+', minutos / 60, minutos % 60);
-    setenv("TZ", zona, 1);
-    tzset();
-    Serial.printf("Zona horaria: %s\n", zona);
+    hal_zona_horaria_regla(zona);
 }
 
 /* Protección contra un fallo del núcleo de Arduino: stop_ssl_socket() borra
