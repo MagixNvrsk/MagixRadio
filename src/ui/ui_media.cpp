@@ -11,6 +11,7 @@
 #include "avi_reader.h"
 #include "battery.h"
 #include "alarms.h"
+#include "alarms.h"
 #include "battery.h"
 
 #include <lvgl.h>
@@ -349,6 +350,7 @@ static lv_obj_t *video_progress;
 static lv_timer_t *video_frame_timer;
 static lv_timer_t *video_hide_timer;
 static bool video_playing;
+static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
 static lv_img_dsc_t video_desc;
@@ -524,6 +526,34 @@ static void video_frame_cb(lv_timer_t *timer)
 
 static void video_open(int file_index);
 
+static void video_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
+static void video_stop_event(lv_event_t *e)
+{
+    (void)e;
+    video_playing = false;
+    video_set_play_icon();
+    if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+    video_show_controls();
+}
+
+static void video_previous_event(lv_event_t *e)
+{
+    (void)e;
+    if (video_position > 0) video_open(display_map[video_position - 1]);
+}
+
+static void video_next_event(lv_event_t *e)
+{
+    (void)e;
+    if (video_position >= 0 && video_position + 1 < display_count)
+        video_open(display_map[video_position + 1]);
+}
+
 static void video_toggle_event(lv_event_t *e)
 {
     (void)e;
@@ -572,6 +602,9 @@ static void video_open(int file_index)
     video_pixels = NULL;
     memset(&video_desc, 0, sizeof(video_desc));
 
+    video_position = -1;
+    for (int i = 0; i < display_count; ++i)
+        if (display_map[i] == file_index) { video_position = i; break; }
     char path[160];
     hal_sd_ruta(directory, names[file_index], path, sizeof(path));
     bool opened = avi_reader_open(path, &video_info);
@@ -603,16 +636,18 @@ static void video_open(int file_index)
     lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    video_play_button = lv_btn_create(video_controls);
-    lv_obj_set_size(video_play_button, 64, 30);
-    lv_obj_center(video_play_button);
-    lv_obj_add_event_cb(video_play_button, video_toggle_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(video_play_button), LV_SYMBOL_PAUSE);
-    lv_obj_t *browse_video = lv_btn_create(video_controls);
-    lv_obj_set_size(browse_video, 44, 30);
-    lv_obj_align(browse_video, LV_ALIGN_RIGHT_MID, -8, 0);
-    lv_obj_add_event_cb(browse_video, video_back_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(browse_video), "\xEF\x81\xBB");
+    const lv_coord_t vx[6] = {12, 62, 112, 162, 212, 262};
+    const char *vi[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    lv_event_cb_t va[6] = {video_sleep_event, video_previous_event, video_toggle_event,
+                           video_next_event, video_stop_event, video_back_event};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(video_controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, vx[i], 2);
+        lv_obj_add_event_cb(button, va[i], LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(button), vi[i]);
+        if (i == 2) video_play_button = button;
+    }
 
     video_playing = opened;
     if (opened) {
