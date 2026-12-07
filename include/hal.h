@@ -73,6 +73,9 @@ EstadoActualizar hal_actualizar_estado(uint8_t *progreso);
 /* Fecha de la lista encontrada */
 const char *hal_actualizar_fecha(void);
 
+/* Motivo técnico del último error al comprobar/actualizar estaciones */
+const char *hal_actualizar_error(void);
+
 /* Reinicia la radio */
 void hal_reiniciar(void);
 
