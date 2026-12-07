@@ -456,7 +456,6 @@ static lv_obj_t *video_controls;
 static lv_obj_t *video_play_button;
 static lv_obj_t *video_progress;
 static lv_timer_t *video_frame_timer;
-static lv_timer_t *video_hide_timer;
 static bool video_playing;
 static int video_position = -1;
 static AviReaderInfo video_info;
@@ -495,17 +494,6 @@ static void video_set_play_icon(void)
 static void video_show_controls(void)
 {
     if (video_controls != NULL) lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_HIDDEN);
-    if (video_hide_timer != NULL) {
-        lv_timer_reset(video_hide_timer);
-        lv_timer_resume(video_hide_timer);
-    }
-}
-
-static void video_hide_controls_cb(lv_timer_t *timer)
-{
-    (void)timer;
-    if (video_controls != NULL) lv_obj_add_flag(video_controls, LV_OBJ_FLAG_HIDDEN);
-    if (video_hide_timer != NULL) lv_timer_pause(video_hide_timer);
 }
 
 static void video_release_resources(void)
@@ -513,10 +501,6 @@ static void video_release_resources(void)
     if (video_frame_timer != NULL) {
         lv_timer_del(video_frame_timer);
         video_frame_timer = NULL;
-    }
-    if (video_hide_timer != NULL) {
-        lv_timer_del(video_hide_timer);
-        video_hide_timer = NULL;
     }
     avi_reader_close();
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
@@ -702,12 +686,7 @@ static void video_toggle_event(lv_event_t *e)
 static void video_image_tap(lv_event_t *e)
 {
     (void)e;
-    if (video_controls == NULL) return;
-    if (lv_obj_has_flag(video_controls, LV_OBJ_FLAG_HIDDEN)) video_show_controls();
-    else {
-        lv_obj_add_flag(video_controls, LV_OBJ_FLAG_HIDDEN);
-        if (video_hide_timer != NULL) lv_timer_pause(video_hide_timer);
-    }
+    video_show_controls();
 }
 
 static void video_back_event(lv_event_t *e)
@@ -822,7 +801,6 @@ static void video_open(int file_index)
             TR("Unsupported AVI: expected MJPEG video", "Неподдерживаемый AVI: нужен MJPEG"));
     }
     video_set_play_icon();
-    video_hide_timer = lv_timer_create(video_hide_controls_cb, 2200, NULL);
     lv_obj_add_event_cb(viewer, video_screen_deleted, LV_EVENT_DELETE, NULL);
     if (!construir_desde_menu) lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
 }
