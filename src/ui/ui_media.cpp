@@ -46,6 +46,9 @@ static uint8_t display_map[MEDIA_MAX];
 static int count;
 static int display_count;
 static bool video_mode;
+static bool construir_desde_menu;
+static char ultima_foto[160];
+static char ultimo_video[160];
 static lv_obj_t *media_prompt;
 static lv_obj_t *media_browse_button;
 static lv_obj_t *media_volume_slider;
@@ -312,6 +315,7 @@ static void photo_open(int file_index)
         }
     }
     if (photo_position < 0) return;
+    hal_sd_ruta(directory, names[file_index], ultima_foto, sizeof(ultima_foto));
 
     /* The browser screen is replaced by the viewer; do not keep stale LVGL
      * child pointers that would be deleted with the old screen. */
@@ -354,7 +358,7 @@ static void photo_open(int file_index)
     if (photo_timer != NULL) lv_timer_del(photo_timer);
     photo_timer = lv_timer_create(photo_timer_cb, PHOTO_SLIDE_MS, NULL);
     lv_obj_add_event_cb(viewer, photo_screen_deleted, LV_EVENT_DELETE, NULL);
-    lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
+    if (!construir_desde_menu) lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
 }
 
 static void media_load(void);
@@ -657,6 +661,8 @@ static void video_open(int file_index)
         if (display_map[i] == file_index) { video_position = i; break; }
     char path[160];
     hal_sd_ruta(directory, names[file_index], path, sizeof(path));
+    strncpy(ultimo_video, path, sizeof(ultimo_video) - 1);
+    ultimo_video[sizeof(ultimo_video) - 1] = 0;
     bool opened = avi_reader_open(path, &video_info);
 
     lv_obj_t *viewer = comun_pantalla();
@@ -727,7 +733,7 @@ static void video_open(int file_index)
     video_set_play_icon();
     video_hide_timer = lv_timer_create(video_hide_controls_cb, 2200, NULL);
     lv_obj_add_event_cb(viewer, video_screen_deleted, LV_EVENT_DELETE, NULL);
-    lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
+    if (!construir_desde_menu) lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
 }
 
 static void media_selected(uint16_t row)
@@ -836,6 +842,23 @@ static lv_obj_t *media_screen(bool videos)
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
     media_load();
+    int ultimo = -1;
+    const char *ruta_guardada = videos ? ultimo_video : ultima_foto;
+    if (ruta_guardada[0] != 0) {
+        for (int i = 0; i < display_count; ++i) {
+            int index = display_map[i];
+            if ((!videos && types[index] != HAL_SD_JPEG) || (videos && types[index] != HAL_SD_AVI)) continue;
+            char path[160];
+            hal_sd_ruta(directory, names[index], path, sizeof(path));
+            if (strcmp(path, ruta_guardada) == 0) { ultimo = index; break; }
+        }
+    }
+    if (ultimo >= 0) {
+        construir_desde_menu = true;
+        if (videos) video_open(ultimo); else photo_open(ultimo);
+        construir_desde_menu = false;
+        return screen;
+    }
     if (list != NULL) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
     if (hint != NULL) lv_obj_add_flag(hint, LV_OBJ_FLAG_HIDDEN);
     lv_obj_t *prompt = lv_label_create(screen);
