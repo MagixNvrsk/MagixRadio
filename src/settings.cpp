@@ -99,6 +99,7 @@ void ajustes_cargar(void)
     if (ajustes.luz >= NUM_MODOS_LUZ) {
         ajustes.luz = LUZ_RITMO;
     }
+    ajustes.horario_verano = doc["horario_verano"] | ajustes.horario_verano;
     ajustes.luz_brillo = doc["luz_brillo"] | ajustes.luz_brillo;
     if (ajustes.luz_brillo >= NUM_BRILLOS_LUZ) {
         ajustes.luz_brillo = 0;
@@ -176,6 +177,7 @@ void ajustes_guardar(void)
     if (ajustes.ultimo_mp3[0] != '\0') doc["ultimo_mp3"] = ajustes.ultimo_mp3;
     doc["luz"] = ajustes.luz;
     doc["luz_brillo"] = ajustes.luz_brillo;
+    doc["horario_verano"] = ajustes.horario_verano;
     doc["salida_externa"] = ajustes.salida_externa;
     doc["bateria_vista"] = ajustes.bateria_vista;
     if (ajustes.idioma_elegido) {
