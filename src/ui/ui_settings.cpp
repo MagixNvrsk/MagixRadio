@@ -344,7 +344,7 @@ static void boton_apagado(lv_obj_t *padre)
 {
     boton_apagar = lv_btn_create(padre);
     lv_obj_set_size(boton_apagar, 30, 30);
-    lv_obj_align(boton_apagar, LV_ALIGN_BOTTOM_RIGHT, -4, -4);
+    lv_obj_align(boton_apagar, LV_ALIGN_BOTTOM_RIGHT, -44, -4);
     lv_obj_set_style_radius(boton_apagar, 15, 0);
     lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(0x111F2D), 0);
     lv_obj_set_style_border_width(boton_apagar, 1, 0);
@@ -395,7 +395,6 @@ void ui_ajustes_abrir(void)
     if (capa != NULL) {
         return;
     }
-    bateria_al_frente(true);
     capa = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(capa);
     lv_obj_set_size(capa, PANTALLA_ANCHO, PANTALLA_ALTO);
@@ -444,4 +443,5 @@ void ui_ajustes_abrir(void)
         lv_obj_set_style_text_font(lv_obj_get_child(salida, 0), &radio_14, 0);
     }
     boton_apagado(capa);
+    bateria_al_frente(true);
 }
