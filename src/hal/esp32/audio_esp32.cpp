@@ -72,6 +72,8 @@ static volatile bool pcm_activo;
 static volatile bool pcm_pausado;
 static volatile uint32_t pcm_muestras_pendientes;
 static volatile uint32_t pcm_muestras_escritas;
+static uint32_t pcm_frecuencia_salida = 44100;
+static uint32_t pcm_fase_remuestreo;
 
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
@@ -449,21 +451,27 @@ static void tarea_audio(void *parametro)
                 en_pausa = false;
                 i2s_port_t puerto_pcm = (i2s_port_t)audio->getI2sPort();
                 i2s_zero_dma_buffer(puerto_pcm);
-                esp_err_t reloj_pcm = i2s_set_clk(puerto_pcm, frecuencia_pcm,
-                    I2S_BITS_PER_SAMPLE_16BIT, I2S_CHANNEL_STEREO);
-                if (reloj_pcm != ESP_OK) {
-                    pcm_activo = false;
-                    estado = AUDIO_ERROR;
-                    amplificador(false);
-                    Serial.printf("[audio][PCM] no se pudo ajustar I2S: %d\\n", (int)reloj_pcm);
-                    continue;
-                }
-                if (!salida_externa && codec != NULL) {
-                    if (es8311_sample_frequency_config(codec, frecuencia_pcm * 256U,
-                                                       frecuencia_pcm) == ESP_OK) {
-                        frecuencia_codec = frecuencia_pcm;
+                /* Keep Audio's current I2S clock and its private sample-rate
+                 * state in agreement. Resample 22050-Hz AVI PCM to that rate. */
+                pcm_frecuencia_salida = audio->getSampleRate();
+                if (pcm_frecuencia_salida == 0) {
+                    pcm_frecuencia_salida = 44100;
+                    esp_err_t reloj_pcm = i2s_set_clk(puerto_pcm, pcm_frecuencia_salida,
+                        I2S_BITS_PER_SAMPLE_16BIT, I2S_CHANNEL_STEREO);
+                    if (reloj_pcm != ESP_OK) {
+                        pcm_activo = false;
+                        estado = AUDIO_ERROR;
+                        amplificador(false);
+                        Serial.printf("[audio][PCM] no se pudo ajustar I2S: %d\\n", (int)reloj_pcm);
+                        continue;
+                    }
+                    if (!salida_externa && codec != NULL &&
+                        es8311_sample_frequency_config(codec, pcm_frecuencia_salida * 256U,
+                                                       pcm_frecuencia_salida) == ESP_OK) {
+                        frecuencia_codec = pcm_frecuencia_salida;
                     }
                 }
+                pcm_fase_remuestreo = 0;
                 poner_volumen(audio, volumen_actual);
                 pcm_muestras_pendientes = 0;
                 pcm_muestras_escritas = 0;
@@ -595,27 +603,36 @@ static void tarea_audio(void *parametro)
 
         if (pcm_activo) {
             if (!pcm_pausado && pcm_stream != NULL) {
-                int16_t mono[512];
-                int16_t stereo[1024];
+                int16_t mono[256];
+                int16_t stereo[2304]; /* up to 96 kHz from 22.05 kHz */
                 size_t bytes = xStreamBufferReceive(pcm_stream, mono, sizeof(mono), 0);
                 size_t muestras = bytes / sizeof(int16_t);
                 if (muestras > 0) {
                     pcm_muestras_pendientes += (uint32_t)muestras;
+                    size_t frames_salida = 0;
                     for (size_t i = 0; i < muestras; ++i) {
-                        uint32_t packed = (uint16_t)mono[i] |
-                            ((uint32_t)(uint16_t)mono[i] << 16);
-                        bool continuar = true;
-                        audio_process_i2s(&packed, &continuar);
-                        stereo[i * 2] = (int16_t)(packed & 0xFFFFU);
-                        stereo[i * 2 + 1] = (int16_t)(packed >> 16);
+                        pcm_fase_remuestreo += pcm_frecuencia_salida;
+                        while (pcm_fase_remuestreo >= frecuencia_pcm &&
+                               frames_salida < (sizeof(stereo) / (2U * sizeof(int16_t)))) {
+                            pcm_fase_remuestreo -= frecuencia_pcm;
+                            uint32_t packed = (uint16_t)mono[i] |
+                                ((uint32_t)(uint16_t)mono[i] << 16);
+                            bool continuar = true;
+                            audio_process_i2s(&packed, &continuar);
+                            stereo[frames_salida * 2U] = (int16_t)(packed & 0xFFFFU);
+                            stereo[frames_salida * 2U + 1U] = (int16_t)(packed >> 16);
+                            frames_salida++;
+                        }
                     }
                     size_t escritos = 0;
                     i2s_port_t puerto_pcm = (i2s_port_t)audio->getI2sPort();
-                    esp_err_t salida_pcm = i2s_write(puerto_pcm, stereo,
-                        muestras * 2U * sizeof(int16_t), &escritos, portMAX_DELAY);
-                    if (salida_pcm == ESP_OK && escritos == muestras * 2U * sizeof(int16_t)) {
-                        /* The video clock advances only after DMA has played this block. */
-                        esp_err_t espera_pcm = i2s_wait_tx_done(puerto_pcm, portMAX_DELAY);
+                    size_t bytes_salida = frames_salida * 2U * sizeof(int16_t);
+                    esp_err_t salida_pcm = frames_salida > 0
+                        ? i2s_write(puerto_pcm, stereo, bytes_salida, &escritos, portMAX_DELAY)
+                        : ESP_OK;
+                    if (salida_pcm == ESP_OK && escritos == bytes_salida) {
+                        esp_err_t espera_pcm = frames_salida > 0
+                            ? i2s_wait_tx_done(puerto_pcm, portMAX_DELAY) : ESP_OK;
                         if (espera_pcm == ESP_OK) {
                             pcm_muestras_escritas += (uint32_t)muestras;
                             pcm_muestras_pendientes -= (uint32_t)muestras;
