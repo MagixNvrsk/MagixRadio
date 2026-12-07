@@ -54,7 +54,13 @@ static void al_ubicacion(lv_event_t *e)
     nav_ir(PANT_UBICACION);
 }
 
-static void al_atras(lv_event_t *e)\n{\n    (void)e;\n    nav_atras();\n}\n\nstatic void al_borrar(lv_event_t *e)
+static void al_atras(lv_event_t *e)
+{
+    (void)e;
+    nav_atras();
+}
+
+static void al_borrar(lv_event_t *e)
 {
     (void)e;
     if (temporizador != NULL) {
