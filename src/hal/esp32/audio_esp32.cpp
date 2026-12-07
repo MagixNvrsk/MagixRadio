@@ -544,7 +544,8 @@ static void tarea_audio(void *parametro)
                 pcm_pausado = false;
             }
             portEXIT_CRITICAL(&pcm_clock_mux);
-            if (pausar_pcm) i2s_zero_dma_buffer((i2s_port_t)audio->getI2sPort());
+            /* The current DMA block has already been paced to completion;
+             * leave it intact so pause does not truncate the PCM clock. */
         }
         if (tono && !crear_libreria()) {
             estado = AUDIO_ERROR;
