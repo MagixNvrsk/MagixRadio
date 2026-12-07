@@ -344,18 +344,18 @@ static void photo_open(int file_index)
 
     lv_obj_t *controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(controls);
-    lv_obj_set_size(controls, PHOTO_W, 36);
+    lv_obj_set_size(controls, PHOTO_W, 34);
     lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    const lv_coord_t photo_x[6] = {12, 62, 112, 162, 212, 262};
+    const lv_coord_t photo_x[6] = {16, 66, 116, 166, 216, 266};
     const char *photo_icons[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
     lv_event_cb_t photo_actions[6] = {photo_sleep_event, photo_previous_event, photo_toggle_event,
                                       photo_next_event, photo_stop_event, photo_back_event};
     for (int i = 0; i < 6; ++i) {
         lv_obj_t *button = lv_btn_create(controls);
-        lv_obj_set_size(button, 38, 30);
-        lv_obj_set_pos(button, photo_x[i], 3);
+        lv_obj_set_size(button, 36, 34);
+        lv_obj_set_pos(button, photo_x[i], 0);
         lv_obj_add_event_cb(button, photo_actions[i], LV_EVENT_CLICKED, NULL);
         lv_label_set_text(lv_label_create(button), photo_icons[i]);
         if (i == 2) photo_play_button = button;
@@ -609,10 +609,11 @@ static void video_frame_cb(lv_timer_t *timer)
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
         return;
     }
-    if (video_progress != NULL && video_info.total_frames > 0) {
+    if (video_progress != NULL && video_info.total_frames > 0 &&
+        !lv_obj_has_state(video_progress, LV_STATE_PRESSED)) {
         uint32_t value = avi_reader_frames_read() * 1000U / video_info.total_frames;
         if (value > 1000) value = 1000;
-        lv_bar_set_value(video_progress, (int)value, LV_ANIM_OFF);
+        lv_slider_set_value(video_progress, (int)value, LV_ANIM_OFF);
     }
     if (video_status != NULL) lv_obj_add_flag(video_status, LV_OBJ_FLAG_HIDDEN);
 }
@@ -645,6 +646,24 @@ static void video_next_event(lv_event_t *e)
     (void)e;
     if (video_position >= 0 && video_position + 1 < display_count)
         video_open(display_map[video_position + 1]);
+}
+
+static void video_seek_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_RELEASED || video_info.total_frames < 2) return;
+    int value = lv_slider_get_value(video_progress);
+    if (value < 0) value = 0;
+    if (value > 1000) value = 1000;
+    uint32_t frame = (uint32_t)value * (video_info.total_frames - 1U) / 1000U;
+    if (!avi_reader_seek_frame(frame)) return;
+
+    /* Если видео на паузе, сразу показать выбранный кадр, не запуская таймер. */
+    if (!video_playing) {
+        const uint8_t *jpeg = NULL;
+        size_t jpeg_size = 0;
+        if (avi_reader_next(&jpeg, &jpeg_size)) video_decode(jpeg, jpeg_size);
+    }
+    video_show_controls();
 }
 
 static void video_toggle_event(lv_event_t *e)
@@ -726,11 +745,19 @@ static void video_open(int file_index)
     lv_obj_set_style_text_align(video_status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(video_status);
 
-    video_progress = lv_bar_create(viewer);
-    lv_obj_set_size(video_progress, PHOTO_W - 20, 4);
-    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 64);
-    lv_bar_set_range(video_progress, 0, 1000);
-    lv_bar_set_value(video_progress, 0, LV_ANIM_OFF);
+    video_progress = lv_slider_create(viewer);
+    lv_obj_set_size(video_progress, PHOTO_W - 24, 8);
+    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 66);
+    lv_slider_set_range(video_progress, 0, 1000);
+    lv_slider_set_value(video_progress, 0, LV_ANIM_OFF);
+    lv_obj_set_style_bg_color(video_progress, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(video_progress, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(video_progress, lv_color_hex(COLOR_ACENTO), LV_PART_KNOB);
+    lv_obj_set_style_radius(video_progress, 5, LV_PART_MAIN);
+    lv_obj_set_style_radius(video_progress, 5, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(video_progress, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_ext_click_area(video_progress, 12);
+    lv_obj_add_event_cb(video_progress, video_seek_event, LV_EVENT_RELEASED, NULL);
 
     video_controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(video_controls);
@@ -738,14 +765,14 @@ static void video_open(int file_index)
     lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    const lv_coord_t vx[6] = {12, 62, 112, 162, 212, 262};
+    const lv_coord_t vx[6] = {16, 66, 116, 166, 216, 266};
     const char *vi[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
     lv_event_cb_t va[6] = {video_sleep_event, video_previous_event, video_toggle_event,
                            video_next_event, video_stop_event, video_back_event};
     for (int i = 0; i < 6; ++i) {
         lv_obj_t *button = lv_btn_create(video_controls);
-        lv_obj_set_size(button, 38, 30);
-        lv_obj_set_pos(button, vx[i], 2);
+        lv_obj_set_size(button, 36, 34);
+        lv_obj_set_pos(button, vx[i], 0);
         lv_obj_add_event_cb(button, va[i], LV_EVENT_CLICKED, NULL);
         lv_label_set_text(lv_label_create(button), vi[i]);
         if (i == 2) video_play_button = button;
