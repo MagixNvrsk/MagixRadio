@@ -1437,7 +1437,7 @@ static lv_obj_t *media_screen(bool videos)
             }
             media_restore_last_path(videos);
             last_index = media_find_saved_index(videos);
-            printf("[media] saved file missing; first supported file: %s\\n", primero);
+            printf("[media] saved file missing; first supported file: %s\n", primero);
         }
     }
     if (last_index >= 0) {
