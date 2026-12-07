@@ -114,6 +114,11 @@ void hal_reiniciar(void)
 {
 }
 
+bool hal_reinicio_inesperado(void)
+{
+    return false;
+}
+
 uint32_t hal_aleatorio(void)
 {
     static std::mt19937 generador{std::random_device{}()};
