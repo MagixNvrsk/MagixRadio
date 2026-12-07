@@ -100,3 +100,6 @@ void buscar_desde_cero(void);
 void nav_reproducir(void);
 /* Restore the last SD MP3 after power-up. */
 bool ui_archivos_reanudar(const char *ruta);
+/* Home from an in-player file browser returns to that player's view. */
+bool ui_archivos_home(void);
+bool ui_media_home(void);
