@@ -177,7 +177,7 @@ static void siguiente_foto(void)
     if (num_fotos <= 0) return;
     for (int paso = 1; paso <= num_fotos; ++paso) {
         int i = (indice_foto + paso) % num_fotos;
-        if (tipos_foto[i] == HAL_SD_JPEG && mostrar_foto(i)) {
+        if (mostrar_foto(i)) {
             indice_foto = i;
             strncpy(ajustes.ultima_foto, fotos[i], sizeof(ajustes.ultima_foto) - 1);
             ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = '\0';
