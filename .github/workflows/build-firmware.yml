@@ -42,14 +42,14 @@ jobs:
         run: |
           cd docs/firmware
           (python -m esptool --chip esp32s3 merge_bin \
-            -o radio-mundial-fnk0104-completo.bin \
+            -o radio-mundial-fnk0104-full.bin \
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
-            0x0 radio-mundial-fnk0104-arranque.bin \
-            0x8000 radio-mundial-fnk0104-particiones.bin \
+            0x0 radio-mundial-fnk0104-bootloader.bin \
+            0x8000 radio-mundial-fnk0104-partitions.bin \
             0xe000 radio-mundial-fnk0104-otadata.bin \
-            0x10000 radio-mundial-fnk0104-programa.bin \
-            0x310000 radio-mundial-fnk0104-datos.bin \
-            || echo "merge недоступен — обходимся частями")
+            0x10000 radio-mundial-fnk0104-firmware.bin \
+            0x310000 radio-mundial-fnk0104-filesystem.bin \
+            || echo "merge unavailable — use the individual images")
           ls -la
       - name: Коммит прошивки в ветку
         run: |
@@ -64,7 +64,7 @@ jobs:
           gh release delete firmware-ru -y || true
           gh release create firmware-ru docs/firmware/* \
             --title "Прошивка с русским интерфейсом" \
-            --notes "Русифицированная прошивка Radio Mundial для Freenove FNK0104 (ESP32-S3). Частей для esptool: arranque 0x0, particiones 0x8000, otadata 0xe000, programa 0x10000, datos 0x310000; manifest для веб-установщика и полный образ прилагаются." \
+            --notes "Magix Radio с русским интерфейсом для Freenove FNK0104 (ESP32-S3). Частей для esptool: arranque 0x0, particiones 0x8000, otadata 0xe000, programa 0x10000, datos 0x310000; manifest для веб-установщика и полный образ прилагаются." \
             --target "$GITHUB_SHA"
 
       - name: Upload GitHub Pages artifact
