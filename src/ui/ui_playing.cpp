@@ -536,7 +536,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_set_width(etiqueta_estado, PANTALLA_ANCHO - 24);
     lv_obj_set_style_text_font(etiqueta_estado, &radio_14, 0);
     lv_obj_set_style_text_color(etiqueta_estado, lv_color_hex(COLOR_ACENTO), 0);
-    lv_obj_set_pos(etiqueta_estado, 12, 111);
+    lv_obj_set_pos(etiqueta_estado, 12, 120);
     ultimo_estado[0] = '\0';
 
     /* Широкий анализатор располагается между информацией и кнопками. */

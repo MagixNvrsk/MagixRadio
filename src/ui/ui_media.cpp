@@ -419,6 +419,9 @@ static void photo_open(int file_index)
     ultima_foto_dir[sizeof(ultima_foto_dir) - 1] = 0;
     strncpy(ultima_foto_nombre, names[file_index], sizeof(ultima_foto_nombre) - 1);
     ultima_foto_nombre[sizeof(ultima_foto_nombre) - 1] = 0;
+    strncpy(ajustes.ultima_foto, ultima_foto, sizeof(ajustes.ultima_foto) - 1);
+    ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = 0;
+    ajustes_guardar();
 
     media_browsing = false;
     /* A slideshow is not resumed after a reboot; keep the previous audio choice but clear its resume flag. */
@@ -1059,8 +1062,7 @@ static void video_open(int file_index)
     if (video_viewer != NULL) video_release_resources();
     media_browsing = false;
     reposo_bloquear(true);
-    audio_parar(); /* stop radio or music before opening a video */
-    ajustes_recordar_parada();
+    ui_archivos_cancelar_reproduccion(); /* stop audio and disarm the MP3 end-of-track watcher */
     list = NULL;
     hint = NULL;
     video_image = NULL;
@@ -1097,6 +1099,9 @@ static void video_open(int file_index)
     ultimo_video_dir[sizeof(ultimo_video_dir) - 1] = 0;
     strncpy(ultimo_video_nombre, names[file_index], sizeof(ultimo_video_nombre) - 1);
     ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
+    strncpy(ajustes.ultimo_video, ultimo_video, sizeof(ajustes.ultimo_video) - 1);
+    ajustes.ultimo_video[sizeof(ajustes.ultimo_video) - 1] = 0;
+    ajustes_guardar();
     memset(&video_info, 0, sizeof(video_info));
     bool opened = avi_reader_open(path, &video_info);
     printf("[video] AVI open=%d MJPEG=%d PCM=%d rate=%u channels=%u bits=%u align=%u\n",
@@ -1266,7 +1271,12 @@ static void media_load(void)
             if (!include) continue;
             const char *icon = types[i] == HAL_SD_CARPETA ? LV_SYMBOL_DIRECTORY
                 : (video_mode ? LV_SYMBOL_VIDEO : LV_SYMBOL_IMAGE);
-            comun_lista_agregar(list, icon, names[i], NULL, false);
+            const char *last_name = video_mode ? ultimo_video_nombre : ultima_foto_nombre;
+            const char *last_dir = video_mode ? ultimo_video_dir : ultima_foto_dir;
+            const char *note = (last_name[0] != '\0' && strcmp(directory, last_dir) == 0 &&
+                                strcmp(names[i], last_name) == 0)
+                ? TR("Last selected", "Последний выбор") : NULL;
+            comun_lista_agregar(list, icon, names[i], note, false);
             display_map[display_count++] = (uint8_t)i;
             shown++;
         }
@@ -1301,13 +1311,52 @@ static void media_browse_event(lv_event_t *e)
     nav_ir(video_mode ? PANT_VIDEOS_BROWSER : PANT_FOTOS_BROWSER);
 }
 
+/* Restore the last selected media path after a reboot. The browser opens
+ * in the same folder and marks the previously selected file. */
+static void media_restore_last_path(bool videos)
+{
+    const char *saved = videos ? ajustes.ultimo_video : ajustes.ultima_foto;
+    char path[160];
+    strncpy(path, saved, sizeof(path) - 1);
+    path[sizeof(path) - 1] = '\0';
+    char *slash = strrchr(path, '/');
+    const char *name = path;
+    if (slash != NULL) {
+        *slash = '\0';
+        name = slash + 1;
+        if (path[0] != '\0') {
+            strncpy(directory, path, sizeof(directory) - 1);
+            directory[sizeof(directory) - 1] = '\0';
+        } else {
+            directory[0] = '\0';
+        }
+    } else {
+        directory[0] = '\0';
+    }
+
+    if (videos) {
+        strncpy(ultimo_video, saved, sizeof(ultimo_video) - 1);
+        ultimo_video[sizeof(ultimo_video) - 1] = '\0';
+        strncpy(ultimo_video_dir, directory, sizeof(ultimo_video_dir) - 1);
+        ultimo_video_dir[sizeof(ultimo_video_dir) - 1] = '\0';
+        strncpy(ultimo_video_nombre, name, sizeof(ultimo_video_nombre) - 1);
+        ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = '\0';
+    } else {
+        strncpy(ultima_foto, saved, sizeof(ultima_foto) - 1);
+        ultima_foto[sizeof(ultima_foto) - 1] = '\0';
+        strncpy(ultima_foto_dir, directory, sizeof(ultima_foto_dir) - 1);
+        ultima_foto_dir[sizeof(ultima_foto_dir) - 1] = '\0';
+        strncpy(ultima_foto_nombre, name, sizeof(ultima_foto_nombre) - 1);
+        ultima_foto_nombre[sizeof(ultima_foto_nombre) - 1] = '\0';
+    }
+}
+
 static lv_obj_t *media_screen(bool videos)
 {
     video_mode = videos;
     media_browsing = false;
     if (videos) {
-        audio_parar();
-        ajustes_recordar_parada();
+        ui_archivos_cancelar_reproduccion();
     }
     list = NULL;
     title = NULL;
@@ -1315,13 +1364,7 @@ static lv_obj_t *media_screen(bool videos)
     count = 0;
     display_count = 0;
     media_up_button = NULL;
-    const char *saved_directory = videos ? ultimo_video_dir : ultima_foto_dir;
-    if (saved_directory[0] != 0) {
-        strncpy(directory, saved_directory, sizeof(directory) - 1);
-        directory[sizeof(directory) - 1] = 0;
-    } else {
-        directory[0] = 0;
-    }
+    media_restore_last_path(videos);
 
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
@@ -1360,13 +1403,7 @@ static lv_obj_t *media_browser_screen(bool videos)
     count = 0;
     display_count = 0;
     media_up_button = NULL;
-    const char *saved_directory = videos ? ultimo_video_dir : ultima_foto_dir;
-    if (saved_directory[0] != 0) {
-        strncpy(directory, saved_directory, sizeof(directory) - 1);
-        directory[sizeof(directory) - 1] = 0;
-    } else {
-        directory[0] = 0;
-    }
+    media_restore_last_path(videos);
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
     media_load();
@@ -1406,7 +1443,8 @@ bool ui_media_home(void)
     if (nav_actual_es(PANT_FOTOS) || nav_actual_es(PANT_VIDEOS) ||
         nav_actual_es(PANT_FOTOS_BROWSER) || nav_actual_es(PANT_VIDEOS_BROWSER) ||
         nav_actual_es(PANT_FOTO_VIEWER) || nav_actual_es(PANT_VIDEO_VIEWER)) {
-        nav_atras();
+        /* Home from any media sub-screen exits the whole media workflow. */
+        nav_reiniciar();
         return true;
     }
     return false;

@@ -2,7 +2,7 @@ name: Validate AVI PCM firmware
 
 on:
   push:
-    branches: [feature/avi-pcm]
+    branches: [feature/avi-pcm, fix/m145-media-navigation]
   pull_request:
     branches: [main]
 
@@ -28,5 +28,18 @@ jobs:
         run: pip install platformio esptool
       - name: Generate fonts
         run: python tools/build_fonts.py
-      - name: Build FNK0104 firmware
-        run: pio run -e fnk0104
+      - name: Build versioned FNK0104 release (firmware + filesystem)
+        run: python tools/build_release.py fnk0104
+      - name: Upload complete FNK0104 firmware package
+        uses: actions/upload-artifact@v4
+        with:
+          name: M145-FNK0104
+          path: |
+            docs/firmware/manifest-fnk0104.json
+            docs/firmware/radio-mundial-fnk0104-bootloader.bin
+            docs/firmware/radio-mundial-fnk0104-partitions.bin
+            docs/firmware/radio-mundial-fnk0104-otadata.bin
+            docs/firmware/radio-mundial-fnk0104-firmware.bin
+            docs/firmware/radio-mundial-fnk0104-filesystem.bin
+          if-no-files-found: error
+          retention-days: 14

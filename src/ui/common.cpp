@@ -60,6 +60,7 @@ static void al_pulsar_inicio(lv_event_t *e)
         nav_actual_es(PANT_UBICACION) || nav_actual_es(PANT_ACTUALIZAR) ||
         nav_actual_es(PANT_RED)) {
         nav_atras();
+        ui_ajustes_abrir();
         return;
     }
 
