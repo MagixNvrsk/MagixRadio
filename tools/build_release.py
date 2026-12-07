@@ -53,12 +53,34 @@ BOARDS = {
 
 
 def firmware_version():
-    """Generate one version shared by the firmware and installer manifest."""
+    """Generate a unique, monotonically increasing firmware build version."""
     text = (ROOT / "include" / "brand.h").read_text(encoding="utf-8")
     base = re.search(r'BRAND_BASE_VERSION\s+"v?([^"]+)"', text).group(1)
-    build_number = os.environ.get("GITHUB_RUN_NUMBER") or os.environ.get("RADIO_BUILD_NUMBER") or "local"
-    if not re.fullmatch(r"[A-Za-z0-9.-]+", build_number):
-        raise ValueError(f"Invalid build number: {build_number!r}")
+
+    # GitHub run numbers are normally monotonic only within one workflow.
+    # Also inspect the last published manifest so a workflow rename/reset or
+    # another workflow cannot accidentally reuse an existing M-number.
+    manifest_path = OUTPUT_DIR / "manifest-fnk0104.json"
+    previous_number = 0
+    if manifest_path.exists():
+        try:
+            previous_version = json.loads(manifest_path.read_text(encoding="utf-8")).get("version", "")
+            match = re.search(r"_M(\d+)$", previous_version)
+            if match:
+                previous_number = int(match.group(1))
+        except (OSError, ValueError, TypeError):
+            pass
+
+    requested_number = os.environ.get("GITHUB_RUN_NUMBER") or os.environ.get("RADIO_BUILD_NUMBER")
+    if requested_number and requested_number.isdigit():
+        build_number = str(max(int(requested_number), previous_number + 1))
+    elif requested_number:
+        if not re.fullmatch(r"[A-Za-z0-9.-]+", requested_number):
+            raise ValueError(f"Invalid build number: {requested_number!r}")
+        build_number = requested_number
+    else:
+        build_number = "local"
+
     version = f"v{base}_M{build_number}"
     generated = ROOT / "include" / "build_version.h"
     generated.write_text(
