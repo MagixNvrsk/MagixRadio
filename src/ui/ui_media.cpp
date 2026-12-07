@@ -527,6 +527,8 @@ static bool video_frame_pending;
 static const uint8_t *video_pending_jpeg;
 static size_t video_pending_jpeg_size;
 static uint32_t video_audio_target_samples;
+static bool video_pending_has_pcm;
+static uint32_t video_pending_deadline_ms;
 static uint32_t video_pcm_start_ms;
 static int video_position = -1;
 static AviReaderInfo video_info;
@@ -736,6 +738,9 @@ static bool video_prepare_next_frame(void)
     uint32_t samples = 0;
     if (!video_queue_pcm(&samples)) return false;
     video_audio_target_samples += samples;
+    video_pending_has_pcm = samples > 0;
+    video_pending_deadline_ms = samples > 0 ? 0 :
+        hal_millis() + (video_info.frame_interval_us / 1000U);
     video_frame_pending = true;
     return true;
 }
@@ -827,8 +832,14 @@ static void video_frame_cb(lv_timer_t *timer)
         return;
     }
 
-    /* PCM samples, not a second timer, are the master clock for video frames. */
-    if (audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
+    /* PCM samples are the master clock while audio is present. If an AVI
+     * interval has no audio chunk (including an audio track that ends early),
+     * retain the original frame cadence instead of accelerating the video. */
+    if (video_pending_has_pcm) {
+        if (audio_pcm_muestras_reproducidas() < video_audio_target_samples) return;
+    } else if ((int32_t)(hal_millis() - video_pending_deadline_ms) < 0) {
+        return;
+    }
 
     if (!video_decode(video_pending_jpeg, video_pending_jpeg_size)) {
         video_playing = false;
@@ -844,6 +855,8 @@ static void video_frame_cb(lv_timer_t *timer)
         return;
     }
     video_frame_pending = false;
+    video_pending_has_pcm = false;
+    video_pending_deadline_ms = 0;
     if (video_progress != NULL && video_info.total_frames > 0 &&
         !lv_obj_has_state(video_progress, LV_STATE_PRESSED)) {
         uint32_t value = avi_reader_frames_read() * 1000U / video_info.total_frames;
@@ -882,6 +895,8 @@ static void video_stop_event(lv_event_t *e)
     video_audio_stopped = true;
     video_end_pending = false;
     video_frame_pending = false;
+    video_pending_has_pcm = false;
+    video_pending_deadline_ms = 0;
     video_audio_target_samples = 0;
     video_set_play_icon();
     if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
@@ -1031,6 +1046,8 @@ static void video_open(int file_index)
     video_audio_stopped = true;
     video_end_pending = false;
     video_frame_pending = false;
+    video_pending_has_pcm = false;
+    video_pending_deadline_ms = 0;
     video_pending_jpeg = NULL;
     video_pending_jpeg_size = 0;
     video_audio_target_samples = 0;
