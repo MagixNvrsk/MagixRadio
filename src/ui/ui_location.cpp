@@ -219,7 +219,7 @@ static void codificar_nombre_url(const char *origen, char *destino, size_t tam)
     size_t n = 0;
     bool espacio = true;
     for (const unsigned char *p = (const unsigned char *)origen; *p; ++p) {
-        if (*p == ' ' || *p == '\\t') {
+        if (*p == ' ' || *p == '\t') {
             if (!espacio && p[1] != '\0') {
                 if (n + 3 >= tam) break;
                 memcpy(destino + n, "%20", 3);
@@ -256,7 +256,7 @@ static void buscar(void)
         return;  /* el geocodificador pide al menos dos letras */
     }
     snprintf(url_busqueda, sizeof(url_busqueda),
-             "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
+             "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
              MAX_CIUDADES, language_ru ? "ru" : "en");
     estado = BUSQUEDA_EN_CURSO;
     mostrar_teclado(false);
