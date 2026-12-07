@@ -56,16 +56,25 @@ bool hal_hora_en(const char *regla, int *hora, int *minuto)
     return true;
 }
 
-/* Apply a POSIX rule (for example, CET-1CEST,M3.5.0,M10.5.0/3).
- * Unlike a fixed offset, this includes seasonal transitions. */
+/* Apply and remember the complete POSIX rule, including seasonal transitions. */
+static char regla_zona_guardada[64];
+
 void hal_zona_horaria_regla(const char *regla)
 {
     if (regla == NULL || regla[0] == '\0') return;
+    strncpy(regla_zona_guardada, regla, sizeof(regla_zona_guardada) - 1);
+    regla_zona_guardada[sizeof(regla_zona_guardada) - 1] = '\0';
+    hal_zona_horaria_restaurar();
+}
+
+void hal_zona_horaria_restaurar(void)
+{
+    if (regla_zona_guardada[0] == '\0') return;
     const char *actual = getenv("TZ");
-    if (actual != NULL && strcmp(actual, regla) == 0) return;
-    setenv("TZ", regla, 1);
+    if (actual != NULL && strcmp(actual, regla_zona_guardada) == 0) return;
+    setenv("TZ", regla_zona_guardada, 1);
     tzset();
-    Serial.printf("Zona horaria POSIX: %s\\n", regla);
+    Serial.printf("Zona horaria POSIX: %s\\n", regla_zona_guardada);
 }
 
 /* La zona horaria en formato POSIX lleva el signo al revés: UTC+1 es
