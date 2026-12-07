@@ -602,9 +602,40 @@ static void crear_pleer(void)
         lv_obj_set_style_text_color(mensaje, lv_color_hex(COLOR_SECUNDARIO), 0);
         lv_obj_set_style_text_align(mensaje, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_align(mensaje, LV_ALIGN_CENTER, 0, -28);
-        lv_obj_t *browse = boton_redondo(pantalla_actual, 48, 48, COLOR_ACENTO, &radio_20,
+        const int xs[6] = {16, 66, 116, 166, 216, 266};
+        lv_obj_t *sleep = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_14,
+                                        "Zz", al_pulsar_dormir_pleer);
+        lv_obj_set_pos(sleep, xs[0], 158);
+        icono_dormir_pleer = lv_obj_get_child(sleep, 0);
+        pintar_dormir_pleer();
+        lv_obj_t *prev = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_PREV, al_previo);
+        lv_obj_set_pos(prev, xs[1], 158); lv_obj_add_state(prev, LV_STATE_DISABLED);
+        btn_play_pleer = boton_redondo(pantalla_actual, 36, 34, COLOR_ACENTO, &radio_20, LV_SYMBOL_PLAY, al_pausa_btn);
+        lv_obj_set_pos(btn_play_pleer, xs[2], 158); lv_obj_add_state(btn_play_pleer, LV_STATE_DISABLED);
+        lv_obj_t *next = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_NEXT, al_siguiente);
+        lv_obj_set_pos(next, xs[3], 158); lv_obj_add_state(next, LV_STATE_DISABLED);
+        lv_obj_t *stop = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_STOP, al_parar);
+        lv_obj_set_pos(stop, xs[4], 158); lv_obj_add_state(stop, LV_STATE_DISABLED);
+        lv_obj_t *browse = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20,
                                          ICONO_CARPETA, al_volver_explorador);
-        lv_obj_align(browse, LV_ALIGN_CENTER, 0, 35);
+        lv_obj_set_pos(browse, xs[5], 158);
+
+        icono_volumen = lv_label_create(pantalla_actual);
+        lv_label_set_text(icono_volumen, LV_SYMBOL_VOLUME_MID);
+        lv_obj_set_style_text_font(icono_volumen, &radio_20, 0);
+        lv_obj_set_style_text_color(icono_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
+        slider_volumen = lv_slider_create(pantalla_actual);
+        lv_slider_set_range(slider_volumen, 0, 100);
+        lv_slider_set_value(slider_volumen, ajustes.volumen, LV_ANIM_OFF);
+        lv_obj_set_ext_click_area(slider_volumen, 12);
+        lv_obj_add_event_cb(slider_volumen, al_mover_volumen, LV_EVENT_VALUE_CHANGED, NULL);
+        lv_obj_add_event_cb(slider_volumen, al_mover_volumen, LV_EVENT_RELEASED, NULL);
+        etiqueta_volumen = lv_label_create(pantalla_actual);
+        lv_label_set_text_fmt(etiqueta_volumen, "%d", ajustes.volumen);
+        lv_obj_set_style_text_color(etiqueta_volumen, lv_color_hex(COLOR_SECUNDARIO), 0);
+        lv_obj_set_style_text_font(etiqueta_volumen, &radio_14, 0);
+        colocar_volumen();
+        bateria_al_cambiar(colocar_volumen);
         return;
     }
     char seguro[TAM_NOMBRE + 4];
