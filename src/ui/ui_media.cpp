@@ -47,6 +47,10 @@ static bool video_mode;
 static bool construir_desde_menu;
 static char ultima_foto[160];
 static char ultimo_video[160];
+static char ultima_foto_dir[120];
+static char ultima_foto_nombre[MEDIA_NAME];
+static char ultimo_video_dir[120];
+static char ultimo_video_nombre[MEDIA_NAME];
 static lv_obj_t *media_prompt;
 static lv_obj_t *media_browse_button;
 static lv_obj_t *media_volume_slider;
@@ -316,6 +320,10 @@ static void photo_open(int file_index)
     }
     if (photo_position < 0) return;
     hal_sd_ruta(directory, names[file_index], ultima_foto, sizeof(ultima_foto));
+    strncpy(ultima_foto_dir, directory, sizeof(ultima_foto_dir) - 1);
+    ultima_foto_dir[sizeof(ultima_foto_dir) - 1] = 0;
+    strncpy(ultima_foto_nombre, names[file_index], sizeof(ultima_foto_nombre) - 1);
+    ultima_foto_nombre[sizeof(ultima_foto_nombre) - 1] = 0;
 
     /* The browser screen is replaced by the viewer; do not keep stale LVGL
      * child pointers that would be deleted with the old screen. */
@@ -696,6 +704,10 @@ static void video_open(int file_index)
     hal_sd_ruta(directory, names[file_index], path, sizeof(path));
     strncpy(ultimo_video, path, sizeof(ultimo_video) - 1);
     ultimo_video[sizeof(ultimo_video) - 1] = 0;
+    strncpy(ultimo_video_dir, directory, sizeof(ultimo_video_dir) - 1);
+    ultimo_video_dir[sizeof(ultimo_video_dir) - 1] = 0;
+    strncpy(ultimo_video_nombre, names[file_index], sizeof(ultimo_video_nombre) - 1);
+    ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
     bool opened = avi_reader_open(path, &video_info);
 
     lv_obj_t *viewer = comun_pantalla();
@@ -873,12 +885,15 @@ static lv_obj_t *media_screen(bool videos)
     list = NULL;
     title = NULL;
     hint = NULL;
-    photo_image = NULL;
-    photo_status = NULL;
-    photo_play_button = NULL;
     count = 0;
     display_count = 0;
-    directory[0] = '\0';
+    const char *saved_directory = videos ? ultimo_video_dir : ultima_foto_dir;
+    if (saved_directory[0] != 0) {
+        strncpy(directory, saved_directory, sizeof(directory) - 1);
+        directory[sizeof(directory) - 1] = 0;
+    } else {
+        directory[0] = 0;
+    }
     media_up_button = NULL;
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
