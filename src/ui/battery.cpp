@@ -119,7 +119,7 @@ static bool mirar_bateria(void)
     interruptor_apagado = apagado;
 
     if (interruptor_apagado) {
-        lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
         lv_label_set_text(icono, texto_bateria());
         lv_obj_set_style_text_color(icono, lv_color_hex(COLOR_SECUNDARIO), 0);
         return true;
@@ -160,7 +160,7 @@ static bool mirar_wifi(void)
     printf("[wifi] %d dBm: %s\n", senal,
            nuevo == WIFI_BIEN ? "buena" : (nuevo == WIFI_DEBIL ? "débil" : "sin conexión"));
 
-    lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_text_color(icono_wifi, lv_color_hex(nuevo == WIFI_BIEN ? COLOR_VERDE : (nuevo == WIFI_DEBIL ? 0xF2B84B : COLOR_ERROR)), 0);
     return true;
 }
@@ -216,6 +216,18 @@ void bateria_al_frente(bool frente)
     } else {
         lv_obj_move_to_index(icono, 0);
         lv_obj_move_to_index(icono_wifi, 1);
+    }
+}
+
+void bateria_mostrar(bool mostrar)
+{
+    if (icono != NULL) {
+        if (mostrar) lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (icono_wifi != NULL) {
+        if (mostrar) lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
