@@ -34,6 +34,7 @@
 #include "hal.h"
 #include "settings.h"
 #include "nav.h"
+#include "ui.h"
 
 #include <lvgl.h>
 #include <stdio.h>
@@ -91,6 +92,7 @@ static lv_coord_t ancho_texto(const char *texto)
 static void al_wifi(lv_event_t *e)
 {
     (void)e;
+    ui_ajustes_cerrar();
     nav_ir(PANT_RED);
 }
 
