@@ -15,6 +15,12 @@ static ListaEmisoras emisoras;
 
 static void al_elegir(uint16_t fila)
 {
+    if (fila == 0) {
+        nav_ir(PANT_MUNDO);
+        return;
+    }
+    fila--;
+    if (fila >= emisoras.num) return;
     nav.emisora = emisoras.emisoras[fila];
     nav.aleatoria = false;
     nav_ir(PANT_SONANDO);
@@ -62,6 +68,7 @@ lv_obj_t *pantalla_emisoras(void)
 
     uint16_t buenas = bajar_flojas();
     lv_obj_t *lista = comun_lista(pantalla, al_elegir);
+    comun_lista_agregar(lista, LV_SYMBOL_REFRESH, TR("Change country", "Сменить страну"), NULL, false);
     for (uint16_t i = 0; i < emisoras.num; i++) {
         const Emisora *em = &emisoras.emisoras[i];
         /* Icono: altavoz si está sonando, estrella si es favorita, nota si no */
