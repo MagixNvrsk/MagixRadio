@@ -31,6 +31,7 @@
 #define FS_TARJETA SD
 #endif
 #include <WiFi.h>
+#include <esp_heap_caps.h>
 
 #include "es8311.h"
 
@@ -325,11 +326,26 @@ static uint8_t volumen_actual = 70;
  * Reserva 32 KB de búferes DMA para el I2S y, al conectar, unos
  * 30 KB más para el decodificador; si no hay memoria, se avisa en vez de
  * colgarse. */
+static void informe_memoria_audio(const char *paso)
+{
+    const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    Serial.printf("[memoria][audio] %s internal_free=%u internal_largest=%u dma_free=%u dma_largest=%u psram_free=%u heap_free=%u heap_min=%u\n",
+                  paso,
+                  (unsigned)heap_caps_get_free_size(caps),
+                  (unsigned)heap_caps_get_largest_free_block(caps),
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA),
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                  (unsigned)ESP.getFreeHeap(),
+                  (unsigned)ESP.getMinFreeHeap());
+}
+
 static bool crear_libreria(void)
 {
     if (audio != NULL) {
         return true;
     }
+    informe_memoria_audio("antes de crear Audio");
     size_t dma_libre = heap_caps_get_free_size(MALLOC_CAP_DMA);
     if (dma_libre < MEMORIA_MINIMA_AUDIO) {
         Serial.printf("[audio] NO HAY MEMORIA: quedan %u bytes de memoria DMA (hacen falta %u)\n",
@@ -337,6 +353,7 @@ static bool crear_libreria(void)
         return false;
     }
     audio = nueva_libreria();
+    informe_memoria_audio("despues de crear Audio");
     /* El códec se configura con el reloj (MCLK) ya en marcha, como en el
      * ejemplo de Freenove. Configurado sin reloj sonaba solo si la música
      * empezaba enseguida: tras esperar a oscuras una alarma, no sonaba. */
@@ -644,10 +661,13 @@ static void tarea_audio(void *parametro)
                  * se espera a que conecte en lugar de dar error */
                 Serial.println("[audio] esperando a la WiFi...");
                 esperando_wifi = true;
-            } else if (audio->connecttohost(url)) {
-                amplificador(true);
             } else {
-                estado = AUDIO_ERROR;
+                informe_memoria_audio("antes de connecttohost");
+                if (audio->connecttohost(url)) {
+                    amplificador(true);
+                } else {
+                    estado = AUDIO_ERROR;
+                }
             }
         }
 
@@ -657,6 +677,7 @@ static void tarea_audio(void *parametro)
             } else if (WiFi.status() == WL_CONNECTED) {
                 esperando_wifi = false;
                 inicio_conexion = millis();
+                informe_memoria_audio("antes de connecttohost tras WiFi");
                 if (audio->connecttohost(url)) {
                     amplificador(true);
                 } else {
