@@ -1110,6 +1110,9 @@ static void vigilar(lv_timer_t *t)
 
 lv_obj_t *pantalla_archivos(void)
 {
+    /* Entering the SD player from radio/video must stop that source. If an
+     * SD track is already active, keep it when merely reopening its screen. */
+    if (!audio_modo_archivo()) ui_archivos_cancelar_reproduccion();
     pantalla_actual = comun_pantalla();
     lista = NULL;
     panel_pleer = NULL;
