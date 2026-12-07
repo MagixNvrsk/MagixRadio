@@ -293,7 +293,7 @@ static void diagnostico_audio(Audio *a)
     uint16_t pico_muestra = pico_diagnostico;
     pico_diagnostico = 0;
     UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
-    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u bits=%u ch=%u bitrate=%u inbuf=%u estado=%u heap=%u heap_min=%u psram=%u stack_min_bytes=%u\\n",
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u bits=%u ch=%u bitrate=%u inbuf=%u estado=%u heap=%u heap_min=%u psram=%u stack_min_bytes=%u\n",
                   (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
                   (unsigned)(a != NULL ? a->getSampleRate() : 0),
                   (unsigned)(a != NULL ? a->getBitsPerSample() : 0),
