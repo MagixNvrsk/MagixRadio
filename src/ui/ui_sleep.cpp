@@ -191,7 +191,12 @@ static void crear_fotos(lv_obj_t *p)
 {
     foto_imagen = lv_img_create(p);
     lv_obj_set_pos(foto_imagen, 0, 0);
-    foto_aviso = texto(p, &radio_20, COLOR_SECUNDARIO);
+    foto_aviso = lv_label_create(p);
+    lv_obj_set_width(foto_aviso, PANTALLA_ANCHO - 20);
+    lv_obj_set_style_text_font(foto_aviso, &radio_20, 0);
+    lv_obj_set_style_text_color(foto_aviso, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_style_text_align(foto_aviso, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(foto_aviso, "");
     lv_obj_center(foto_aviso);
 #ifdef RADIO_ESP32
     if (ajustes.zastavka_foto) {
