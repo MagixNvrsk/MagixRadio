@@ -9,6 +9,8 @@
 #include "hal.h"
 #include "language.h"
 #include "avi_reader.h"
+#include "alarms.h"
+#include "battery.h"
 
 #include <lvgl.h>
 #include <stdio.h>
@@ -260,9 +262,7 @@ static void photo_open(int file_index)
     hint = NULL;
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
-    lv_obj_t *header = comun_cabecera(viewer, names[file_index], false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, photo_back_event);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(viewer, TR("Photo", "Фото"), false, &title);
 
     photo_image = lv_img_create(viewer);
     lv_obj_set_pos(photo_image, 0, ALTO_CABECERA + 2);
@@ -275,7 +275,7 @@ static void photo_open(int file_index)
     lv_obj_t *controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(controls);
     lv_obj_set_size(controls, PHOTO_W, 36);
-    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
     lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *prev = lv_btn_create(controls);
@@ -325,9 +325,7 @@ static void photo_back_event(lv_event_t *e)
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     title = NULL;
-    lv_obj_t *header = comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
     media_load();
     lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
 }
@@ -547,9 +545,7 @@ static void video_back_event(lv_event_t *e)
     list = NULL;
     hint = NULL;
     title = NULL;
-    lv_obj_t *header = comun_cabecera(browser, TR("Video", "Видео"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(browser, TR("Video", "Видео"), false, &title);
     media_load();
     lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
 }
@@ -572,9 +568,7 @@ static void video_open(int file_index)
 
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
-    lv_obj_t *header = comun_cabecera(viewer, names[file_index], false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, video_back_event);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(viewer, TR("Video", "Видео"), false, &title);
 
     video_image = lv_img_create(viewer);
     lv_obj_set_pos(video_image, 0, ALTO_CABECERA + 2);
@@ -589,14 +583,14 @@ static void video_open(int file_index)
 
     video_progress = lv_bar_create(viewer);
     lv_obj_set_size(video_progress, PHOTO_W - 20, 4);
-    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -36);
+    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 36);
     lv_bar_set_range(video_progress, 0, 1000);
     lv_bar_set_value(video_progress, 0, LV_ANIM_OFF);
 
     video_controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(video_controls);
     lv_obj_set_size(video_controls, PHOTO_W, 34);
-    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva());
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
     video_play_button = lv_btn_create(video_controls);
