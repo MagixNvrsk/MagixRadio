@@ -668,33 +668,24 @@ static void crear_pleer(void)
     lv_obj_add_event_cb(barra_pleer, al_buscar_posicion, LV_EVENT_RELEASED, NULL);
 
     /* Единый ряд управления: Zz, назад, play/pause, вперёд, stop, обзор. */
-    btn_play_pleer = boton_redondo(pantalla_actual, 72, 60, COLOR_ACENTO, &radio_28,
-                                   LV_SYMBOL_PAUSE, al_pausa_btn);
-    lv_obj_set_size(btn_play_pleer, 54, 42);
-    lv_obj_align(btn_play_pleer, LV_ALIGN_TOP_MID, 0, ALTO_CABECERA + 136);
-    icono_pausa_pleer = lv_obj_get_child(btn_play_pleer, 0);
-
-    lv_obj_t *prev = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
-                                   LV_SYMBOL_PREV, al_previo);
-    lv_obj_set_size(prev, 36, 36);
-    lv_obj_align_to(prev, btn_play_pleer, LV_ALIGN_OUT_LEFT_MID, -14, 0);
+    const int xs[6] = {12, 62, 112, 162, 212, 262};
     lv_obj_t *dormir = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_14,
                                      "Zz", al_pulsar_dormir_pleer);
-    lv_obj_set_size(dormir, 34, 34);
-    lv_obj_align_to(dormir, prev, LV_ALIGN_OUT_LEFT_MID, -12, 0);
+    lv_obj_set_pos(dormir, xs[0], 158);
     icono_dormir_pleer = lv_obj_get_child(dormir, 0);
     pintar_dormir_pleer();
-    lv_obj_t *sig = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
-                                  LV_SYMBOL_NEXT, al_siguiente);
-    lv_obj_set_size(sig, 36, 36);
-    lv_obj_align_to(sig, btn_play_pleer, LV_ALIGN_OUT_RIGHT_MID, 14, 0);
-    lv_obj_t *parada = boton_redondo(pantalla_actual, 46, 44, COLOR_LINEA, &radio_20,
-                                     LV_SYMBOL_STOP, al_parar);
-    lv_obj_set_size(parada, 36, 36);
-    lv_obj_align_to(parada, sig, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    lv_obj_t *prev = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_PREV, al_previo);
+    lv_obj_set_pos(prev, xs[1], 158);
+    btn_play_pleer = boton_redondo(pantalla_actual, 38, 38, COLOR_ACENTO, &radio_20, LV_SYMBOL_PAUSE, al_pausa_btn);
+    lv_obj_set_pos(btn_play_pleer, xs[2], 158);
+    icono_pausa_pleer = lv_obj_get_child(btn_play_pleer, 0);
+    lv_obj_t *sig = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_NEXT, al_siguiente);
+    lv_obj_set_pos(sig, xs[3], 158);
+    lv_obj_t *parada = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_STOP, al_parar);
+    lv_obj_set_pos(parada, xs[4], 158);
     lv_obj_t *explorar = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20,
-                                       ICONO_CARPETA, al_abrir_pleer);
-    lv_obj_set_pos(explorar, 268, ALTO_CABECERA + 140);
+                                       ICONO_CARPETA, al_volver_explorador);
+    lv_obj_set_pos(explorar, xs[5], 158);
 
     /* громкость, как на «Играет» */
     icono_volumen = lv_label_create(pantalla_actual);
