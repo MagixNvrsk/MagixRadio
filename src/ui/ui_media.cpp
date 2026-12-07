@@ -325,7 +325,7 @@ static void photo_back_event(lv_event_t *e)
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     title = NULL;
-    lv_obj_t *header = comun_cabecera(browser, TR("Photos", "Фото"), false, &title);
+    lv_obj_t *header = comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
     lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
     lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
     media_load();
