@@ -30,7 +30,7 @@ static void empezar(void)
     nav_ir(PANT_MENU);
 
     if (!ajustes.reanudar || !ajustes.sonaba) {
-        printf("[boot] playback resume disabled/stopped; opening Home\\n");
+        printf("[boot] playback resume disabled/stopped; opening Home\n");
         return;
     }
 
@@ -41,20 +41,20 @@ static void empezar(void)
         strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
         nav.aleatoria = false;
 
-        printf("[boot] restoring radio in background: %s\\n", nav.emisora.nombre);
+        printf("[boot] restoring radio in background: %s\n", nav.emisora.nombre);
         nav_reproducir();
         return;
     }
 
-    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\\0') {
-        printf("[boot] restoring MP3 in background: %s\\n", ajustes.ultimo_mp3);
+    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\0') {
+        printf("[boot] restoring MP3 in background: %s\n", ajustes.ultimo_mp3);
         if (ui_archivos_reanudar(ajustes.ultimo_mp3)) return;
-        printf("[boot] saved MP3 is unavailable; keeping Home silent\\n");
+        printf("[boot] saved MP3 is unavailable; keeping Home silent\n");
         ajustes_recordar_parada();
         return;
     }
 
-    printf("[boot] no valid saved audio; keeping Home\\n");
+    printf("[boot] no valid saved audio; keeping Home\n");
     ajustes_recordar_parada();
 }
 
