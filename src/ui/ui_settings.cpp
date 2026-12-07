@@ -142,6 +142,7 @@ static void cerrar(void)
         lv_obj_del_async(capa);
         capa = NULL;
     }
+    bateria_al_frente(false);
 }
 
 static void al_cerrar(lv_event_t *e)
@@ -394,6 +395,7 @@ void ui_ajustes_abrir(void)
     if (capa != NULL) {
         return;
     }
+    bateria_al_frente(true);
     capa = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(capa);
     lv_obj_set_size(capa, PANTALLA_ANCHO, PANTALLA_ALTO);

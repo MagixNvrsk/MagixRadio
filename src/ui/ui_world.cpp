@@ -222,19 +222,9 @@ lv_obj_t *pantalla_mundo(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
-    lv_obj_t *cabecera = comun_cabecera(pantalla, "Radio Mundial", false, NULL);
-    lv_obj_t *aleatoria = comun_boton_cabecera(cabecera, SIMBOLO_ALEATORIO, al_pulsar_aleatoria);
-    lv_obj_align(aleatoria, LV_ALIGN_RIGHT_MID, -44, 0);
-    lv_obj_t *favoritos = comun_boton_cabecera(cabecera, SIMBOLO_ESTRELLA, al_pulsar_favoritos);
-    lv_obj_align(favoritos, LV_ALIGN_RIGHT_MID, -88, 0);
-    lv_obj_t *buscar = comun_boton_cabecera(cabecera, SIMBOLO_BUSCAR, al_pulsar_buscar);
-    lv_obj_align(buscar, LV_ALIGN_RIGHT_MID, -132, 0);
-
-    /* Mantener pulsado el logo o el título 2 segundos abre los ajustes
-     * (idioma y red WiFi) */
-    lv_obj_add_flag(cabecera, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(cabecera, al_menu, LV_EVENT_CLICKED, NULL);
-    lv_obj_add_event_cb(cabecera, al_mantener_cabecera, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Radio", "Радио"), false, NULL);
+    /* Acciones del mapa flotan justo debajo de la cabecera, sin tapar
+     * la fecha, la hora ni el botón de apagar pantalla. */
 
     /* El pie se crea antes que el mapa por si falta el mapa */
     etiqueta_pie = lv_label_create(pantalla);
@@ -254,6 +244,25 @@ lv_obj_t *pantalla_mundo(void)
     lv_obj_set_pos(img_mundo, 0, ALTO_CABECERA);
     lv_obj_add_flag(img_mundo, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(img_mundo, al_tocar_mapa, LV_EVENT_ALL, NULL);
+
+    const char *simbolos[] = {SIMBOLO_ALEATORIO, SIMBOLO_ESTRELLA, SIMBOLO_BUSCAR};
+    lv_event_cb_t acciones[] = {al_pulsar_aleatoria, al_pulsar_favoritos, al_pulsar_buscar};
+    const lv_coord_t xs[] = {188, 232, 276};
+    for (int i = 0; i < 3; ++i) {
+        lv_obj_t *b = lv_btn_create(pantalla);
+        lv_obj_set_size(b, 36, 26);
+        lv_obj_set_pos(b, xs[i], ALTO_CABECERA + 2);
+        lv_obj_set_style_radius(b, 7, 0);
+        lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_CABECERA), 0);
+        lv_obj_set_style_border_width(b, 1, 0);
+        lv_obj_set_style_border_color(b, lv_color_hex(COLOR_ACENTO), 0);
+        lv_obj_set_style_border_opa(b, LV_OPA_50, 0);
+        lv_obj_add_event_cb(b, acciones[i], LV_EVENT_CLICKED, NULL);
+        lv_obj_t *ic = lv_label_create(b);
+        lv_label_set_text(ic, simbolos[i]);
+        lv_obj_set_style_text_font(ic, &radio_14, 0);
+        lv_obj_center(ic);
+    }
 
     /* Pie: ocupa todo el hueco bajo el mapa para que sea fácil de tocar.
      * Siempre en el mismo sitio; solo arranca a la derecha del icono de

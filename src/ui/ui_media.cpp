@@ -9,6 +9,9 @@
 #include "hal.h"
 #include "language.h"
 #include "avi_reader.h"
+#include "battery.h"
+#include "alarms.h"
+#include "settings.h"
 
 #include <lvgl.h>
 #include <stdio.h>
@@ -31,6 +34,7 @@ static lv_obj_t *list;
 static lv_obj_t *title;
 static lv_obj_t *hint;
 static lv_obj_t *photo_image;
+static lv_obj_t *photo_viewer;
 static lv_obj_t *photo_status;
 static lv_obj_t *photo_play_button;
 static char directory[120];
@@ -40,6 +44,16 @@ static uint8_t display_map[MEDIA_MAX];
 static int count;
 static int display_count;
 static bool video_mode;
+static bool construir_desde_menu;
+static char ultima_foto[160];
+static char ultimo_video[160];
+static lv_obj_t *media_prompt;
+static lv_obj_t *media_browse_button;
+static lv_obj_t *media_volume_slider;
+static lv_obj_t *media_volume_label;
+static lv_obj_t *media_empty_controls;
+static lv_obj_t *media_up_button;
+static void media_browse_event(lv_event_t *e);
 static int extra_rows;
 static int photo_position = -1;
 static bool photo_slideshow = true;
@@ -80,9 +94,41 @@ static void photo_free_pixels(void)
     memset(&photo_desc, 0, sizeof(photo_desc));
 }
 
+static void media_volume_event(lv_event_t *e)
+{
+    lv_obj_t *slider = lv_event_get_target(e);
+    ajustes.volumen = (uint8_t)lv_slider_get_value(slider);
+    if (media_volume_label != NULL) lv_label_set_text_fmt(media_volume_label, "%d", ajustes.volumen);
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED) {
+        audio_volumen(ajustes.volumen);
+        ajustes_guardar();
+    }
+}
+
+static void media_volume_controls(lv_obj_t *parent)
+{
+    lv_obj_t *icon = lv_label_create(parent);
+    lv_label_set_text(icon, LV_SYMBOL_VOLUME_MID);
+    lv_obj_set_style_text_font(icon, &radio_20, 0);
+    lv_obj_set_style_text_color(icon, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(icon, 8, 193);
+    media_volume_slider = lv_slider_create(parent);
+    lv_slider_set_range(media_volume_slider, 0, 100);
+    lv_slider_set_value(media_volume_slider, ajustes.volumen, LV_ANIM_OFF);
+    lv_obj_set_pos(media_volume_slider, 38, 201);
+    lv_obj_set_size(media_volume_slider, PANTALLA_ANCHO - 82, 8);
+    lv_obj_set_ext_click_area(media_volume_slider, 10);
+    lv_obj_add_event_cb(media_volume_slider, media_volume_event, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(media_volume_slider, media_volume_event, LV_EVENT_RELEASED, NULL);
+    media_volume_label = lv_label_create(parent);
+    lv_label_set_text_fmt(media_volume_label, "%d", ajustes.volumen);
+    lv_obj_set_style_text_font(media_volume_label, &radio_14, 0);
+    lv_obj_set_style_text_color(media_volume_label, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(media_volume_label, PANTALLA_ANCHO - 32, 193);
+}
 static void photo_screen_deleted(lv_event_t *e)
 {
-    (void)e;
+    if (e != NULL && lv_event_get_target(e) != photo_viewer) return;
     if (photo_timer != NULL) {
         lv_timer_del(photo_timer);
         photo_timer = NULL;
@@ -91,6 +137,7 @@ static void photo_screen_deleted(lv_event_t *e)
     photo_image = NULL;
     photo_status = NULL;
     photo_play_button = NULL;
+    photo_viewer = NULL;
 }
 
 static bool photo_decode(const char *path)
@@ -243,8 +290,26 @@ static void photo_toggle_event(lv_event_t *e)
 
 static void photo_back_event(lv_event_t *e);
 
+static void photo_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
+static void photo_stop_event(lv_event_t *e)
+{
+    (void)e;
+    photo_slideshow = false;
+    if (photo_play_button != NULL) {
+        lv_obj_t *label = lv_obj_get_child(photo_play_button, 0);
+        if (label != NULL) lv_label_set_text(label, LV_SYMBOL_PLAY);
+    }
+}
+
 static void photo_open(int file_index)
 {
+    if (photo_timer != NULL) { lv_timer_del(photo_timer); photo_timer = NULL; }
+    photo_free_pixels();
     photo_position = -1;
     for (int i = 0; i < display_count; ++i) {
         if (display_map[i] == file_index) {
@@ -253,6 +318,7 @@ static void photo_open(int file_index)
         }
     }
     if (photo_position < 0) return;
+    hal_sd_ruta(directory, names[file_index], ultima_foto, sizeof(ultima_foto));
 
     /* The browser screen is replaced by the viewer; do not keep stale LVGL
      * child pointers that would be deleted with the old screen. */
@@ -260,9 +326,8 @@ static void photo_open(int file_index)
     hint = NULL;
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
-    lv_obj_t *header = comun_cabecera(viewer, names[file_index], false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, photo_back_event);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    photo_viewer = viewer;
+    comun_cabecera(viewer, TR("Photo", "Фото"), false, &title);
 
     photo_image = lv_img_create(viewer);
     lv_obj_set_pos(photo_image, 0, ALTO_CABECERA + 2);
@@ -275,36 +340,60 @@ static void photo_open(int file_index)
     lv_obj_t *controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(controls);
     lv_obj_set_size(controls, PHOTO_W, 36);
-    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *prev = lv_btn_create(controls);
-    lv_obj_set_size(prev, 56, 32);
-    lv_obj_align(prev, LV_ALIGN_LEFT_MID, 8, 0);
-    lv_obj_add_event_cb(prev, photo_previous_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(prev), LV_SYMBOL_LEFT);
+    const lv_coord_t photo_x[6] = {12, 62, 112, 162, 212, 262};
+    const char *photo_icons[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    lv_event_cb_t photo_actions[6] = {photo_sleep_event, photo_previous_event, photo_toggle_event,
+                                      photo_next_event, photo_stop_event, photo_back_event};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, photo_x[i], 3);
+        lv_obj_add_event_cb(button, photo_actions[i], LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(button), photo_icons[i]);
+        if (i == 2) photo_play_button = button;
+    }
 
-    photo_play_button = lv_btn_create(controls);
-    lv_obj_set_size(photo_play_button, 56, 32);
-    lv_obj_align(photo_play_button, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_add_event_cb(photo_play_button, photo_toggle_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(photo_play_button), LV_SYMBOL_PAUSE);
-
-    lv_obj_t *next = lv_btn_create(controls);
-    lv_obj_set_size(next, 56, 32);
-    lv_obj_align(next, LV_ALIGN_RIGHT_MID, -8, 0);
-    lv_obj_add_event_cb(next, photo_next_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(next), LV_SYMBOL_RIGHT);
-
+    media_volume_controls(viewer);
     photo_slideshow = true;
     photo_show_current();
     if (photo_timer != NULL) lv_timer_del(photo_timer);
     photo_timer = lv_timer_create(photo_timer_cb, PHOTO_SLIDE_MS, NULL);
     lv_obj_add_event_cb(viewer, photo_screen_deleted, LV_EVENT_DELETE, NULL);
-    lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
+    if (!construir_desde_menu) lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
 }
 
 static void media_load(void);
+
+static void media_back(lv_event_t *e);
+
+static void media_show_browser(lv_obj_t *parent)
+{
+    if (list != NULL) {
+        lv_obj_set_pos(list, 0, ALTO_CABECERA + 28);
+        lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 28 - bateria_reserva() - 18);
+        lv_obj_clear_flag(list, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (hint != NULL) {
+        lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 2);
+        lv_obj_clear_flag(hint, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (media_up_button != NULL) {
+        lv_obj_del(media_up_button);
+        media_up_button = NULL;
+    }
+    if (directory[0] != 0) {
+        media_up_button = lv_btn_create(parent);
+        lv_obj_set_size(media_up_button, 36, 26);
+        lv_obj_set_pos(media_up_button, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+        lv_obj_set_style_radius(media_up_button, 7, 0);
+        lv_obj_set_style_bg_color(media_up_button, lv_color_hex(COLOR_CABECERA), 0);
+        lv_obj_add_event_cb(media_up_button, media_back, LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(media_up_button), LV_SYMBOL_UP);
+    }
+}
 
 static void media_back(lv_event_t *e)
 {
@@ -314,6 +403,7 @@ static void media_back(lv_event_t *e)
         if (slash) *slash = '\0';
         else directory[0] = '\0';
         media_load();
+        media_show_browser(screen);
     } else {
         nav_atras();
     }
@@ -322,18 +412,19 @@ static void media_back(lv_event_t *e)
 static void photo_back_event(lv_event_t *e)
 {
     (void)e;
+    media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     title = NULL;
-    lv_obj_t *header = comun_cabecera(browser, TR("Photos", "Фото"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
     media_load();
+    media_show_browser(browser);
     lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
 }
 
 /* ---------- MJPEG video preview ---------- */
 static lv_obj_t *video_image;
+static lv_obj_t *video_viewer;
 static lv_obj_t *video_status;
 static lv_obj_t *video_controls;
 static lv_obj_t *video_play_button;
@@ -341,6 +432,7 @@ static lv_obj_t *video_progress;
 static lv_timer_t *video_frame_timer;
 static lv_timer_t *video_hide_timer;
 static bool video_playing;
+static int video_position = -1;
 static AviReaderInfo video_info;
 static uint16_t *video_pixels;
 static lv_img_dsc_t video_desc;
@@ -390,9 +482,8 @@ static void video_hide_controls_cb(lv_timer_t *timer)
     if (video_hide_timer != NULL) lv_timer_pause(video_hide_timer);
 }
 
-static void video_screen_deleted(lv_event_t *e)
+static void video_release_resources(void)
 {
-    (void)e;
     if (video_frame_timer != NULL) {
         lv_timer_del(video_frame_timer);
         video_frame_timer = NULL;
@@ -403,17 +494,24 @@ static void video_screen_deleted(lv_event_t *e)
     }
     avi_reader_close();
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
+    if (video_pixels != NULL) {
+        free(video_pixels);
+        video_pixels = NULL;
+    }
     video_image = NULL;
     video_status = NULL;
     video_controls = NULL;
     video_play_button = NULL;
     video_progress = NULL;
-    if (video_pixels != NULL) {
-        free(video_pixels);
-        video_pixels = NULL;
-    }
     memset(&video_desc, 0, sizeof(video_desc));
     video_playing = false;
+}
+
+static void video_screen_deleted(lv_event_t *e)
+{
+    if (e != NULL && lv_event_get_target(e) != video_viewer) return;
+    video_release_resources();
+    video_viewer = NULL;
 }
 
 static bool video_decode(const uint8_t *jpeg, size_t jpeg_size)
@@ -516,6 +614,34 @@ static void video_frame_cb(lv_timer_t *timer)
 
 static void video_open(int file_index);
 
+static void video_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
+static void video_stop_event(lv_event_t *e)
+{
+    (void)e;
+    video_playing = false;
+    video_set_play_icon();
+    if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+    video_show_controls();
+}
+
+static void video_previous_event(lv_event_t *e)
+{
+    (void)e;
+    if (video_position > 0) video_open(display_map[video_position - 1]);
+}
+
+static void video_next_event(lv_event_t *e)
+{
+    (void)e;
+    if (video_position >= 0 && video_position + 1 < display_count)
+        video_open(display_map[video_position + 1]);
+}
+
 static void video_toggle_event(lv_event_t *e)
 {
     (void)e;
@@ -542,20 +668,20 @@ static void video_image_tap(lv_event_t *e)
 static void video_back_event(lv_event_t *e)
 {
     (void)e;
+    media_up_button = NULL;
     lv_obj_t *browser = comun_pantalla();
     screen = browser;
     list = NULL;
     hint = NULL;
     title = NULL;
-    lv_obj_t *header = comun_cabecera(browser, TR("Video", "Видео"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(browser, TR("Video", "Видео"), false, &title);
     media_load();
     lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
 }
 
 static void video_open(int file_index)
 {
+    if (video_viewer != NULL) video_release_resources();
     list = NULL;
     hint = NULL;
     video_image = NULL;
@@ -566,15 +692,19 @@ static void video_open(int file_index)
     video_pixels = NULL;
     memset(&video_desc, 0, sizeof(video_desc));
 
+    video_position = -1;
+    for (int i = 0; i < display_count; ++i)
+        if (display_map[i] == file_index) { video_position = i; break; }
     char path[160];
     hal_sd_ruta(directory, names[file_index], path, sizeof(path));
+    strncpy(ultimo_video, path, sizeof(ultimo_video) - 1);
+    ultimo_video[sizeof(ultimo_video) - 1] = 0;
     bool opened = avi_reader_open(path, &video_info);
 
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
-    lv_obj_t *header = comun_cabecera(viewer, names[file_index], false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, video_back_event);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    video_viewer = viewer;
+    comun_cabecera(viewer, TR("Video", "Видео"), false, &title);
 
     video_image = lv_img_create(viewer);
     lv_obj_set_pos(video_image, 0, ALTO_CABECERA + 2);
@@ -589,22 +719,30 @@ static void video_open(int file_index)
 
     video_progress = lv_bar_create(viewer);
     lv_obj_set_size(video_progress, PHOTO_W - 20, 4);
-    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -36);
+    lv_obj_align(video_progress, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 64);
     lv_bar_set_range(video_progress, 0, 1000);
     lv_bar_set_value(video_progress, 0, LV_ANIM_OFF);
 
     video_controls = lv_obj_create(viewer);
     lv_obj_remove_style_all(video_controls);
     lv_obj_set_size(video_controls, PHOTO_W, 34);
-    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(video_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
     lv_obj_clear_flag(video_controls, LV_OBJ_FLAG_SCROLLABLE);
 
-    video_play_button = lv_btn_create(video_controls);
-    lv_obj_set_size(video_play_button, 64, 30);
-    lv_obj_center(video_play_button);
-    lv_obj_add_event_cb(video_play_button, video_toggle_event, LV_EVENT_CLICKED, NULL);
-    lv_label_set_text(lv_label_create(video_play_button), LV_SYMBOL_PAUSE);
+    const lv_coord_t vx[6] = {12, 62, 112, 162, 212, 262};
+    const char *vi[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PAUSE, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    lv_event_cb_t va[6] = {video_sleep_event, video_previous_event, video_toggle_event,
+                           video_next_event, video_stop_event, video_back_event};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(video_controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, vx[i], 2);
+        lv_obj_add_event_cb(button, va[i], LV_EVENT_CLICKED, NULL);
+        lv_label_set_text(lv_label_create(button), vi[i]);
+        if (i == 2) video_play_button = button;
+    }
 
+    media_volume_controls(viewer);
     video_playing = opened;
     if (opened) {
         uint32_t period = video_info.frame_interval_us / 1000U;
@@ -631,7 +769,7 @@ static void video_open(int file_index)
     video_set_play_icon();
     video_hide_timer = lv_timer_create(video_hide_controls_cb, 2200, NULL);
     lv_obj_add_event_cb(viewer, video_screen_deleted, LV_EVENT_DELETE, NULL);
-    lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
+    if (!construir_desde_menu) lv_scr_load_anim(viewer, LV_SCR_LOAD_ANIM_MOVE_LEFT, 120, 0, true);
 }
 
 static void media_selected(uint16_t row)
@@ -646,6 +784,7 @@ static void media_selected(uint16_t row)
         strncpy(directory, path, sizeof(directory) - 1);
         directory[sizeof(directory) - 1] = '\0';
         media_load();
+        media_show_browser(screen);
         return;
     }
 
@@ -665,7 +804,7 @@ static void media_load(void)
     if (title != NULL) {
         const char *name = directory[0] ? strrchr(directory, '/') : NULL;
         lv_label_set_text(title, directory[0] ? (name ? name + 1 : directory)
-                                               : (video_mode ? TR("Video", "Видео") : TR("Photos", "Фото")));
+                                               : (video_mode ? TR("Video", "Видео") : TR("Photo", "Фото")));
     }
     if (list != NULL) {
         lv_obj_del(list);
@@ -677,7 +816,7 @@ static void media_load(void)
     }
 
     list = comun_lista(screen, media_selected);
-    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - 22);
+    lv_obj_set_height(list, PANTALLA_ALTO - ALTO_CABECERA - bateria_reserva() - 18);
 
     extra_rows = 0;
     display_count = 0;
@@ -708,12 +847,27 @@ static void media_load(void)
 
     hint = lv_label_create(screen);
     lv_obj_set_width(hint, PANTALLA_ANCHO - 20);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -4);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 2);
     lv_obj_set_style_text_font(hint, &radio_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_label_set_text(hint, video_mode
         ? TR("AVI / MJPEG", "AVI / MJPEG")
         : TR("JPEG photos · 4 s slideshow", "JPEG · слайд-шоу 4 с"));
+}
+
+static void media_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
+static void media_browse_event(lv_event_t *e)
+{
+    (void)e;
+    if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
+    if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
+    if (media_empty_controls != NULL) lv_obj_add_flag(media_empty_controls, LV_OBJ_FLAG_HIDDEN);
+    media_show_browser(screen);
 }
 
 static lv_obj_t *media_screen(bool videos)
@@ -728,12 +882,59 @@ static lv_obj_t *media_screen(bool videos)
     count = 0;
     display_count = 0;
     directory[0] = '\0';
+    media_up_button = NULL;
     screen = comun_pantalla();
-    lv_obj_t *header = comun_cabecera(screen,
-        videos ? TR("Video", "Видео") : TR("Photos", "Фото"), false, &title);
-    lv_obj_t *back = comun_boton_cabecera(header, LV_SYMBOL_LEFT, media_back);
-    lv_obj_align(back, LV_ALIGN_LEFT_MID, 0, 0);
+    comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
     media_load();
+    int ultimo = -1;
+    const char *ruta_guardada = videos ? ultimo_video : ultima_foto;
+    if (ruta_guardada[0] != 0) {
+        for (int i = 0; i < display_count; ++i) {
+            int index = display_map[i];
+            if ((!videos && types[index] != HAL_SD_JPEG) || (videos && types[index] != HAL_SD_AVI)) continue;
+            char path[160];
+            hal_sd_ruta(directory, names[index], path, sizeof(path));
+            if (strcmp(path, ruta_guardada) == 0) { ultimo = index; break; }
+        }
+    }
+    if (ultimo >= 0) {
+        construir_desde_menu = true;
+        if (videos) video_open(ultimo); else photo_open(ultimo);
+        construir_desde_menu = false;
+        return screen;
+    }
+    if (list != NULL) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
+    if (hint != NULL) lv_obj_add_flag(hint, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *prompt = lv_label_create(screen);
+    lv_label_set_text(prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
+    lv_obj_set_width(prompt, PANTALLA_ANCHO - 24);
+    lv_obj_set_style_text_font(prompt, &radio_20, 0);
+    lv_obj_set_style_text_color(prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_style_text_align(prompt, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(prompt, LV_ALIGN_CENTER, 0, -24);
+    media_empty_controls = lv_obj_create(screen);
+    lv_obj_remove_style_all(media_empty_controls);
+    lv_obj_set_size(media_empty_controls, PANTALLA_ANCHO, 36);
+    lv_obj_align(media_empty_controls, LV_ALIGN_BOTTOM_MID, 0, -bateria_reserva() - 24);
+    lv_obj_clear_flag(media_empty_controls, LV_OBJ_FLAG_SCROLLABLE);
+    const lv_coord_t xs[6] = {12, 62, 112, 162, 212, 262};
+    const char *icons[6] = {"Zz", LV_SYMBOL_PREV, LV_SYMBOL_PLAY, LV_SYMBOL_NEXT, LV_SYMBOL_STOP, "\xEF\x81\xBB"};
+    for (int i = 0; i < 6; ++i) {
+        lv_obj_t *button = lv_btn_create(media_empty_controls);
+        lv_obj_set_size(button, 38, 30);
+        lv_obj_set_pos(button, xs[i], 3);
+        lv_label_set_text(lv_label_create(button), icons[i]);
+        if (i == 5) {
+            lv_obj_add_event_cb(button, media_browse_event, LV_EVENT_CLICKED, NULL);
+            media_browse_button = button;
+        } else if (i == 0) {
+            lv_obj_add_event_cb(button, media_sleep_event, LV_EVENT_CLICKED, NULL);
+        } else {
+            lv_obj_add_state(button, LV_STATE_DISABLED);
+        }
+    }
+    media_volume_controls(screen);
+    media_prompt = prompt;
     return screen;
 }
 

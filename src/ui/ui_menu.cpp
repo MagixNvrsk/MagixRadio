@@ -4,8 +4,10 @@
  */
 #include "nav.h"
 #include "common.h"
-#include "ui.h"
 #include "language.h"
+#include "settings.h"
+#include "hal.h"
+#include <string.h>
 
 #include <lvgl.h>
 
@@ -18,7 +20,19 @@ static lv_obj_t *pantalla_actual;
 static void al_radio(lv_event_t *e)
 {
     (void)e;
-    nav_ir(PANT_MUNDO);
+    if (ajustes.hay_ultima) {
+        nav.emisora = ajustes.ultima.emisora;
+        memset(&nav.pais, 0, sizeof(nav.pais));
+        strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
+        strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
+        nav.aleatoria = false;
+        nav.sonando = nav.emisora;
+        nav.hay_sonando = !audio_modo_archivo() &&
+            (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO);
+        nav_ir(PANT_SONANDO);
+    } else {
+        nav_ir(PANT_MUNDO);
+    }
 }
 
 static void al_pleer(lv_event_t *e)
@@ -37,12 +51,6 @@ static void al_video(lv_event_t *e)
 {
     (void)e;
     nav_ir(PANT_VIDEOS);
-}
-
-static void al_ajustes(lv_event_t *e)
-{
-    (void)e;
-    ui_ajustes_abrir();
 }
 
 static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *icono, lv_event_cb_t accion)
@@ -68,9 +76,7 @@ static lv_obj_t *boton_grande(lv_coord_t x, lv_coord_t y, const char *icono, lv_
 lv_obj_t *pantalla_menu(void)
 {
     pantalla_actual = comun_pantalla();
-    lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Home", "Главная"), false, NULL);
-    lv_obj_t *ajustes = comun_boton_cabecera(cabecera, LV_SYMBOL_SETTINGS, al_ajustes);
-    lv_obj_align(ajustes, LV_ALIGN_RIGHT_MID, -44, 0);
+    comun_cabecera(pantalla_actual, "MagixRadio", false, NULL);
 
     boton_grande(8, Y_FILA_1, LV_SYMBOL_VOLUME_MAX, al_radio);
     boton_grande(164, Y_FILA_1, LV_SYMBOL_AUDIO, al_pleer);

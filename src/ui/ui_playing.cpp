@@ -71,6 +71,7 @@ static const char *texto_sonando(void)
 
 static void pintar_favorito(void)
 {
+    if (icono_favorito == NULL) return;
     bool es = ajustes_es_favorito(nav.emisora.url);
     lv_obj_set_style_text_color(icono_favorito, lv_color_hex(es ? COLOR_ACENTO : COLOR_SECUNDARIO), 0);
 }
@@ -292,6 +293,19 @@ static void vigilar(lv_timer_t *t)
     }
 }
 
+static void al_pulsar_stop(lv_event_t *e)
+{
+    (void)e;
+    parar();
+}
+
+static void al_pulsar_obzor(lv_event_t *e)
+{
+    (void)e;
+    if (nav.pais.codigo[0] == 0 || strcmp(nav.pais.codigo, "MI") == 0) nav_ir(PANT_MUNDO);
+    else nav_ir_al_pais();
+}
+
 static void al_pulsar_boton(lv_event_t *e)
 {
     (void)e;
@@ -338,10 +352,10 @@ static void al_mover_volumen(lv_event_t *e)
 static void colocar_volumen(void)
 {
     /* Широкий регулятор на всю доступную ширину; таймер убран с экрана. */
-    lv_obj_set_pos(icono_volumen, 8, 211);
-    lv_obj_set_pos(barra_volumen, 38, 219);
+    lv_obj_set_pos(icono_volumen, 8, 193);
+    lv_obj_set_pos(barra_volumen, 38, 201);
     lv_obj_set_width(barra_volumen, PANTALLA_ANCHO - 82);
-    lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 211);
+    lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 193);
 }
 
 static void al_borrar(lv_event_t *e)
@@ -463,7 +477,7 @@ lv_obj_t *pantalla_sonando(void)
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
 
     /* Верхняя панель. Радио-арт убран: текст станции занимает всю ширину. */
-    lv_obj_t *cabecera = comun_cabecera(pantalla, "MAGIX RADIO", true, &titulo_cabecera);
+    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Radio", "Радио"), true, &titulo_cabecera);
     lv_obj_set_style_text_color(titulo_cabecera, lv_color_hex(COLOR_TEXTO), 0);
     lv_obj_set_style_text_align(titulo_cabecera, LV_TEXT_ALIGN_LEFT, 0);
 
@@ -507,42 +521,32 @@ lv_obj_t *pantalla_sonando(void)
     /* Широкий анализатор располагается между информацией и кнопками. */
     crear_espectro(pantalla);
 
-    /* Крупные круглые кнопки в один ряд. */
+    /* Shared transport row: sleep, previous, play/pause, next, stop, browse. */
     cargar_lista_pais();
-    lv_obj_t *ico_dormir, *ico_prev, *ico_main, *ico_next, *ico_fav;
-    lv_obj_t *dormir = crear_boton_redondo(pantalla, 34, 34, COLOR_LINEA, &radio_14,
-        al_pulsar_dormir, &ico_dormir);
+    lv_obj_t *ico_dormir, *ico_prev, *ico_main, *ico_next, *ico_stop, *ico_browse;
+    lv_obj_t *dormir = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_14, al_pulsar_dormir, &ico_dormir);
     icono_dormir = ico_dormir;
-    lv_obj_set_pos(dormir, 8, 168);
+    lv_obj_set_pos(dormir, 16, 158);
     pintar_dormir();
-
-    lv_obj_t *prev = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20, al_anterior, &ico_prev);
+    lv_obj_t *prev = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_20, al_anterior, &ico_prev);
     lv_label_set_text(ico_prev, LV_SYMBOL_PREV);
     lv_obj_set_style_text_color(ico_prev, lv_color_hex(COLOR_TEXTO), 0);
-    lv_obj_set_pos(prev, 50, 164);
-
-    lv_obj_t *principal = crear_boton_redondo(pantalla, 54, 54, COLOR_ACENTO, &radio_28, al_pulsar_boton, &ico_main);
-    lv_obj_set_style_border_width(principal, 2, 0);
-    lv_obj_set_style_border_color(principal, lv_color_hex(0x8FFFF8), 0);
-    lv_obj_set_style_shadow_width(principal, 10, 0);
-    lv_obj_set_style_shadow_color(principal, lv_color_hex(COLOR_ACENTO), 0);
-    lv_obj_set_style_shadow_opa(principal, LV_OPA_30, 0);
-    lv_obj_set_pos(principal, 105, 160);
+    lv_obj_set_pos(prev, 66, 158);
+    lv_obj_t *principal = crear_boton_redondo(pantalla, 36, 34, COLOR_ACENTO, &radio_20, al_pulsar_boton, &ico_main);
+    lv_obj_set_pos(principal, 116, 158);
     icono_boton = ico_main;
-
-    lv_obj_t *siguiente = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20,
-        nav.aleatoria ? al_pulsar_otra : al_siguiente_btn, &ico_next);
-    lv_label_set_text(ico_next, nav.aleatoria ? SIMBOLO_ALEATORIO : LV_SYMBOL_NEXT);
+    lv_obj_t *siguiente = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_20, al_siguiente_btn, &ico_next);
+    lv_label_set_text(ico_next, LV_SYMBOL_NEXT);
     lv_obj_set_style_text_color(ico_next, lv_color_hex(COLOR_TEXTO), 0);
-    lv_obj_set_pos(siguiente, 169, 164);
-
-    lv_obj_t *favorito = crear_boton_redondo(pantalla, 42, 42, COLOR_LINEA, &radio_20,
-        al_pulsar_favorito, &ico_fav);
-    lv_label_set_text(ico_fav, SIMBOLO_ESTRELLA);
-    icono_favorito = ico_fav;
-    lv_obj_set_pos(favorito, 229, 164);
-    pintar_favorito();
-
+    lv_obj_set_pos(siguiente, 166, 158);
+    lv_obj_t *stop = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_20, al_pulsar_stop, &ico_stop);
+    lv_label_set_text(ico_stop, LV_SYMBOL_STOP);
+    lv_obj_set_style_text_color(ico_stop, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_pos(stop, 216, 158);
+    lv_obj_t *browse = crear_boton_redondo(pantalla, 36, 34, COLOR_LINEA, &radio_20, al_pulsar_obzor, &ico_browse);
+    lv_label_set_text(ico_browse, "≡");
+    lv_obj_set_style_text_color(ico_browse, lv_color_hex(COLOR_TEXTO), 0);
+    lv_obj_set_pos(browse, 266, 158);
     /* Громкость и таймер — отдельная нижняя панель. */
     icono_volumen = lv_label_create(pantalla);
     if (ajustes.salida_externa) {

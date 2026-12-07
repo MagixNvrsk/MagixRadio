@@ -130,6 +130,7 @@ static lv_obj_t *crear_teclado(lv_obj_t *pantalla, lv_obj_t *campo_txt, lv_coord
 /* ---------- Подключение и ожидание ---------- */
 
 static void al_elegir_fila(uint16_t fila);
+static void al_refrescar(lv_event_t *e);
 
 /* Ищет в списке сканера сеть с этим именем (для пометки «выбрана») */
 static void llenar_redes(int n)
@@ -322,6 +323,10 @@ static void construir_lista(void)
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("No networks found", "Сети не найдены"), NULL, true);
         filas_estado = 1;
     }
+    /* Portal QR is an explicit first action, never opened automatically. */
+    comun_lista_agregar(lista, "QR", TR("Show QR code / connect by phone", "QR-код: подключить телефон"), NULL, false);
+    comun_lista_agregar(lista, LV_SYMBOL_REFRESH, TR("Scan again", "Сканировать ещё раз"), NULL, false);
+    filas_estado += 2;
     for (int i = 0; i < num_redes; i++) {
         char fila[40];
         comun_texto_seguro(redes[i].ssid, fila, sizeof(fila));
@@ -360,7 +365,8 @@ static void vigilar(lv_timer_t *t)
             nav_atras();  /* подключились: вернуться к радио */
         } else if (estado == RED_PORTAL) {
             conectando = false;
-            nav_atras();  /* открылся портал QR: он сам всё покажет */
+            fallo = true;
+            construir_lista();  /* портал открывается только по явному выбору QR */
         } else if (hal_millis() - inicio_conexion > SEGUNDOS_ESPERA * 1000UL) {
             conectando = false;
             fallo = true;
@@ -385,9 +391,17 @@ static void al_elegir_fila(uint16_t fila)
         return;
     }
     int red = fila - filas_estado;
-    if (red < 0 || red >= num_redes) {
+    if (red == 0) {
+        hal_red_configurar();
+        nav_atras();
         return;
     }
+    if (red == 1) {
+        al_refrescar(NULL);
+        return;
+    }
+    red -= 2;
+    if (red < 0 || red >= num_redes) return;
     Red *r = &redes[red];
     copiar_bytes(r->ssid, ssid_elegida, sizeof(ssid_elegida));
     elegida_abierta = r->abierta;
@@ -423,14 +437,6 @@ static void al_borrar_pantalla(lv_event_t *e)
     teclado = NULL;
 }
 
-/* Кнопка Wi-Fi в шапке: старый способ, портал с QR-кодом для телефона */
-static void al_portal(lv_event_t *e)
-{
-    (void)e;
-    hal_red_configurar();
-    nav_atras();  /* слой портала откроется поверх */
-}
-
 lv_obj_t *pantalla_red(void)
 {
     pantalla_actual = comun_pantalla();
@@ -445,11 +451,7 @@ lv_obj_t *pantalla_red(void)
     teclado_visible = false;
     ssid_elegida[0] = '\0';
 
-    lv_obj_t *cabecera = comun_cabecera(pantalla_actual, TR("Wi-Fi", "Wi-Fi"), true, NULL);
-    lv_obj_t *boton_portal = comun_boton_cabecera(cabecera, LV_SYMBOL_WIFI, al_portal);
-    lv_obj_align(boton_portal, LV_ALIGN_RIGHT_MID, -88, 0);
-    lv_obj_t *refrescar = comun_boton_cabecera(cabecera, LV_SYMBOL_REFRESH, al_refrescar);
-    lv_obj_align(refrescar, LV_ALIGN_RIGHT_MID, -44, 0);
+    comun_cabecera(pantalla_actual, TR("Wi-Fi", "Wi-Fi"), true, NULL);
 
     escaneando = true;
     hal_red_scan();
