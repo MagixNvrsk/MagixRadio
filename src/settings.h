@@ -64,6 +64,8 @@ typedef struct {
      * (some providers return a distant city); true: the city selected by the user. */
     bool ubicacion_fija;
     char ciudad[40];
+    char codigo_pais[3];    /* IANA country code for the selected city/IP region */
+    bool horario_verano;    /* apply the POSIX daylight-saving transition rules */
     float latitud, longitud;
 } Ajustes;
 
