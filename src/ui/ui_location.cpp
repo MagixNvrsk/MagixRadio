@@ -250,11 +250,15 @@ static void buscar(void)
         return;  /* ya hay una búsqueda en marcha */
     }
     const char *texto = lv_textarea_get_text(campo);
+    size_t caracteres = 0;
+    for (const unsigned char *p = (const unsigned char *)texto; *p; ++p) {
+        if (*p != ' ' && *p != '\\t' && (*p & 0xC0) != 0x80) caracteres++;
+    }
+    if (caracteres < 2) {
+        return;  /* el geocodificador pide al menos dos caracteres */
+    }
     char nombre[220];
     codificar_nombre_url(texto, nombre, sizeof(nombre));
-    if (strlen(nombre) < 2) {
-        return;  /* el geocodificador pide al menos dos letras */
-    }
     snprintf(url_busqueda, sizeof(url_busqueda),
              "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=%d&language=%s&format=json", nombre,
              MAX_CIUDADES, language_ru ? "ru" : "en");
