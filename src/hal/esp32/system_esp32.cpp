@@ -7,6 +7,8 @@
 #include <Arduino.h>
 #include <esp_random.h>
 #include <time.h>
+#include <string.h>
+#include <stdlib.h>
 
 bool hal_hora(int *hora, int *minuto)
 {
