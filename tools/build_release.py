@@ -55,7 +55,7 @@ BOARDS = {
 def firmware_version():
     """Generate a unique, monotonically increasing firmware build version."""
     text = (ROOT / "include" / "brand.h").read_text(encoding="utf-8")
-    base = re.search(r'BRAND_BASE_VERSION\\s+"v?([^"]+)"', text).group(1)
+    base = re.search(r'BRAND_BASE_VERSION\s+"v?([^"]+)"', text).group(1)
 
     # GitHub run numbers are normally monotonic only within one workflow.
     # Also inspect the last published manifest so a workflow rename/reset or
@@ -65,7 +65,7 @@ def firmware_version():
     if manifest_path.exists():
         try:
             previous_version = json.loads(manifest_path.read_text(encoding="utf-8")).get("version", "")
-            match = re.search(r"_M(\\d+)$", previous_version)
+            match = re.search(r"_M(\d+)$", previous_version)
             if match:
                 previous_number = int(match.group(1))
         except (OSError, ValueError, TypeError):
