@@ -87,7 +87,7 @@ static uint8_t envolvente_espectro_pleer;
 
 #ifdef RADIO_ESP32
 #define PORTADA_LADO 112
-#define PORTADA_MAX_JPEG (256U * 1024U)
+#define PORTADA_MAX_JPEG (512U * 1024U)
 
 static portMUX_TYPE portada_mux = portMUX_INITIALIZER_UNLOCKED;
 static uint16_t *portada_pendiente = NULL;
@@ -124,7 +124,11 @@ static void publicar_portada(uint16_t *nueva)
 /* ESP32-audioI2S entrega la posición y el tamaño del frame APIC dentro del ID3. */
 void audio_id3image(File &archivo, const size_t pos, const size_t size)
 {
-    if (size < 16 || size > PORTADA_MAX_JPEG) return;
+    printf("[cover] APIC callback pos=%u size=%u\\n", (unsigned)pos, (unsigned)size);
+    if (size < 16 || size > PORTADA_MAX_JPEG) {
+        printf("[cover] unsupported APIC size\\n");
+        return;
+    }
     const uint32_t posicion_anterior = archivo.position();
     if (!archivo.seek(pos)) return;
 
@@ -136,10 +140,9 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     int c;
     while (n < sizeof(mime) - 1 && (c = archivo.read()) > 0) mime[n++] = (char)c;
     mime[n] = '\0';
-    if (strcmp(mime, "image/jpeg") != 0 && strcmp(mime, "image/jpg") != 0) {
-        archivo.seek(posicion_anterior);
-        return;
-    }
+    /* MIME is advisory: some encoders use a non-standard value even when
+     * the payload is a JPEG. Validate the actual SOI marker below instead. */
+    printf("[cover] MIME=%s encoding=%d\\n", mime, encoding);
 
     if (archivo.read() < 0) { archivo.seek(posicion_anterior); return; } // tipo de imagen
     if (encoding == 1 || encoding == 2) {
@@ -174,6 +177,8 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     const size_t leidos = archivo.read(jpg, image_size);
     archivo.seek(posicion_anterior);
     if (leidos != image_size || jpg[0] != 0xFF || jpg[1] != 0xD8) {
+        printf("[cover] payload is not a complete JPEG (read=%u expected=%u)\\n",
+               (unsigned)leidos, (unsigned)image_size);
         free(jpg);
         return;
     }
@@ -187,6 +192,7 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     /* El objeto contiene tablas grandes: estático para no agotar la pila de audio (8 KB). */
     static JPEGDEC decoder;
     if (!decoder.openRAM(jpg, (int)image_size, dibujar_portada_jpeg)) {
+        printf("[cover] JPEGDEC openRAM failed\\n");
         free(pixels);
         free(jpg);
         return;
@@ -208,8 +214,13 @@ void audio_id3image(File &archivo, const size_t pos, const size_t size)
     bool ok = decoder.decode(0, 0, options) == 1;
     decoder.close();
     free(jpg);
-    if (ok) publicar_portada(pixels);
-    else free(pixels);
+    if (ok) {
+        printf("[cover] JPEG decoded successfully\\n");
+        publicar_portada(pixels);
+    } else {
+        printf("[cover] JPEGDEC decode failed\\n");
+        free(pixels);
+    }
 }
 #endif
 
@@ -339,6 +350,19 @@ static void al_volver_explorador(lv_event_t *e)
     (void)e;
     modo_pleer = false;
     crear_interfaz();
+}
+
+void ui_archivos_cancelar_reproduccion(void)
+{
+    /* Video playback intentionally stops background music. Clear the watcher
+     * state before queuing audio_parar(), otherwise it mistakes this stop for
+     * end-of-track and starts the next MP3 in the background. */
+    pedida_repro = false;
+    reproducida = -1;
+    fallo_repro = false;
+    audio_parar();
+    ajustes_recordar_parada();
+    limpiar_portada();
 }
 
 bool ui_archivos_home(void)
