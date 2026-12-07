@@ -1351,6 +1351,30 @@ static void media_restore_last_path(bool videos)
     }
 }
 
+/* Resolve the saved media file in the restored folder without building a
+ * browser first. Direct player entry can then open the exact file immediately. */
+static int media_find_saved_index(bool videos)
+{
+    const char *saved_name = videos ? ultimo_video_nombre : ultima_foto_nombre;
+    if (saved_name[0] == '\0') return -1;
+
+    count = hal_sd_medias(directory, names, types, MEDIA_MAX);
+    if (count <= 0) return -1;
+
+    display_count = 0;
+    const uint8_t wanted = videos ? HAL_SD_AVI : HAL_SD_JPEG;
+    int found = -1;
+    for (int i = 0; i < count; ++i) {
+        if (types[i] == HAL_SD_CARPETA || types[i] == wanted) {
+            display_map[display_count++] = (uint8_t)i;
+        }
+        if (types[i] == wanted && strcmp(names[i], saved_name) == 0) {
+            found = i;
+        }
+    }
+    return found;
+}
+
 static lv_obj_t *media_screen(bool videos)
 {
     video_mode = videos;
@@ -1390,6 +1414,20 @@ static lv_obj_t *media_screen(bool videos)
         else if (i != 0) lv_obj_add_state(button, LV_STATE_DISABLED);
     }
     media_volume_controls(screen);
+
+    /* Restore and immediately show the last selected file on direct entry.
+     * If it was removed from the SD card, keep the normal empty player screen. */
+    const char *saved = videos ? ajustes.ultimo_video : ajustes.ultima_foto;
+    if (saved[0] != '\0') {
+        int last_index = media_find_saved_index(videos);
+        if (last_index >= 0) {
+            construir_desde_menu = true;
+            if (videos) video_open(last_index);
+            else photo_open(last_index);
+            construir_desde_menu = false;
+            return screen;
+        }
+    }
     return screen;
 }
 
