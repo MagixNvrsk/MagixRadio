@@ -52,7 +52,17 @@ static void actualizar_fecha_hora(lv_timer_t *t)
 static void al_pulsar_inicio(lv_event_t *e)
 {
     (void)e;
-    nav_reiniciar();
+    /* Settings pages are opened over the current screen. Their Home button
+     * should close the current page and reveal the screen underneath, not
+     * reset the navigation stack to the world map. */
+    if (nav_actual_es(PANT_HORAS) || nav_actual_es(PANT_ALARMAS) ||
+        nav_actual_es(PANT_ALARMA) || nav_actual_es(PANT_ALARMA_SONIDO) ||
+        nav_actual_es(PANT_UBICACION) || nav_actual_es(PANT_ACTUALIZAR) ||
+        nav_actual_es(PANT_RED)) {
+        nav_atras();
+    } else {
+        nav_reiniciar();
+    }
 }
 
 static void al_pulsar_ajustes_inicio(lv_event_t *e)
