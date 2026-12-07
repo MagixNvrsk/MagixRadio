@@ -29,10 +29,16 @@ static void al_radio(lv_event_t *e)
         nav.sonando = nav.emisora;
         nav.hay_sonando = !audio_modo_archivo() &&
             (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO);
-        nav_ir(PANT_SONANDO);
     } else {
-        nav_ir(PANT_MUNDO);
+        memset(&nav.emisora, 0, sizeof(nav.emisora));
+        memset(&nav.pais, 0, sizeof(nav.pais));
+        memset(&nav.sonando, 0, sizeof(nav.sonando));
+        nav.aleatoria = false;
+        nav.hay_sonando = false;
     }
+    /* Радио всегда открывается плеером. Если станция ещё не выбрана,
+     * экран остаётся пустым до нажатия «Обзор». */
+    nav_ir(PANT_SONANDO);
 }
 
 static void al_pleer(lv_event_t *e)
