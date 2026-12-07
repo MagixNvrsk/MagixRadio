@@ -56,6 +56,18 @@ bool hal_hora_en(const char *regla, int *hora, int *minuto)
     return true;
 }
 
+/* Apply a POSIX rule (for example, CET-1CEST,M3.5.0,M10.5.0/3).
+ * Unlike a fixed offset, this includes seasonal transitions. */
+void hal_zona_horaria_regla(const char *regla)
+{
+    if (regla == NULL || regla[0] == '\0') return;
+    const char *actual = getenv("TZ");
+    if (actual != NULL && strcmp(actual, regla) == 0) return;
+    setenv("TZ", regla, 1);
+    tzset();
+    Serial.printf("Zona horaria POSIX: %s\\n", regla);
+}
+
 /* La zona horaria en formato POSIX lleva el signo al revés: UTC+1 es
  * «UTC-1». Con los minutos para zonas como la India (UTC+5:30). */
 void hal_zona_horaria(int segundos)
