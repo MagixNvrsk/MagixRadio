@@ -701,6 +701,7 @@ static void video_frame_cb(lv_timer_t *timer)
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+        audio_parar();
         return;
     }
     if (!video_decode(jpeg, jpeg_size)) {
@@ -711,6 +712,7 @@ static void video_frame_cb(lv_timer_t *timer)
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
         }
         if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
+        audio_parar();
         return;
     }
     if (video_progress != NULL && video_info.total_frames > 0 &&
@@ -734,6 +736,8 @@ static void video_stop_event(lv_event_t *e)
 {
     (void)e;
     video_playing = false;
+    audio_parar();
+    video_audio_available = false;
     video_set_play_icon();
     if (video_frame_timer != NULL) lv_timer_pause(video_frame_timer);
     video_show_controls();
@@ -760,6 +764,10 @@ static void video_seek_event(lv_event_t *e)
     if (value > 1000) value = 1000;
     uint32_t frame = (uint32_t)value * (video_info.total_frames - 1U) / 1000U;
     if (!avi_reader_seek_frame(frame)) return;
+    if (video_audio_available && video_info.frame_interval_us > 0) {
+        uint32_t seconds = (uint32_t)(((uint64_t)frame * video_info.frame_interval_us) / 1000000ULL);
+        audio_seek((int)seconds);
+    }
 
     /* Если видео на паузе, сразу показать выбранный кадр, не запуская таймер. */
     if (!video_playing) {
@@ -774,6 +782,9 @@ static void video_toggle_event(lv_event_t *e)
 {
     (void)e;
     video_playing = !video_playing;
+    if (video_audio_available && audio_modo_archivo()) {
+        audio_pausa();
+    }
     video_set_play_icon();
     if (video_frame_timer != NULL) {
         if (video_playing) lv_timer_resume(video_frame_timer);
