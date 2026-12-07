@@ -29,6 +29,18 @@ static void empezar(void)
 {
     nav_ir(PANT_MENU);
 
+    /* Never enter a reboot loop by restoring audio after a panic/watchdog. */
+    Reinicios reinicio = {};
+    hal_reinicios(&reinicio);
+    if (!strcmp(reinicio.motivo, "panic") ||
+        !strcmp(reinicio.motivo, "int wdt") ||
+        !strcmp(reinicio.motivo, "task wdt") ||
+        !strcmp(reinicio.motivo, "wdt")) {
+        printf("[boot] unexpected reset detected; skipping playback resume\\n");
+        ajustes_recordar_parada();
+        return;
+    }
+
     if (!ajustes.reanudar || !ajustes.sonaba) {
         printf("[boot] playback resume disabled/stopped; opening Home\n");
         return;
