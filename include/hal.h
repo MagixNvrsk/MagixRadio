@@ -46,6 +46,8 @@ bool hal_fecha(int *anio, int *mes, int *dia, int *dia_semana);
 void hal_zona_horaria(int segundos);
 /* Apply a complete POSIX timezone rule, including automatic DST transitions. */
 void hal_zona_horaria_regla(const char *regla);
+/* Restore the last POSIX rule after the SNTP library reinitializes TZ. */
+void hal_zona_horaria_restaurar(void);
 
 /* Hora en otra zona (regla POSIX, como las de zonas.h). false si aún no se
  * sabe la hora o en el simulador. */
