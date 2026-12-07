@@ -478,7 +478,7 @@ static void tarea_audio(void *parametro)
 
         if (cambiar_pausa_pcm && pcm_activo) {
             pcm_pausado = pausar_pcm;
-            if (pcm_pausado) i2s_zero_dma_buffer(I2S_NUM_0);
+            if (pcm_pausado) i2s_zero_dma_buffer((i2s_port_t)audio->getI2sPort());
         }
         if (tono && !crear_libreria()) {
             estado = AUDIO_ERROR;
@@ -615,10 +615,17 @@ static void tarea_audio(void *parametro)
                         muestras * 2U * sizeof(int16_t), &escritos, portMAX_DELAY);
                     if (salida_pcm == ESP_OK && escritos == muestras * 2U * sizeof(int16_t)) {
                         /* The video clock advances only after DMA has played this block. */
-                        if (i2s_wait_tx_done(puerto_pcm, portMAX_DELAY) == ESP_OK) {
+                        esp_err_t espera_pcm = i2s_wait_tx_done(puerto_pcm, portMAX_DELAY);
+                        if (espera_pcm == ESP_OK) {
                             pcm_muestras_escritas += (uint32_t)muestras;
+                            pcm_muestras_pendientes -= (uint32_t)muestras;
+                        } else {
+                            pcm_muestras_pendientes = 0;
+                            pcm_activo = false;
+                            estado = AUDIO_ERROR;
+                            amplificador(false);
+                            Serial.printf("[audio][PCM] error esperando I2S: %d\\n", (int)espera_pcm);
                         }
-                        pcm_muestras_pendientes -= (uint32_t)muestras;
                     } else {
                         pcm_muestras_pendientes = 0;
                         pcm_activo = false;
