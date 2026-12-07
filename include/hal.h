@@ -215,6 +215,8 @@ void hal_archivo_cerrar(HalArchivo *archivo);
 bool hal_sd_presente(void);
 /* Find the first supported media file recursively, returning an absolute SD path. */
 bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam);
+/* Collect JPEG photo paths from the SD root and all subfolders (up to max). */
+int hal_sd_fotos(char rutas[][160], int max);
 
 /* Lee un archivo de la SD. NULL si no hay tarjeta o no existe. Liberar con free(). */
 uint8_t *hal_sd_leer(const char *ruta, size_t *tam);

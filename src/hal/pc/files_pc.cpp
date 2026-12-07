@@ -293,6 +293,47 @@ bool hal_sd_buscar_primero(uint8_t tipo, char *ruta, size_t tam)
     return buscar_primero_rec_pc("", tipo, ruta, tam, 0);
 }
 
+static void recopilar_fotos_rec_pc(const char *dir, char rutas[][160], int max,
+                                   int *cantidad, uint8_t profundidad)
+{
+    if (profundidad > 5 || *cantidad >= max) return;
+    char nombres[96][72];
+    uint8_t tipos[96];
+    int n = hal_sd_medias(dir, nombres, tipos, 96);
+    if (n <= 0) return;
+    for (int i = 0; i < n && *cantidad < max; ++i) {
+        char relativa[192];
+        if (dir == NULL || dir[0] == '\0')
+            snprintf(relativa, sizeof(relativa), "%s", nombres[i]);
+        else
+            snprintf(relativa, sizeof(relativa), "%s/%s", dir, nombres[i]);
+        if (tipos[i] == HAL_SD_CARPETA) {
+            recopilar_fotos_rec_pc(relativa, rutas, max, cantidad, profundidad + 1);
+        } else if (tipos[i] == HAL_SD_JPEG) {
+            snprintf(rutas[*cantidad], 160, "/%s", relativa);
+            (*cantidad)++;
+        }
+    }
+}
+
+int hal_sd_fotos(char rutas[][160], int max)
+{
+    if (rutas == NULL || max <= 0 || !hal_sd_presente()) return 0;
+    int cantidad = 0;
+    recopilar_fotos_rec_pc("", rutas, max, &cantidad, 0);
+    for (int i = 1; i < cantidad; ++i) {
+        char actual[160];
+        strcpy(actual, rutas[i]);
+        int j = i - 1;
+        while (j >= 0 && compare_nocase_pc(rutas[j], actual) > 0) {
+            strcpy(rutas[j + 1], rutas[j]);
+            --j;
+        }
+        strcpy(rutas[j + 1], actual);
+    }
+    return cantidad;
+}
+
 void hal_sd_ruta(const char *dir, const char *nombre, char *destino, size_t tam)
 {
     const char *directorio = dir == NULL ? "" : dir;
