@@ -343,6 +343,7 @@ static void photo_back_event(lv_event_t *e)
 
 /* ---------- MJPEG video preview ---------- */
 static lv_obj_t *video_image;
+static lv_obj_t *video_viewer;
 static lv_obj_t *video_status;
 static lv_obj_t *video_controls;
 static lv_obj_t *video_play_button;
@@ -400,9 +401,8 @@ static void video_hide_controls_cb(lv_timer_t *timer)
     if (video_hide_timer != NULL) lv_timer_pause(video_hide_timer);
 }
 
-static void video_screen_deleted(lv_event_t *e)
+static void video_release_resources(void)
 {
-    (void)e;
     if (video_frame_timer != NULL) {
         lv_timer_del(video_frame_timer);
         video_frame_timer = NULL;
@@ -413,17 +413,24 @@ static void video_screen_deleted(lv_event_t *e)
     }
     avi_reader_close();
     if (video_image != NULL) lv_img_set_src(video_image, NULL);
+    if (video_pixels != NULL) {
+        free(video_pixels);
+        video_pixels = NULL;
+    }
     video_image = NULL;
     video_status = NULL;
     video_controls = NULL;
     video_play_button = NULL;
     video_progress = NULL;
-    if (video_pixels != NULL) {
-        free(video_pixels);
-        video_pixels = NULL;
-    }
     memset(&video_desc, 0, sizeof(video_desc));
     video_playing = false;
+}
+
+static void video_screen_deleted(lv_event_t *e)
+{
+    if (e != NULL && lv_event_get_target(e) != video_viewer) return;
+    video_release_resources();
+    video_viewer = NULL;
 }
 
 static bool video_decode(const uint8_t *jpeg, size_t jpeg_size)
@@ -592,6 +599,7 @@ static void video_back_event(lv_event_t *e)
 
 static void video_open(int file_index)
 {
+    if (video_viewer != NULL) video_release_resources();
     list = NULL;
     hint = NULL;
     video_image = NULL;
@@ -611,6 +619,7 @@ static void video_open(int file_index)
 
     lv_obj_t *viewer = comun_pantalla();
     screen = viewer;
+    video_viewer = viewer;
     comun_cabecera(viewer, TR("Video", "Видео"), false, &title);
 
     video_image = lv_img_create(viewer);
