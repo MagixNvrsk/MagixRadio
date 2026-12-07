@@ -42,6 +42,7 @@ static lv_timer_t *temporizador_mantener;
 static lv_obj_t *etiqueta_reloj;
 static lv_timer_t *temporizador_reloj;
 
+static void al_pedir_reset(lv_event_t *e);
 
 static void boton_modo_personalizado(lv_obj_t *padre)
 {
