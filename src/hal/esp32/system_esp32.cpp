@@ -74,7 +74,7 @@ void hal_zona_horaria_restaurar(void)
     if (actual != NULL && strcmp(actual, regla_zona_guardada) == 0) return;
     setenv("TZ", regla_zona_guardada, 1);
     tzset();
-    Serial.printf("Zona horaria POSIX: %s\\n", regla_zona_guardada);
+    Serial.printf("Zona horaria POSIX: %s\n", regla_zona_guardada);
 }
 
 /* La zona horaria en formato POSIX lleva el signo al revés: UTC+1 es
