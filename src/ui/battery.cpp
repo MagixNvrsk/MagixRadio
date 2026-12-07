@@ -57,10 +57,10 @@ typedef enum { WIFI_BIEN, WIFI_DEBIL, WIFI_SIN } NivelWifi;
 
 static lv_obj_t *icono;       /* batería */
 static lv_obj_t *icono_wifi;
-static BatteryLevel nivel = BAT_LEVEL_FULL;  /* nivel actual, para no actualizar si no cambia */
+static BatteryLevel nivel = BAT_LEVEL_EMPTY;  /* nivel actual, para no actualizar si no cambia */
 static bool conectada = true;           /* hay batería (interruptor encendido) */
 static bool interruptor_apagado = false; /* se ve la batería con la ✕ */
-static NivelWifi nivel_wifi = WIFI_BIEN;
+static NivelWifi nivel_wifi = WIFI_SIN;
 static lv_coord_t ancho_reserva = 0;
 static void (*aviso_cambio)(void) = NULL;
 
@@ -180,6 +180,7 @@ void bateria_iniciar(void)
 {
     icono = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono, &radio_20, 0);
+    lv_obj_set_style_text_color(icono, lv_color_hex(COLOR_VERDE), 0);
     lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, PANTALLA_ALTO - 24);
     lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
 
