@@ -66,7 +66,7 @@ typedef struct {
     char ciudad[40];
     char codigo_pais[3];    /* IANA country code for the selected city/IP region */
     bool horario_verano;    /* apply the POSIX daylight-saving transition rules */
-    bool заставка_фото;    /* sleep screen cycles through JPEG photos on the SD card */
+    bool zastavka_foto;    /* sleep screen cycles through JPEG photos on the SD card */
     float latitud, longitud;
 } Ajustes;
 
