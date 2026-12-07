@@ -67,6 +67,7 @@ static lv_obj_t *btn_explorador;     /* шапка: плеер → провод�
 static lv_obj_t *btn_play_pleer;     /* большая кнопка воспроизведения */
 static lv_obj_t *icono_pausa_pleer;  /* надпись на ней */
 static lv_obj_t *et_pleer_nombre;
+static lv_obj_t *et_pleer_vacio;
 static lv_obj_t *marco_portada;
 static lv_obj_t *img_portada;
 static lv_obj_t *icono_portada;
@@ -289,6 +290,7 @@ static void al_borrar_pantalla(lv_event_t *e)
     btn_play_pleer = NULL;
     icono_pausa_pleer = NULL;
     et_pleer_nombre = NULL;
+    et_pleer_vacio = NULL;
     marco_portada = NULL;
     img_portada = NULL;
     icono_portada = NULL;
@@ -534,12 +536,12 @@ static void crear_panel(void)
 static void colocar_volumen(void)
 {
     reserva_volumen = 0;
-    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, 8, 193);
+    if (icono_volumen != NULL) lv_obj_set_pos(icono_volumen, 36, 212);
     if (slider_volumen != NULL) {
-        lv_obj_set_pos(slider_volumen, 38, 201);
-        lv_obj_set_size(slider_volumen, PANTALLA_ANCHO - 82, 8);
+        lv_obj_set_pos(slider_volumen, 64, 220);
+        lv_obj_set_size(slider_volumen, PANTALLA_ANCHO - 142, 8);
     }
-    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 193);
+    if (etiqueta_volumen != NULL) lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 70, 212);
 }
 
 /* Анализатор MP3: сглаженная огибающая без резкого мигания столбцов. */
@@ -595,13 +597,13 @@ static void crear_espectro_pleer(void)
 static void crear_pleer(void)
 {
     if (reproducida < 0 || reproducida >= num_entradas || tipos[reproducida] != FILA_MP3) {
-        lv_obj_t *mensaje = lv_label_create(pantalla_actual);
-        lv_label_set_text(mensaje, TR("Choose a track using Browse", "Выберите файл кнопкой обзора"));
-        lv_obj_set_width(mensaje, PANTALLA_ANCHO - 24);
-        lv_obj_set_style_text_font(mensaje, &radio_20, 0);
-        lv_obj_set_style_text_color(mensaje, lv_color_hex(COLOR_SECUNDARIO), 0);
-        lv_obj_set_style_text_align(mensaje, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_align(mensaje, LV_ALIGN_CENTER, 0, -28);
+        et_pleer_vacio = lv_label_create(pantalla_actual);
+        lv_label_set_text(et_pleer_vacio, TR("No track selected\\nTap Browse to choose a file", "Файл не выбран\\nНажмите обзор, чтобы выбрать"));
+        lv_obj_set_width(et_pleer_vacio, PANTALLA_ANCHO - 32);
+        lv_obj_set_style_text_font(et_pleer_vacio, &radio_14, 0);
+        lv_obj_set_style_text_color(et_pleer_vacio, lv_color_hex(COLOR_SECUNDARIO), 0);
+        lv_obj_set_style_text_align(et_pleer_vacio, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_align(et_pleer_vacio, LV_ALIGN_CENTER, 0, -28);
         const int xs[6] = {16, 66, 116, 166, 216, 266};
         lv_obj_t *sleep = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_14,
                                         "Zz", al_pulsar_dormir_pleer);
@@ -754,6 +756,13 @@ static void crear_interfaz(void)
     bool jugando = pedida_repro && (audio_archivo_sonando() || audio_en_pausa() ||
                                     audio_estado() == AUDIO_CONECTANDO);
     bool con_pleer = modo_pleer;
+
+    /* Удаляем подсказку пустого плеера при каждом перестроении экрана:
+     * иначе она оставалась поверх уже выбранного трека. */
+    if (et_pleer_vacio != NULL) {
+        lv_obj_del(et_pleer_vacio);
+        et_pleer_vacio = NULL;
+    }
 
     if (lista != NULL) {
         lv_obj_del(lista);
