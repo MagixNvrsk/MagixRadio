@@ -319,10 +319,23 @@ static void photo_next_event(lv_event_t *e)
     photo_next();
 }
 
+static void photo_sync_resume_state(void)
+{
+    if (photo_slideshow) {
+        ajustes_recordar_parada();
+        return;
+    }
+    EstadoAudio estado = audio_estado();
+    if (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO || audio_en_pausa()) {
+        ajustes_recordar_modo(audio_modo_archivo() ? 2 : 1);
+    }
+}
+
 static void photo_toggle_event(lv_event_t *e)
 {
     (void)e;
     photo_slideshow = !photo_slideshow;
+    photo_sync_resume_state();
     if (photo_play_button != NULL) {
         lv_obj_t *label = lv_obj_get_child(photo_play_button, 0);
         if (label != NULL) lv_label_set_text(label, photo_slideshow ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
@@ -341,6 +354,7 @@ static void photo_stop_event(lv_event_t *e)
 {
     (void)e;
     photo_slideshow = false;
+    photo_sync_resume_state();
     if (photo_play_button != NULL) {
         lv_obj_t *label = lv_obj_get_child(photo_play_button, 0);
         if (label != NULL) lv_label_set_text(label, LV_SYMBOL_PLAY);
