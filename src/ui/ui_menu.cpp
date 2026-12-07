@@ -20,20 +20,21 @@ static lv_obj_t *pantalla_actual;
 static void al_radio(lv_event_t *e)
 {
     (void)e;
-    if (ajustes.hay_ultima) {
+    /* Restore the saved station only when no country or station has been
+     * selected during this session. A newly selected country takes priority. */
+    if (nav.emisora.url[0] == '\0' && nav.pais.codigo[0] == '\0' && ajustes.hay_ultima) {
         nav.emisora = ajustes.ultima.emisora;
-        memset(&nav.pais, 0, sizeof(nav.pais));
         strncpy(nav.pais.codigo, ajustes.ultima.pais, sizeof(nav.pais.codigo) - 1);
         strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
-        nav.aleatoria = false;
+    }
+
+    nav.aleatoria = false;
+    if (nav.emisora.url[0] != '\0') {
         nav.sonando = nav.emisora;
         nav.hay_sonando = !audio_modo_archivo() &&
             (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO);
     } else {
-        memset(&nav.emisora, 0, sizeof(nav.emisora));
-        /* Страну, выбранную в текущем сеансе, сохраняем даже без станции. */
         memset(&nav.sonando, 0, sizeof(nav.sonando));
-        nav.aleatoria = false;
         nav.hay_sonando = false;
     }
     /* Радио всегда открывается плеером. Если станция ещё не выбрана,

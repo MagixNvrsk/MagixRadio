@@ -8,6 +8,7 @@
 #include "hal.h"
 
 #include <lvgl.h>
+#include <string.h>
 #include <stdio.h>
 
 static ListaPaises paises;
@@ -15,6 +16,14 @@ static ListaPaises paises;
 static void al_elegir(uint16_t fila)
 {
     nav.pais = paises.paises[fila];
+    memset(&nav.emisora, 0, sizeof(nav.emisora));
+    memset(&nav.sonando, 0, sizeof(nav.sonando));
+    nav.hay_sonando = false;
+    nav.aleatoria = false;
+    if (!audio_modo_archivo() &&
+        (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO)) {
+        audio_parar();
+    }
     nav_ir(PANT_EMISORAS);
 }
 

@@ -11,6 +11,7 @@
 #include "language.h"
 
 #include <lvgl.h>
+#include <string.h>
 
 static Mapa mapa_region;
 static ListaPaises paises;
@@ -53,6 +54,14 @@ static void al_tocar_mapa(lv_event_t *e)
         const Pais *pais = pais_bajo_dedo();
         if (pais != NULL && pais->emisoras > 0) {
             nav.pais = *pais;
+            memset(&nav.emisora, 0, sizeof(nav.emisora));
+            memset(&nav.sonando, 0, sizeof(nav.sonando));
+            nav.hay_sonando = false;
+            nav.aleatoria = false;
+            if (!audio_modo_archivo() &&
+                (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO)) {
+                audio_parar();
+            }
             nav_ir(PANT_EMISORAS);
         } else {
             mapa_resaltar(&mapa_region, 0, img_region);
