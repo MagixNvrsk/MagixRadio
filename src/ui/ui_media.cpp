@@ -824,6 +824,12 @@ static void media_load(void)
         : TR("JPEG photos · 4 s slideshow", "JPEG · слайд-шоу 4 с"));
 }
 
+static void media_sleep_event(lv_event_t *e)
+{
+    (void)e;
+    alarmas_dormir_cambiar();
+}
+
 static void media_browse_event(lv_event_t *e)
 {
     (void)e;
