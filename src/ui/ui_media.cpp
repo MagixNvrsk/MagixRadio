@@ -750,6 +750,8 @@ static void video_finish(void)
     video_playing = false;
     video_end_pending = false;
     video_frame_pending = false;
+    video_pending_has_pcm = false;
+    video_pending_deadline_ms = 0;
     video_set_play_icon();
     if (video_status != NULL) {
         lv_label_set_text(video_status, TR("End of video", "Видео завершено"));
@@ -771,6 +773,8 @@ static void video_frame_cb(lv_timer_t *timer)
         audio_pcm_detener();
         video_audio_stopped = true;
         video_frame_pending = false;
+        video_pending_has_pcm = false;
+        video_pending_deadline_ms = 0;
         video_end_pending = false;
         video_audio_target_samples = 0;
         video_update_timer_period();
@@ -844,6 +848,8 @@ static void video_frame_cb(lv_timer_t *timer)
         audio_pcm_detener();
         video_audio_stopped = true;
         video_frame_pending = false;
+        video_pending_has_pcm = false;
+        video_pending_deadline_ms = 0;
         if (video_status != NULL) {
             lv_label_set_text(video_status, TR("Cannot decode MJPEG frame", "Не удалось декодировать MJPEG-кадр"));
             lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
@@ -924,6 +930,8 @@ static void video_seek_event(lv_event_t *e)
     if (!avi_reader_seek_frame(frame)) return;
     video_end_pending = false;
     video_frame_pending = false;
+    video_pending_has_pcm = false;
+    video_pending_deadline_ms = 0;
     video_audio_target_samples = 0;
     if (video_audio_available) {
         if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
@@ -967,6 +975,8 @@ static void video_toggle_event(lv_event_t *e)
             uint32_t frame = video_info.total_frames > 0
                 ? (uint32_t)value * (video_info.total_frames - 1U) / 1000U : 0;
             video_frame_pending = false;
+            video_pending_has_pcm = false;
+            video_pending_deadline_ms = 0;
             video_audio_target_samples = 0;
             if (avi_reader_seek_frame(frame)) {
                 const uint8_t *jpeg = NULL;
