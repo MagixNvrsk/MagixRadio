@@ -811,6 +811,10 @@ static void crear_interfaz(void)
 
     filas_extra = 1;
     comun_lista_agregar(lista, LV_SYMBOL_AUDIO, TR("Back to player", "Вернуться в плеер"), NULL, false);
+    if (dir_actual[0] != 0) {
+        comun_lista_agregar(lista, LV_SYMBOL_UP, TR("Up one folder", "На уровень выше"), NULL, false);
+        filas_extra++;
+    }
     if (fallo_repro) {
         comun_lista_agregar(lista, LV_SYMBOL_WARNING,
                             TR("Could not play that file", "Не удалось воспроизвести файл"), NULL, true);
@@ -910,6 +914,13 @@ static void al_elegir_fila(uint16_t fila)
     if (fila == 0) {
         modo_pleer = true;
         crear_interfaz();
+        return;
+    }
+    if (dir_actual[0] != 0 && fila == 1) {
+        char *corte = strrchr(dir_actual, '/');
+        if (corte != NULL) *corte = 0;
+        else dir_actual[0] = 0;
+        cargar_carpeta();
         return;
     }
     int i = fila - filas_extra;
