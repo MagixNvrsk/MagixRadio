@@ -30,6 +30,7 @@ static lv_obj_t *construir(Pantalla pantalla)
     case PANT_ARCHIVOS: return pantalla_archivos();
     case PANT_FOTOS: return pantalla_fotos();
     case PANT_VIDEOS: return pantalla_videos();
+    case PANT_HORAS: return pantalla_horas();
     case PANT_BUSCAR:   return pantalla_buscar();
     case PANT_GENERO:   return pantalla_genero();
     case PANT_MIS_EMISORAS: return pantalla_mis_emisoras();
