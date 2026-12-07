@@ -77,7 +77,7 @@ bool tiempo_zona_actualizar(void)
         }
         hal_zona_horaria_regla(regla);
         zona_aplicada = true;
-        printf("[hora] zona %s: %s\\n", codigo_pais, regla);
+        printf("[hora] zona %s: %s\n", codigo_pais, regla);
         return true;
     }
     return false;
