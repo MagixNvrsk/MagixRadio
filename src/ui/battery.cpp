@@ -60,6 +60,7 @@ static lv_obj_t *icono;       /* batería */
 static lv_obj_t *icono_wifi;
 static BatteryLevel nivel = BAT_LEVEL_EMPTY;  /* nivel actual, para no actualizar si no cambia */
 static bool conectada = true;           /* hay batería (interruptor encendido) */
+static bool indicadores_visibles = false;
 static bool interruptor_apagado = false; /* se ve la batería con la ✕ */
 static NivelWifi nivel_wifi = WIFI_SIN;
 static lv_coord_t ancho_reserva = 0;
@@ -125,7 +126,8 @@ static bool mirar_bateria(void)
         return true;
     }
 
-    lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
+    if (indicadores_visibles) lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(icono, simbolo(nivel));
     /* vacía en rojo, un nivel en amarillo y dos o más en verde */
     uint32_t color = COLOR_VERDE;
@@ -160,7 +162,8 @@ static bool mirar_wifi(void)
     printf("[wifi] %d dBm: %s\n", senal,
            nuevo == WIFI_BIEN ? "buena" : (nuevo == WIFI_DEBIL ? "débil" : "sin conexión"));
 
-    lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+    if (indicadores_visibles) lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_text_color(icono_wifi, lv_color_hex(nuevo == WIFI_BIEN ? COLOR_VERDE : (nuevo == WIFI_DEBIL ? 0xF2B84B : COLOR_ERROR)), 0);
     return true;
 }
@@ -221,8 +224,9 @@ void bateria_al_frente(bool frente)
 
 void bateria_mostrar(bool mostrar)
 {
+    indicadores_visibles = mostrar;
     if (icono != NULL) {
-        if (mostrar) lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
+        if (mostrar && !interruptor_apagado) lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
     }
     if (icono_wifi != NULL) {
