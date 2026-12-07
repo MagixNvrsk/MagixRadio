@@ -365,10 +365,10 @@ static void al_mover_volumen(lv_event_t *e)
 static void colocar_volumen(void)
 {
     /* Широкий регулятор на всю доступную ширину; таймер убран с экрана. */
-    lv_obj_set_pos(icono_volumen, 8, 193);
-    lv_obj_set_pos(barra_volumen, 38, 201);
-    lv_obj_set_width(barra_volumen, PANTALLA_ANCHO - 82);
-    lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 193);
+    lv_obj_set_pos(icono_volumen, 36, 212);
+    lv_obj_set_pos(barra_volumen, 64, 220);
+    lv_obj_set_width(barra_volumen, PANTALLA_ANCHO - 142);
+    lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 70, 212);
 }
 
 static void al_borrar(lv_event_t *e)
