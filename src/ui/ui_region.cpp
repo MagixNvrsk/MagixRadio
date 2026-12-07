@@ -81,7 +81,7 @@ lv_obj_t *pantalla_region(void)
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
     lv_obj_t *cabecera = comun_cabecera(pantalla, nav.region.nombre, true, &titulo);
-    comun_boton_cabecera(cabecera, LV_SYMBOL_LIST, al_pulsar_lista);
+
 
     if (!datos_cargar_paises(nav.region.id, &paises) ||
         !mapa_cargar(&mapa_region, nav.region.imagen, nav.region.zonas)) {
@@ -103,5 +103,14 @@ lv_obj_t *pantalla_region(void)
     lv_obj_set_pos(img_region, 0, ALTO_CABECERA);
     lv_obj_add_flag(img_region, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(img_region, al_tocar_mapa, LV_EVENT_ALL, NULL);
+    lv_obj_t *lista_btn = lv_btn_create(pantalla);
+    lv_obj_set_size(lista_btn, 36, 26);
+    lv_obj_set_pos(lista_btn, PANTALLA_ANCHO - 44, ALTO_CABECERA + 2);
+    lv_obj_set_style_radius(lista_btn, 7, 0);
+    lv_obj_set_style_bg_color(lista_btn, lv_color_hex(COLOR_CABECERA), 0);
+    lv_obj_set_style_border_width(lista_btn, 1, 0);
+    lv_obj_set_style_border_color(lista_btn, lv_color_hex(COLOR_ACENTO), 0);
+    lv_obj_add_event_cb(lista_btn, al_pulsar_lista, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(lista_btn), LV_SYMBOL_LIST);
     return pantalla;
 }
