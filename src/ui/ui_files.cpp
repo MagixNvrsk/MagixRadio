@@ -674,16 +674,16 @@ static void crear_pleer(void)
     lv_obj_set_pos(dormir, xs[0], 158);
     icono_dormir_pleer = lv_obj_get_child(dormir, 0);
     pintar_dormir_pleer();
-    lv_obj_t *prev = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_PREV, al_previo);
+    lv_obj_t *prev = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_PREV, al_previo);
     lv_obj_set_pos(prev, xs[1], 158);
-    btn_play_pleer = boton_redondo(pantalla_actual, 38, 38, COLOR_ACENTO, &radio_20, LV_SYMBOL_PAUSE, al_pausa_btn);
+    btn_play_pleer = boton_redondo(pantalla_actual, 36, 34, COLOR_ACENTO, &radio_20, LV_SYMBOL_PAUSE, al_pausa_btn);
     lv_obj_set_pos(btn_play_pleer, xs[2], 158);
     icono_pausa_pleer = lv_obj_get_child(btn_play_pleer, 0);
-    lv_obj_t *sig = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_NEXT, al_siguiente);
+    lv_obj_t *sig = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_NEXT, al_siguiente);
     lv_obj_set_pos(sig, xs[3], 158);
-    lv_obj_t *parada = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20, LV_SYMBOL_STOP, al_parar);
+    lv_obj_t *parada = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20, LV_SYMBOL_STOP, al_parar);
     lv_obj_set_pos(parada, xs[4], 158);
-    lv_obj_t *explorar = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_20,
+    lv_obj_t *explorar = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_20,
                                        ICONO_CARPETA, al_volver_explorador);
     lv_obj_set_pos(explorar, xs[5], 158);
 
