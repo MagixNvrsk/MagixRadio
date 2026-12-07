@@ -33,15 +33,15 @@
 #include "common.h"
 #include "hal.h"
 #include "settings.h"
+#include "nav.h"
 
 #include <lvgl.h>
 #include <stdio.h>
 #include <string.h>
 
 #define PERIODO_MS   5000  /* ms entre lecturas */
-#define MARGEN_X     8     /* margen desde el borde derecho */
-#define MARGEN_Y     3     /* franja superior de estado */
-#define ENTRE_ICONOS 6     /* separación entre la batería y la WiFi */
+#define MARGEN_X     8
+#define MARGEN_Y     4
 
 /* Lo que ocupan el icono de batería y su margen: lo que las pantallas
  * reservan (alto, y ancho si solo está la batería) */
@@ -87,21 +87,17 @@ static lv_coord_t ancho_texto(const char *texto)
     return lv_txt_get_width(texto, strlen(texto), &radio_20, 0, LV_TEXT_FLAG_NONE);
 }
 
-/* Indicadores en la esquina superior derecha; la franja inferior queda libre. */
+/* Постоянные индикаторы в нижних углах. */
+static void al_wifi(lv_event_t *e)
+{
+    (void)e;
+    nav_ir(PANT_RED);
+}
+
 static void colocar(void)
 {
-    bool hay_bateria = nivel != BAT_LEVEL_FULL || interruptor_apagado;
-    bool hay_wifi = nivel_wifi != WIFI_BIEN;
-    lv_coord_t derecha = PANTALLA_ANCHO - MARGEN_X;
-    if (hay_wifi) {
-        derecha -= ancho_texto(LV_SYMBOL_WIFI);
-        lv_obj_set_pos(icono_wifi, derecha, MARGEN_Y);
-    }
-    if (hay_bateria) {
-        derecha -= ancho_texto(texto_bateria());
-        if (hay_wifi) derecha -= ENTRE_ICONOS;
-        lv_obj_set_pos(icono, derecha, MARGEN_Y);
-    }
+    lv_obj_set_pos(icono_wifi, MARGEN_X, PANTALLA_ALTO - 24);
+    lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, PANTALLA_ALTO - 24);
     ancho_reserva = 0;
 }
 
@@ -127,11 +123,6 @@ static bool mirar_bateria(void)
         return true;
     }
 
-    /* sin batería, o cargada a tope: no se muestra nada */
-    if (nivel == BAT_LEVEL_FULL) {
-        lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
-        return true;
-    }
     lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(icono, simbolo(nivel));
     /* vacía en rojo, un nivel en amarillo y dos o más en verde */
@@ -167,12 +158,8 @@ static bool mirar_wifi(void)
     printf("[wifi] %d dBm: %s\n", senal,
            nuevo == WIFI_BIEN ? "buena" : (nuevo == WIFI_DEBIL ? "débil" : "sin conexión"));
 
-    if (nuevo == WIFI_BIEN) {
-        lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
-        return true;
-    }
     lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_style_text_color(icono_wifi, lv_color_hex(nuevo == WIFI_DEBIL ? COLOR_ACENTO : COLOR_ERROR), 0);
+    lv_obj_set_style_text_color(icono_wifi, lv_color_hex(nuevo == WIFI_BIEN ? COLOR_VERDE : (nuevo == WIFI_DEBIL ? 0xF2B84B : COLOR_ERROR)), 0);
     return true;
 }
 
@@ -193,13 +180,16 @@ void bateria_iniciar(void)
 {
     icono = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono, &radio_20, 0);
-    lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, MARGEN_Y);
-    lv_obj_add_flag(icono, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_pos(icono, PANTALLA_ANCHO - MARGEN_X - 24, PANTALLA_ALTO - 24);
+    lv_obj_clear_flag(icono, LV_OBJ_FLAG_HIDDEN);
 
     icono_wifi = lv_label_create(lv_layer_top());
     lv_obj_set_style_text_font(icono_wifi, &radio_20, 0);
     lv_label_set_text(icono_wifi, LV_SYMBOL_WIFI);
-    lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(icono_wifi, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(icono_wifi, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(icono_wifi, al_wifi, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_ext_click_area(icono_wifi, 8);
 
     lv_timer_create(mirar, PERIODO_MS, NULL);
     /* Primera lectura ya, para que las pantallas sepan si reservar. La WiFi
@@ -225,8 +215,7 @@ void bateria_al_frente(bool frente)
 
 bool bateria_hay(void)
 {
-    /* sin nada que avisar no hay icono que reservar */
-    return nivel != BAT_LEVEL_FULL || interruptor_apagado || nivel_wifi != WIFI_BIEN;
+    return true;
 }
 
 bool bateria_conectada(void)
@@ -236,7 +225,7 @@ bool bateria_conectada(void)
 
 lv_coord_t bateria_reserva(void)
 {
-    return bateria_hay() ? ALTO_RESERVA : 0;
+    return ALTO_RESERVA;
 }
 
 lv_coord_t bateria_reserva_ancho(void)
