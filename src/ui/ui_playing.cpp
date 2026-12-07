@@ -311,8 +311,16 @@ static void al_pulsar_stop(lv_event_t *e)
 static void al_pulsar_obzor(lv_event_t *e)
 {
     (void)e;
-    if (nav.pais.codigo[0] == 0 || strcmp(nav.pais.codigo, "MI") == 0) nav_ir(PANT_MUNDO);
-    else nav_ir_al_pais();
+    if (nav.pais.codigo[0] == 0) {
+        /* Пока страна не выбрана — открыть карту мира. */
+        nav_ir(PANT_MUNDO);
+    } else if (strcmp(nav.pais.codigo, "MI") == 0) {
+        /* Для режима «Мои станции» открываем именно его список. */
+        nav_ir(PANT_MIS_EMISORAS);
+    } else {
+        /* При выбранной стране сразу показываем список её радиостанций. */
+        nav_ir_al_pais();
+    }
 }
 
 static void al_pulsar_boton(lv_event_t *e)
