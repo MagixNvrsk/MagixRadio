@@ -2,12 +2,14 @@
 #include "hal.h"
 #include "language.h"
 #include "settings.h"
+#include "time_zones.h"
 
 #include <ArduinoJson.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define CADA_MS        (30UL * 60 * 1000)  /* download every 30 minutes */
 #define REINTENTO_MS   (2UL * 60 * 1000)   /* retry after 2 minutes on failure */
@@ -36,6 +38,8 @@ static bool primera = true;
  * or the city selected in Settings. */
 static float latitud, longitud;
 static bool hay_ubicacion;
+static char codigo_pais[3];
+static bool zona_aplicada;
 static volatile bool reubicar;     /* Changed in Settings: determine the location again. */
 
 static bool pedir_json(const char *url, JsonDocument &doc)
@@ -56,11 +60,13 @@ static bool ubicar(void)
         longitud = ajustes.longitud;
         strncpy(nuevo.ciudad, ajustes.ciudad, sizeof(nuevo.ciudad) - 1);
         nuevo.ciudad[sizeof(nuevo.ciudad) - 1] = '\0';
+        strncpy(codigo_pais, ajustes.codigo_pais, sizeof(codigo_pais) - 1);
+        codigo_pais[sizeof(codigo_pais) - 1] = '\0';
         hay_ubicacion = true;
         return true;
     }
     char url_ip[96];
-    snprintf(url_ip, sizeof(url_ip), "http://ip-api.com/json/?fields=status,city,lat,lon&lang=%s",
+    snprintf(url_ip, sizeof(url_ip), "http://ip-api.com/json/?fields=status,city,lat,lon,countryCode&lang=%s",
              language_ru ? "ru" : "en");
     JsonDocument doc;
     if (!pedir_json(url_ip, doc) ||
@@ -70,6 +76,8 @@ static bool ubicar(void)
     latitud = doc["lat"] | 0.0f;
     longitud = doc["lon"] | 0.0f;
     strncpy(nuevo.ciudad, doc["city"] | "", sizeof(nuevo.ciudad) - 1);
+    strncpy(codigo_pais, doc["countryCode"] | "", sizeof(codigo_pais) - 1);
+    codigo_pais[sizeof(codigo_pais) - 1] = '\0';
     hay_ubicacion = true;
     return true;
 }
@@ -144,6 +152,8 @@ static void descargar(void)
     if (reubicar) {
         reubicar = false;
         hay_ubicacion = false;
+        zona_aplicada = false;
+        codigo_pais[0] = '\0';
     }
     bool ok = (hay_ubicacion || ubicar()) && prever();
     if (ok) {
@@ -162,8 +172,23 @@ void tiempo_atender(void)
     if (hay_nuevo) {
         actual = nuevo;
         hay_nuevo = false;
-        hal_zona_horaria(zona_segundos);
         proxima_ms = hal_millis() + CADA_MS;
+    }
+    /* Apply the country timezone independently of weather availability. */
+    if (hay_ubicacion && !zona_aplicada && codigo_pais[0] != '\0') {
+        for (size_t i = 0; i < sizeof(ZONAS) / sizeof(ZONAS[0]); ++i) {
+            if (strcmp(ZONAS[i].codigo, codigo_pais) == 0) {
+                const char *regla = ZONAS[i].regla;
+                if (ZONAS[i].hasta != 0 && time(NULL) >= (time_t)ZONAS[i].hasta &&
+                    ZONAS[i].despues != NULL) {
+                    regla = ZONAS[i].despues;
+                }
+                hal_zona_horaria_regla(regla);
+                zona_aplicada = true;
+                printf("[hora] zona %s: %s\\n", codigo_pais, regla);
+                break;
+            }
+        }
     }
     if (descargando || hal_red_estado() != RED_CONECTADA) {
         return;
