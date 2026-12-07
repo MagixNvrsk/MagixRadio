@@ -56,6 +56,7 @@ static lv_obj_t *panel_pleer;        /* нижняя панель проводн
 static lv_obj_t *barra;
 static lv_obj_t *etiqueta_tiempo;
 static lv_obj_t *icono_pausa;        /* надпись на кнопке паузы проводника */
+static lv_obj_t *icono_dormir_panel;
 static lv_timer_t *vigilante;
 static int filas_extra;              /* служебные строки сверху списка */
 static char texto_tiempo[24];
@@ -404,11 +405,20 @@ static void al_buscar_posicion(lv_event_t *e)
 
 static void pintar_dormir_pleer(void)
 {
-    if (icono_dormir_pleer == NULL) return;
     int resto = alarmas_dormir_restante();
-    lv_label_set_text_fmt(icono_dormir_pleer, resto == 0 ? "Zz" : "%d", resto);
-    lv_obj_set_style_text_color(icono_dormir_pleer,
-        lv_color_hex(resto == 0 ? COLOR_SECUNDARIO : COLOR_ACENTO), 0);
+    const char *texto = resto == 0 ? "Zz" : NULL;
+    if (icono_dormir_pleer != NULL) {
+        if (texto != NULL) lv_label_set_text(icono_dormir_pleer, texto);
+        else lv_label_set_text_fmt(icono_dormir_pleer, "%d", resto);
+        lv_obj_set_style_text_color(icono_dormir_pleer,
+            lv_color_hex(resto == 0 ? COLOR_SECUNDARIO : COLOR_ACENTO), 0);
+    }
+    if (icono_dormir_panel != NULL) {
+        if (texto != NULL) lv_label_set_text(icono_dormir_panel, texto);
+        else lv_label_set_text_fmt(icono_dormir_panel, "%d", resto);
+        lv_obj_set_style_text_color(icono_dormir_panel,
+            lv_color_hex(resto == 0 ? COLOR_SECUNDARIO : COLOR_ACENTO), 0);
+    }
 }
 
 static void al_pulsar_dormir_pleer(lv_event_t *e)
@@ -513,6 +523,9 @@ static void crear_panel(void)
     boton_icono(panel_pleer, X_BOTONES[0], LV_SYMBOL_PREV, al_previo);
     lv_obj_t *pausa = boton_icono(panel_pleer, X_BOTONES[1], LV_SYMBOL_PAUSE, al_pausa_btn);
     icono_pausa = lv_obj_get_child(pausa, 0);
+    lv_obj_t *dormir = boton_icono(panel_pleer, 8, "Zz", al_pulsar_dormir_pleer);
+    icono_dormir_panel = lv_obj_get_child(dormir, 0);
+    pintar_dormir_pleer();
     boton_icono(panel_pleer, X_BOTONES[2], LV_SYMBOL_NEXT, al_siguiente);
     boton_icono(panel_pleer, X_BOTONES[3], LV_SYMBOL_STOP, al_parar);
 }
@@ -717,6 +730,7 @@ static void crear_interfaz(void)
         barra = NULL;
         etiqueta_tiempo = NULL;
         icono_pausa = NULL;
+        icono_dormir_panel = NULL;
         lv_obj_del(anterior);
     }
     if (marco_portada != NULL) {
