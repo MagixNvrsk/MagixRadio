@@ -54,7 +54,7 @@ static void al_ubicacion(lv_event_t *e)
     nav_ir(PANT_UBICACION);
 }
 
-static void al_borrar(lv_event_t *e)
+static void al_atras(lv_event_t *e)\n{\n    (void)e;\n    nav_atras();\n}\n\nstatic void al_borrar(lv_event_t *e)
 {
     (void)e;
     if (temporizador != NULL) {
@@ -86,8 +86,8 @@ static lv_obj_t *crear_boton(lv_obj_t *padre, const char *texto, lv_event_cb_t a
 lv_obj_t *pantalla_horas(void)
 {
     pantalla = comun_pantalla();
-    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Clock", "Часы"), true, NULL);
-    lv_obj_t *atras = comun_boton_cabecera(cabecera, LV_SYMBOL_LEFT, (lv_event_cb_t)nav_atras);
+    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Clock", "Часы"), false, NULL);
+    lv_obj_t *atras = comun_boton_cabecera(cabecera, LV_SYMBOL_LEFT, al_atras);
     (void)atras;
 
     lv_obj_t *titulo = lv_label_create(pantalla);
