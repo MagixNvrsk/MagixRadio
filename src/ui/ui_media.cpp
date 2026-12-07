@@ -748,6 +748,7 @@ static void video_open(int file_index)
     ultimo_video_dir[sizeof(ultimo_video_dir) - 1] = 0;
     strncpy(ultimo_video_nombre, names[file_index], sizeof(ultimo_video_nombre) - 1);
     ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
+    memset(&video_info, 0, sizeof(video_info));
     bool opened = avi_reader_open(path, &video_info);
 
     lv_obj_t *viewer = comun_pantalla();
@@ -816,6 +817,7 @@ static void video_open(int file_index)
                 TR("No readable MJPEG frames in this AVI", "В AVI не найдены читаемые MJPEG-кадры"));
         }
     } else {
+        lv_obj_add_state(video_progress, LV_STATE_DISABLED);
         lv_label_set_text(video_status,
             TR("Unsupported AVI: expected MJPEG video", "Неподдерживаемый AVI: нужен MJPEG"));
     }
