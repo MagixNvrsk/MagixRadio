@@ -45,6 +45,8 @@ void tiempo_atender(void);
 /* La ubicación cambió en Ajustes: olvida la anterior y descarga el tiempo
  * de la nueva en cuanto se pueda */
 void tiempo_reubicar(void);
+/* Reapply the selected country's timezone after changing the DST preference. */
+bool tiempo_zona_actualizar(void);
 
 /* Símbolo (de la fuente de iconos) y texto corto para un código WMO */
 const char *tiempo_icono(int codigo, bool de_dia);
