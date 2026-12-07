@@ -270,10 +270,10 @@ static void colocar_volumen(void);
 static void al_borrar_pantalla(lv_event_t *e)
 {
     (void)e;
-    if (vigilante != NULL) {
-        lv_timer_del(vigilante);
-        vigilante = NULL;
-    }
+    /* Keep the MP3 end-of-track watcher alive while another screen is
+     * displayed (notably the photo slideshow). It owns no screen objects
+     * after this callback, and is reused when the player is opened again.
+     */
     if (temporizador_espectro_pleer != NULL) {
         lv_timer_del(temporizador_espectro_pleer);
         temporizador_espectro_pleer = NULL;
@@ -300,6 +300,9 @@ static void al_borrar_pantalla(lv_event_t *e)
     slider_volumen = NULL;
     etiqueta_volumen = NULL;
     icono_volumen = NULL;
+    if (lv_event_get_target(e) == pantalla_actual) {
+        pantalla_actual = NULL;
+    }
 }
 
 /* Кнопка в шапке: из окна плеера — в проводник, из подпапки — выше,
@@ -1004,7 +1007,13 @@ static void vigilar(lv_timer_t *t)
             reproducida = -1;
             modo_pleer = false;
             ajustes_recordar_parada();
-            crear_interfaz();
+            /* Rebuild only when the music player is still the active screen.
+             * During slideshow playback the next-track logic must continue
+             * silently in the background without replacing the photo viewer.
+             */
+            if (pantalla_actual != NULL && lv_scr_act() == pantalla_actual) {
+                crear_interfaz();
+            }
         }
         return;
     }
@@ -1095,7 +1104,9 @@ lv_obj_t *pantalla_archivos(void)
         ui_archivos_reanudar(ajustes.ultimo_mp3);
     }
 
-    vigilante = lv_timer_create(vigilar, 300, NULL);
+    if (vigilante == NULL) {
+        vigilante = lv_timer_create(vigilar, 300, NULL);
+    }
     lv_obj_add_event_cb(pantalla_actual, al_borrar_pantalla, LV_EVENT_DELETE, NULL);
     return pantalla_actual;
 }
