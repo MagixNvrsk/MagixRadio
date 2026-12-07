@@ -889,7 +889,7 @@ const char *audio_titulo(void)
 
 bool audio_pcm_iniciar(uint32_t sample_rate)
 {
-    if (sample_rate != 22050) return false;
+    if (sample_rate != 22050 && sample_rate != 44100) return false;
     audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
