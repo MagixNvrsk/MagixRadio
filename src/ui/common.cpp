@@ -60,6 +60,18 @@ static void al_pulsar_inicio(lv_event_t *e)
         nav_actual_es(PANT_UBICACION) || nav_actual_es(PANT_ACTUALIZAR) ||
         nav_actual_es(PANT_RED)) {
         nav_atras();
+        return;
+    }
+
+    /* A file browser launched from a player must close back into that player.
+     * Use the navigation stack for the player itself; do not reset LVGL's
+     * screen stack from the Home event (that could race the audio UI timer). */
+    if (nav_actual_es(PANT_ARCHIVOS) && ui_archivos_home()) return;
+    if ((nav_actual_es(PANT_FOTOS) || nav_actual_es(PANT_VIDEOS)) && ui_media_home()) return;
+
+    if (nav_actual_es(PANT_SONANDO) || nav_actual_es(PANT_ARCHIVOS) ||
+        nav_actual_es(PANT_FOTOS) || nav_actual_es(PANT_VIDEOS)) {
+        nav_atras();
     } else {
         nav_reiniciar();
     }
