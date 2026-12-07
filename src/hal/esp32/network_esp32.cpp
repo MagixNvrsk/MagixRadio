@@ -186,6 +186,7 @@ static void al_evento_red(WiFiEvent_t evento, WiFiEventInfo_t info)
         /* Request UTC from SNTP. The application applies the saved POSIX
          * timezone independently, so reconnects never reset the user's zone. */
         configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+        hal_zona_horaria_restaurar();
         Serial.printf("NTP: sync requested (IP %s)\n", WiFi.localIP().toString().c_str());
     } else if (evento == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
         motivo_fallo = info.wifi_sta_disconnected.reason;
@@ -230,6 +231,7 @@ void red_iniciar(void)
     /* Configure SNTP before connecting; the GOT_IP event below also restarts
      * the request so a long Wi-Fi association cannot leave the clock stale. */
     configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+    hal_zona_horaria_restaurar();
 
     if (hay_wifi_guardada()) {
         conectar_guardada(false);
