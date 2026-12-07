@@ -782,7 +782,8 @@ void audio_iniciar(void)
 
     pinMode(PIN_AUDIO_EN, OUTPUT);
     amplificador(false);
-    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    /* MP3 decoding and Audio::loop() need more stack than the former 8 KB. */
+    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 16384, NULL, 2, NULL, 0);
     if (resultado != pdPASS) {
         xSemaphoreTake(cerrojo, portMAX_DELAY);
         tarea_audio_iniciada = false;
@@ -888,7 +889,7 @@ const char *audio_titulo(void)
 
 bool audio_pcm_iniciar(uint32_t sample_rate)
 {
-    if (sample_rate != 22050) return false;
+    if (sample_rate != 22050 && sample_rate != 44100) return false;
     audio_iniciar();
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);

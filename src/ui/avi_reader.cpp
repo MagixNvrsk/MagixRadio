@@ -105,7 +105,7 @@ static void scan_header(uint32_t start, uint32_t end, unsigned depth, int stream
                 info.audio_bits_per_sample = le16(wave + 14);
                 info.pcm_audio = format == 1 &&
                     info.audio_channels == 1 &&
-                    info.audio_sample_rate == 22050 &&
+                    (info.audio_sample_rate == 22050 || info.audio_sample_rate == 44100) &&
                     info.audio_bits_per_sample == 16 &&
                     info.audio_block_align == 2;
             } else if (stream_index == video_stream_index && size >= 20) {
