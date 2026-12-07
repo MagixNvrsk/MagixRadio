@@ -22,13 +22,15 @@
 static Imagen logo;
 static lv_timer_t *temporizador;
 
-/* Restore the last playback mode after the startup logo. */
+/* Always boot to Home. Restore audio in the background only; never
+ * restore the last player screen. Video and slideshow are intentionally not
+ * resumed after a reboot. */
 static void empezar(void)
 {
-    /* A deliberate stop, or disabled resume, always leads to Home. */
+    nav_ir(PANT_MENU);
+
     if (!ajustes.reanudar || !ajustes.sonaba) {
         printf("[boot] playback resume disabled/stopped; opening Home\n");
-        nav_ir(PANT_MENU);
         return;
     }
 
@@ -39,25 +41,21 @@ static void empezar(void)
         strncpy(nav.pais.nombre, ajustes.ultima.nombre_pais, sizeof(nav.pais.nombre) - 1);
         nav.aleatoria = false;
 
-        printf("[boot] restoring radio: %s\n", nav.emisora.nombre);
-        nav_ir(PANT_SONANDO);
+        printf("[boot] restoring radio in background: %s\n", nav.emisora.nombre);
         nav_reproducir();
         return;
     }
 
-    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\\0') {
-        printf("[boot] restoring MP3: %s\n", ajustes.ultimo_mp3);
-        nav_ir(PANT_ARCHIVOS);
-        if (ui_archivos_reanudar(ajustes.ultimo_mp3)) {
-            return;
-        }
-        printf("[boot] saved MP3 is unavailable; returning to Home\n");
-        nav_reiniciar();
+    if (ajustes.modo_ultimo == 2 && ajustes.ultimo_mp3[0] != '\0') {
+        printf("[boot] restoring MP3 in background: %s\n", ajustes.ultimo_mp3);
+        if (ui_archivos_reanudar(ajustes.ultimo_mp3)) return;
+        printf("[boot] saved MP3 is unavailable; keeping Home silent\n");
+        ajustes_recordar_parada();
         return;
     }
 
-    printf("[boot] no valid saved playback mode; opening Home\n");
-    nav_ir(PANT_MENU);
+    printf("[boot] no valid saved audio; keeping Home\n");
+    ajustes_recordar_parada();
 }
 
 /* ---------- First boot: language selection ---------- */
