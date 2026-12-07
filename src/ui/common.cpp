@@ -444,6 +444,16 @@ void comun_texto_seguro(const char *origen, char *destino, size_t tam)
         }
         s += largo;
 
+        /* The bundled Montserrat fonts include the full basic Cyrillic
+         * block. Keep Russian filenames intact instead of transliterating
+         * them to Latin or dropping them as unsupported glyphs. */
+        if (cp >= 0x400 && cp <= 0x45F) {
+            destino[d++] = (char)(0xC0 | (cp >> 6));
+            destino[d++] = (char)(0x80 | (cp & 0x3F));
+            legibles++;
+            continue;
+        }
+
         bool mayuscula;
         const char *latino = a_latino(cp, &mayuscula);
         if ((cp >= 0x20 && cp <= 0x7E) || (cp >= 0xA0 && cp <= 0xFF)) {

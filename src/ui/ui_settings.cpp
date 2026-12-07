@@ -187,7 +187,7 @@ static const char *texto_zastavka(void)
 {
     return ajustes.zastavka_foto
         ? TR(LV_SYMBOL_IMAGE " Photos", LV_SYMBOL_IMAGE " Фото")
-        : TR("Clock", "Часы");
+        : TR("Time", "Время");
 }
 
 static void al_zastavka(lv_event_t *e)
