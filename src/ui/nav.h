@@ -34,6 +34,7 @@ typedef enum {
     PANT_ARCHIVOS,
     PANT_FOTOS,
     PANT_VIDEOS,
+    PANT_HORAS,
 } Pantalla;
 
 /* Lo elegido hasta ahora en el recorrido */
@@ -83,6 +84,7 @@ lv_obj_t *pantalla_red(void);
 lv_obj_t *pantalla_archivos(void);
 lv_obj_t *pantalla_fotos(void);
 lv_obj_t *pantalla_videos(void);
+lv_obj_t *pantalla_horas(void);
 lv_obj_t *pantalla_buscar(void);
 lv_obj_t *pantalla_genero(void);
 lv_obj_t *pantalla_mis_emisoras(void);
