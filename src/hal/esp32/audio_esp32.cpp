@@ -708,9 +708,9 @@ static void tarea_audio(void *parametro)
                         portEXIT_CRITICAL(&pcm_clock_mux);
                         pcm_muestras_escritas += (uint32_t)muestras;
                         pcm_muestras_pendientes -= (uint32_t)muestras;
-                        /* Keep only a short block queued; the high-resolution
-                         * timer paces the next write at the source PCM rate. */
-                        pcm_wait_duration((uint32_t)muestras, frecuencia_pcm);
+                        /* i2s_write() is blocking and already paces this PCM block
+                         * against the DMA clock. An additional timed wait here
+                         * halves the effective sample rate and starves video audio. */
                     } else {
                         pcm_muestras_pendientes = 0;
                         pcm_activo = false;
