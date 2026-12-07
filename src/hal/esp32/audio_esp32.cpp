@@ -782,7 +782,8 @@ void audio_iniciar(void)
 
     pinMode(PIN_AUDIO_EN, OUTPUT);
     amplificador(false);
-    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 8192, NULL, 2, NULL, 0);
+    /* MP3 decoding and Audio::loop() need more stack than the former 8 KB. */
+    BaseType_t resultado = xTaskCreatePinnedToCore(tarea_audio, "audio", 16384, NULL, 2, NULL, 0);
     if (resultado != pdPASS) {
         xSemaphoreTake(cerrojo, portMAX_DELAY);
         tarea_audio_iniciada = false;
