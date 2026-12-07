@@ -106,6 +106,8 @@ typedef struct {
 } Reinicios;
 
 void hal_reinicios(Reinicios *r);
+/* true only when the current boot followed a panic/watchdog/brownout */
+bool hal_reinicio_inesperado(void);
 
 /* Pone a cero el registro de reinicios inesperados */
 void hal_reinicios_borrar(void);
