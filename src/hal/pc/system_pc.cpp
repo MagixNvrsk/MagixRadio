@@ -95,6 +95,11 @@ const char *hal_actualizar_fecha(void)
     return "2026-11-07";
 }
 
+const char *hal_actualizar_error(void)
+{
+    return "Solo disponible en la radio";
+}
+
 void hal_reiniciar(void)
 {
 }
