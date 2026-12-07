@@ -443,6 +443,7 @@ static void tarea_audio(void *parametro)
                 Serial.println("[audio][PCM] no hay memoria para iniciar PCM");
             } else {
                 audio->stopSong();
+                esperando_wifi = false;
                 en_tono = false;
                 modo_archivo = false;
                 en_pausa = false;
@@ -693,6 +694,7 @@ void audio_reproducir(const char *url)
     hay_url_pedida = true;
     hay_ruta_pedida = false;
     pcm_stop_pedido = true;
+    pcm_start_pedido = false;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
     estado = AUDIO_CONECTANDO;  // la interfaz lo ve al instante
@@ -715,6 +717,7 @@ void audio_tono(void)
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     tono_pedido = true;
     pcm_stop_pedido = true;
+    pcm_start_pedido = false;
     hay_url_pedida = false;
     hay_ruta_pedida = false;
     parar_pedido = false;
@@ -727,6 +730,8 @@ void audio_parar(void)
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     parar_pedido = true;
     pcm_stop_pedido = true;
+    pcm_start_pedido = false;
+    pcm_pause_pedido = false;
     hay_url_pedida = false;
     tono_pedido = false;
     xSemaphoreGive(cerrojo);
@@ -846,6 +851,7 @@ void audio_reproducir_archivo(const char *ruta)
     ruta_pedida[sizeof(ruta_pedida) - 1] = '\0';
     hay_ruta_pedida = true;
     pcm_stop_pedido = true;
+    pcm_start_pedido = false;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
     estado = AUDIO_CONECTANDO;
