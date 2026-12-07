@@ -165,6 +165,44 @@ void audio_salida(bool externa)
     (void)externa;
 }
 
+/* ---------- PCM из AVI (имитация для симулятора) ---------- */
+
+bool audio_pcm_iniciar(uint32_t sample_rate)
+{
+    return sample_rate == 22050;
+}
+
+bool audio_pcm_escribir(const int16_t *samples, size_t count)
+{
+    (void)samples;
+    (void)count;
+    return true;
+}
+
+void audio_pcm_pausar(bool pausa)
+{
+    (void)pausa;
+}
+
+void audio_pcm_detener(void)
+{
+}
+
+uint32_t audio_pcm_muestras_reproducidas(void)
+{
+    return 0;
+}
+
+bool audio_pcm_activo(void)
+{
+    return true;
+}
+
+bool audio_pcm_drenado(void)
+{
+    return true;
+}
+
 /* ---------- MP3 с карты памяти (имитация) ---------- */
 
 static bool archivo_pc = false;

@@ -279,6 +279,17 @@ void audio_salida(bool externa);
 /* Nivel de la música desde la última llamada (pico), de 0 a 255 */
 uint8_t audio_nivel(void);
 
+/* ---------- PCM из AVI ---------- */
+
+/* Воспроизводит моно PCM signed 16-bit через тот же I2S-тракт, что и радио. */
+bool audio_pcm_iniciar(uint32_t sample_rate);
+bool audio_pcm_escribir(const int16_t *samples, size_t count);
+void audio_pcm_pausar(bool pausa);
+void audio_pcm_detener(void);
+uint32_t audio_pcm_muestras_reproducidas(void);
+bool audio_pcm_activo(void);
+bool audio_pcm_drenado(void);
+
 /* ---------- MP3 с карты памяти ---------- */
 
 /* Воспроизвести mp3 с карты вместо станции (текущий звук остановится).
