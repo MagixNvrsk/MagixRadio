@@ -388,7 +388,7 @@ void ui_ajustes_abrir(void)
     }
     boton_en(x1, Y_FILA(1), ANCHO_BOTON, texto_wifi, false, al_wifi);
     boton_en(x2, Y_FILA(1), ANCHO_BOTON, texto_luz(), false, al_luz);
-    boton_en(x1, Y_FILA(2), ANCHO_BOTON, TR(LV_SYMBOL_CLOCK " Clock", LV_SYMBOL_CLOCK " Часы"), false, al_horas);
+    boton_en(x1, Y_FILA(2), ANCHO_BOTON, TR("Clock", "Часы"), false, al_horas);
     boton_en(x2, Y_FILA(2), ANCHO_BOTON, texto_zastavka(), ajustes.zastavka_foto, al_zastavka);
 
     boton_en(x1, Y_FILA(3), ANCHO_BOTON, texto_brillo(), false, al_brillo);
