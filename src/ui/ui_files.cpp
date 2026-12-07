@@ -654,7 +654,7 @@ static void crear_pleer(void)
 
     barra_pleer = lv_slider_create(pantalla_actual);
     lv_obj_set_size(barra_pleer, 296, 10);
-    lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 120);
+    lv_obj_set_pos(barra_pleer, 12, ALTO_CABECERA + 115);
     lv_slider_set_range(barra_pleer, 0, 1000);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_LINEA), LV_PART_MAIN);
     lv_obj_set_style_bg_color(barra_pleer, lv_color_hex(COLOR_ACENTO), LV_PART_INDICATOR);
@@ -668,8 +668,8 @@ static void crear_pleer(void)
     lv_obj_add_event_cb(barra_pleer, al_buscar_posicion, LV_EVENT_RELEASED, NULL);
 
     /* Единый ряд управления: Zz, назад, play/pause, вперёд, stop, обзор. */
-    const int xs[6] = {12, 62, 112, 162, 212, 262};
-    lv_obj_t *dormir = boton_redondo(pantalla_actual, 38, 38, COLOR_LINEA, &radio_14,
+    const int xs[6] = {16, 66, 116, 166, 216, 266};
+    lv_obj_t *dormir = boton_redondo(pantalla_actual, 36, 34, COLOR_LINEA, &radio_14,
                                      "Zz", al_pulsar_dormir_pleer);
     lv_obj_set_pos(dormir, xs[0], 158);
     icono_dormir_pleer = lv_obj_get_child(dormir, 0);
