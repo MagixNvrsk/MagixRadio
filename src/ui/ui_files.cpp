@@ -289,6 +289,7 @@ static void al_borrar_pantalla(lv_event_t *e)
     btn_explorador = NULL;
     btn_play_pleer = NULL;
     icono_pausa_pleer = NULL;
+    icono_dormir_pleer = NULL;
     et_pleer_nombre = NULL;
     et_pleer_vacio = NULL;
     marco_portada = NULL;
@@ -1105,9 +1106,34 @@ lv_obj_t *pantalla_archivos(void)
     fallo_repro = false;
     /* Сразу открываем плеер; файл выбирается отдельной кнопкой обзора. */
     modo_pleer = true;
-    /* если играет станция или файл давно доигран, старый заказ забываем */
-    if (pedida_repro && !audio_archivo_sonando() && !audio_en_pausa() &&
-        (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_PARADO)) {
+    /* Rebuild the selected MP3 from persisted settings when returning to the
+     * player after boot. The audio decoder may already be running while the
+     * in-memory row index was not retained across startup/navigation. */
+    if (audio_modo_archivo() && ajustes.ultimo_mp3[0] != '\0' &&
+        (audio_estado() == AUDIO_SONANDO || audio_estado() == AUDIO_CONECTANDO ||
+         audio_en_pausa())) {
+        char ruta[256];
+        strncpy(ruta, ajustes.ultimo_mp3, sizeof(ruta) - 1);
+        ruta[sizeof(ruta) - 1] = '\0';
+        char *nombre = strrchr(ruta, '/');
+        if (nombre != NULL && nombre[1] != '\0') {
+            *nombre++ = '\0';
+            if (strlen(ruta) < sizeof(dir_actual)) {
+                strncpy(dir_actual, ruta, sizeof(dir_actual) - 1);
+                dir_actual[sizeof(dir_actual) - 1] = '\0';
+                num_entradas = hal_sd_entradas(dir_actual, nombres, tipos, MAX_ENTRADAS);
+                reproducida = -1;
+                for (int i = 0; i < num_entradas; i++) {
+                    if (tipos[i] == FILA_MP3 && strcmp(nombres[i], nombre) == 0) {
+                        reproducida = i;
+                        break;
+                    }
+                }
+                pedida_repro = reproducida >= 0;
+                modo_pleer = true;
+            }
+        }
+    } else if (pedida_repro && audio_estado() == AUDIO_PARADO && !audio_en_pausa()) {
         pedida_repro = false;
         reproducida = -1;
     }

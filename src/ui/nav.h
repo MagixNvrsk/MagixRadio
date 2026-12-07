@@ -34,6 +34,10 @@ typedef enum {
     PANT_ARCHIVOS,
     PANT_FOTOS,
     PANT_VIDEOS,
+    PANT_FOTOS_BROWSER,
+    PANT_VIDEOS_BROWSER,
+    PANT_FOTO_VIEWER,
+    PANT_VIDEO_VIEWER,
     PANT_HORAS,
 } Pantalla;
 
@@ -85,6 +89,10 @@ lv_obj_t *pantalla_red(void);
 lv_obj_t *pantalla_archivos(void);
 lv_obj_t *pantalla_fotos(void);
 lv_obj_t *pantalla_videos(void);
+lv_obj_t *pantalla_fotos_browser(void);
+lv_obj_t *pantalla_videos_browser(void);
+lv_obj_t *pantalla_foto_viewer(void);
+lv_obj_t *pantalla_video_viewer(void);
 lv_obj_t *pantalla_horas(void);
 lv_obj_t *pantalla_buscar(void);
 lv_obj_t *pantalla_genero(void);

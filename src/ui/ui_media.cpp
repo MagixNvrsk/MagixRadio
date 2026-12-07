@@ -50,6 +50,8 @@ static int display_count;
 static bool video_mode;
 static bool media_browsing;
 static bool construir_desde_menu;
+static int pending_photo_index = -1;
+static int pending_video_index = -1;
 static char ultima_foto[160];
 static char ultimo_video[160];
 static char ultima_foto_dir[120];
@@ -515,17 +517,7 @@ static void media_back(lv_event_t *e)
 static void photo_back_event(lv_event_t *e)
 {
     (void)e;
-    audio_parar();
-    media_browsing = true;
-    reposo_bloquear(false);
-    media_up_button = NULL;
-    lv_obj_t *browser = comun_pantalla();
-    screen = browser;
-    title = NULL;
-    comun_cabecera(browser, TR("Photo", "Фото"), false, &title);
-    media_load();
-    media_show_browser(browser);
-    lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
+    nav_atras();
 }
 
 /* ---------- MJPEG video preview ---------- */
@@ -539,6 +531,7 @@ static lv_obj_t *video_progress;
 static lv_timer_t *video_frame_timer;
 static bool video_playing;
 static bool video_fullscreen;
+static bool video_audio_log_started;
 static bool video_audio_available;
 static bool video_audio_stopped;
 static bool video_end_pending;
@@ -595,6 +588,8 @@ static void video_show_controls(void)
 static void video_fullscreen_toggle(void)
 {
     if (video_image == NULL) return;
+    /* Hide only the UI chrome. Keep the decoded 320x170 frame at native size:
+     * no zoom/cropping, so the whole video remains visible. */
     video_fullscreen = !video_fullscreen;
     if (video_fullscreen) {
         if (video_header != NULL) lv_obj_add_flag(video_header, LV_OBJ_FLAG_HIDDEN);
@@ -604,16 +599,10 @@ static void video_fullscreen_toggle(void)
         if (media_volume_slider != NULL) lv_obj_add_flag(media_volume_slider, LV_OBJ_FLAG_HIDDEN);
         if (media_volume_label != NULL) lv_obj_add_flag(media_volume_label, LV_OBJ_FLAG_HIDDEN);
         if (video_status != NULL) lv_obj_add_flag(video_status, LV_OBJ_FLAG_HIDDEN);
-        lv_img_set_pivot(video_image, PHOTO_W / 2, PHOTO_H / 2);
-        float sx = (float)PANTALLA_ANCHO / (float)PHOTO_W;
-        float sy = (float)PANTALLA_ALTO / (float)PHOTO_H;
-        float scale = sx > sy ? sx : sy; /* заполняем экран, сохраняя пропорции */
-        lv_img_set_zoom(video_image, (uint16_t)(scale * 256.0f + 0.5f));
         lv_obj_set_pos(video_image, 0, (PANTALLA_ALTO - PHOTO_H) / 2);
     } else {
         if (video_header != NULL) lv_obj_clear_flag(video_header, LV_OBJ_FLAG_HIDDEN);
         video_show_controls();
-        lv_img_set_zoom(video_image, 256);
         lv_obj_set_pos(video_image, 0, ALTO_CABECERA + 2);
     }
 }
@@ -732,10 +721,29 @@ static bool video_queue_pcm(uint32_t *samples_queued)
     const uint8_t *pcm = NULL;
     size_t pcm_size = 0;
     if (!avi_reader_take_audio(&pcm, &pcm_size) || pcm_size == 0) return true;
-    pcm_size &= ~(size_t)1; /* signed 16-bit samples */
+    pcm_size &= ~(size_t)1;
     if (pcm_size == 0) return true;
+
+    /* Split larger AVI chunks into small writes to avoid overflowing the
+     * I2S stream buffer when the AVI muxer emits a larger audio chunk. */
     size_t samples = pcm_size / sizeof(int16_t);
-    if (!audio_pcm_escribir((const int16_t *)pcm, samples)) return false;
+    const int16_t *input = (const int16_t *)pcm;
+    size_t sent = 0;
+    while (sent < samples) {
+        size_t block = samples - sent;
+        if (block > 256) block = 256;
+        if (!audio_pcm_escribir(input + sent, block)) {
+            printf("[video] PCM write failed: %u/%u samples\n",
+                   (unsigned)sent, (unsigned)samples);
+            return false;
+        }
+        sent += block;
+    }
+    if (!video_audio_log_started) {
+        printf("[video] PCM data queued: %u Hz mono 16-bit, %u bytes\n",
+               (unsigned)video_info.audio_sample_rate, (unsigned)pcm_size);
+        video_audio_log_started = true;
+    }
     if (samples_queued != NULL) *samples_queued = (uint32_t)samples;
     return true;
 }
@@ -1043,16 +1051,7 @@ static void video_image_tap(lv_event_t *e)
 static void video_back_event(lv_event_t *e)
 {
     (void)e;
-    media_browsing = true;
-    media_up_button = NULL;
-    lv_obj_t *browser = comun_pantalla();
-    screen = browser;
-    list = NULL;
-    hint = NULL;
-    title = NULL;
-    comun_cabecera(browser, TR("Video", "Видео"), false, &title);
-    media_load();
-    lv_scr_load_anim(browser, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
+    nav_atras();
 }
 
 static void video_open(int file_index)
@@ -1100,9 +1099,15 @@ static void video_open(int file_index)
     ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
     memset(&video_info, 0, sizeof(video_info));
     bool opened = avi_reader_open(path, &video_info);
+    printf("[video] AVI open=%d MJPEG=%d PCM=%d rate=%u channels=%u bits=%u align=%u\n",
+           opened, video_info.mjpeg, video_info.pcm_audio,
+           (unsigned)video_info.audio_sample_rate, (unsigned)video_info.audio_channels,
+           (unsigned)video_info.audio_bits_per_sample, (unsigned)video_info.audio_block_align);
+    video_audio_log_started = false;
     if (opened && video_info.pcm_audio) {
         video_audio_available = audio_pcm_iniciar(video_info.audio_sample_rate);
         video_audio_stopped = !video_audio_available;
+        printf("[video] PCM output %s\n", video_audio_available ? "initialized" : "unavailable");
     }
 
     lv_obj_t *viewer = comun_pantalla();
@@ -1116,6 +1121,7 @@ static void video_open(int file_index)
     lv_obj_add_event_cb(video_image, video_image_tap, LV_EVENT_CLICKED, NULL);
 
     video_status = lv_label_create(viewer);
+    lv_obj_clear_flag(video_status, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_width(video_status, PHOTO_W - 16);
     lv_obj_set_style_text_color(video_status, lv_color_hex(COLOR_SECUNDARIO), 0);
     lv_obj_set_style_text_align(video_status, LV_TEXT_ALIGN_CENTER, 0);
@@ -1173,9 +1179,12 @@ static void video_open(int file_index)
                 video_audio_stopped = true;
             }
             if (video_status != NULL) {
-                lv_label_set_text(video_status, video_audio_available
-                    ? TR("Playing video · PCM audio", "Видео · звук PCM")
-                    : TR("No PCM audio track in AVI", "В AVI нет дорожки PCM"));
+                const char *audio_text = !video_info.pcm_audio
+                    ? TR("No PCM audio track in AVI", "В AVI нет дорожки PCM")
+                    : (!video_audio_available
+                        ? TR("PCM output could not be initialized", "Не удалось запустить вывод PCM")
+                        : TR("Playing video · PCM audio", "Видео · звук PCM"));
+                lv_label_set_text(video_status, audio_text);
                 lv_obj_clear_flag(video_status, LV_OBJ_FLAG_HIDDEN);
             }
             video_frame_timer = lv_timer_create(video_frame_cb,
@@ -1212,11 +1221,13 @@ static void media_selected(uint16_t row)
     }
 
     if (!video_mode && types[index] == HAL_SD_JPEG) {
-        photo_open(index);
+        pending_photo_index = index;
+        nav_ir(PANT_FOTO_VIEWER);
         return;
     }
     if (video_mode && types[index] == HAL_SD_AVI) {
-        video_open(index);
+        pending_video_index = index;
+        nav_ir(PANT_VIDEO_VIEWER);
         return;
     }
 }
@@ -1287,11 +1298,7 @@ static void media_sleep_event(lv_event_t *e)
 static void media_browse_event(lv_event_t *e)
 {
     (void)e;
-    media_browsing = true;
-    if (media_prompt != NULL) lv_obj_add_flag(media_prompt, LV_OBJ_FLAG_HIDDEN);
-    if (media_browse_button != NULL) lv_obj_add_flag(media_browse_button, LV_OBJ_FLAG_HIDDEN);
-    if (media_empty_controls != NULL) lv_obj_add_flag(media_empty_controls, LV_OBJ_FLAG_HIDDEN);
-    media_show_browser(screen);
+    nav_ir(video_mode ? PANT_VIDEOS_BROWSER : PANT_FOTOS_BROWSER);
 }
 
 static lv_obj_t *media_screen(bool videos)
@@ -1299,7 +1306,7 @@ static lv_obj_t *media_screen(bool videos)
     video_mode = videos;
     media_browsing = false;
     if (videos) {
-        audio_parar(); /* Opening the video player stops radio/MP3 playback. */
+        audio_parar();
         ajustes_recordar_parada();
     }
     list = NULL;
@@ -1307,6 +1314,7 @@ static lv_obj_t *media_screen(bool videos)
     hint = NULL;
     count = 0;
     display_count = 0;
+    media_up_button = NULL;
     const char *saved_directory = videos ? ultimo_video_dir : ultima_foto_dir;
     if (saved_directory[0] != 0) {
         strncpy(directory, saved_directory, sizeof(directory) - 1);
@@ -1314,36 +1322,17 @@ static lv_obj_t *media_screen(bool videos)
     } else {
         directory[0] = 0;
     }
-    media_up_button = NULL;
+
     screen = comun_pantalla();
     comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
-    media_load();
-    int ultimo = -1;
-    const char *ruta_guardada = videos ? ultimo_video : ultima_foto;
-    if (ruta_guardada[0] != 0) {
-        for (int i = 0; i < display_count; ++i) {
-            int index = display_map[i];
-            if ((!videos && types[index] != HAL_SD_JPEG) || (videos && types[index] != HAL_SD_AVI)) continue;
-            char path[160];
-            hal_sd_ruta(directory, names[index], path, sizeof(path));
-            if (strcmp(path, ruta_guardada) == 0) { ultimo = index; break; }
-        }
-    }
-    if (ultimo >= 0) {
-        construir_desde_menu = true;
-        if (videos) video_open(ultimo); else photo_open(ultimo);
-        construir_desde_menu = false;
-        return screen;
-    }
-    if (list != NULL) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
-    if (hint != NULL) lv_obj_add_flag(hint, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_t *prompt = lv_label_create(screen);
-    lv_label_set_text(prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
-    lv_obj_set_width(prompt, PANTALLA_ANCHO - 24);
-    lv_obj_set_style_text_font(prompt, &radio_20, 0);
-    lv_obj_set_style_text_color(prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
-    lv_obj_set_style_text_align(prompt, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(prompt, LV_ALIGN_CENTER, 0, -24);
+    media_prompt = lv_label_create(screen);
+    lv_label_set_text(media_prompt, TR("Choose a file using Browse", "Выберите файл кнопкой обзора"));
+    lv_obj_set_width(media_prompt, PANTALLA_ANCHO - 24);
+    lv_obj_set_style_text_font(media_prompt, &radio_20, 0);
+    lv_obj_set_style_text_color(media_prompt, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_style_text_align(media_prompt, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(media_prompt, LV_ALIGN_CENTER, 0, -24);
+
     media_empty_controls = lv_obj_create(screen);
     lv_obj_remove_style_all(media_empty_controls);
     lv_obj_set_size(media_empty_controls, PANTALLA_ANCHO, 34);
@@ -1358,31 +1347,67 @@ static lv_obj_t *media_screen(bool videos)
         else if (i != 0) lv_obj_add_state(button, LV_STATE_DISABLED);
     }
     media_volume_controls(screen);
-    media_prompt = prompt;
+    return screen;
+}
+
+static lv_obj_t *media_browser_screen(bool videos)
+{
+    video_mode = videos;
+    media_browsing = true;
+    list = NULL;
+    title = NULL;
+    hint = NULL;
+    count = 0;
+    display_count = 0;
+    media_up_button = NULL;
+    const char *saved_directory = videos ? ultimo_video_dir : ultima_foto_dir;
+    if (saved_directory[0] != 0) {
+        strncpy(directory, saved_directory, sizeof(directory) - 1);
+        directory[sizeof(directory) - 1] = 0;
+    } else {
+        directory[0] = 0;
+    }
+    screen = comun_pantalla();
+    comun_cabecera(screen, videos ? TR("Video", "Видео") : TR("Photo", "Фото"), false, &title);
+    media_load();
+    media_show_browser(screen);
     return screen;
 }
 
 lv_obj_t *pantalla_fotos(void) { return media_screen(false); }
 lv_obj_t *pantalla_videos(void) { return media_screen(true); }
+lv_obj_t *pantalla_fotos_browser(void) { return media_browser_screen(false); }
+lv_obj_t *pantalla_videos_browser(void) { return media_browser_screen(true); }
+
+lv_obj_t *pantalla_foto_viewer(void)
+{
+    int index = pending_photo_index;
+    pending_photo_index = -1;
+    if (index < 0 || index >= count) return media_browser_screen(false);
+    construir_desde_menu = true;
+    photo_open(index);
+    construir_desde_menu = false;
+    return screen;
+}
+
+lv_obj_t *pantalla_video_viewer(void)
+{
+    int index = pending_video_index;
+    pending_video_index = -1;
+    if (index < 0 || index >= count) return media_browser_screen(true);
+    construir_desde_menu = true;
+    video_open(index);
+    construir_desde_menu = false;
+    return screen;
+}
 
 bool ui_media_home(void)
 {
-    /* If the user leaves a slideshow while background radio/music is still
-     * playing, it is audio again (not an active slideshow) and may resume at
-     * the next boot. Video playback always stops audio before reaching here. */
-    if (!media_browsing) {
-        EstadoAudio estado = audio_estado();
-        if (estado == AUDIO_SONANDO || estado == AUDIO_CONECTANDO || audio_en_pausa()) {
-            ajustes_recordar_modo(audio_modo_archivo() ? 2 : 1);
-        }
-        return false;
+    if (nav_actual_es(PANT_FOTOS) || nav_actual_es(PANT_VIDEOS) ||
+        nav_actual_es(PANT_FOTOS_BROWSER) || nav_actual_es(PANT_VIDEOS_BROWSER) ||
+        nav_actual_es(PANT_FOTO_VIEWER) || nav_actual_es(PANT_VIDEO_VIEWER)) {
+        nav_atras();
+        return true;
     }
-
-    /* The browser is an intermediate view launched by the photo/video player.
-     * Recreate that player instead of sending the user to the main menu. */
-    if (screen == NULL || lv_scr_act() != screen) return false;
-    lv_obj_t *player = media_screen(video_mode);
-    if (player == NULL) return false;
-    lv_scr_load_anim(player, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 120, 0, true);
-    return true;
+    return false;
 }
