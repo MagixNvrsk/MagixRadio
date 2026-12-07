@@ -19,6 +19,8 @@
 
 #include <Arduino.h>
 #include <Audio.h>
+#include <driver/i2s.h>
+#include <freertos/stream_buffer.h>
 #include <LittleFS.h>
 #ifdef TARJETA_SDMMC
 #include <SD_MMC.h>
@@ -58,6 +60,18 @@ static bool hay_ruta_pedida = false;
 static bool pausa_pedida = false;
 static bool seek_pedido = false;
 static uint16_t seek_segundo_pedido = 0;
+
+/* PCM AVI feeds the existing Audio::playSample/I2S path; no MP3 sidecar. */
+static StreamBufferHandle_t pcm_stream;
+static bool pcm_start_pedido;
+static bool pcm_stop_pedido;
+static bool pcm_pause_pedido;
+static bool pcm_pause_valor;
+static uint32_t pcm_frecuencia_pedida = 22050;
+static volatile bool pcm_activo;
+static volatile bool pcm_pausado;
+static volatile uint32_t pcm_muestras_pendientes;
+
 
 /* Estado (lo escribe la tarea de audio y lo lee la interfaz) */
 static volatile EstadoAudio estado = AUDIO_PARADO;
@@ -321,6 +335,9 @@ static void tarea_audio(void *parametro)
     for (;;) {
         bool conectar = false, parar = false, tono = false;
         bool conectar_archivo = false, pausa = false, buscar_posicion = false;
+        bool iniciar_pcm = false, detener_pcm = false, cambiar_pausa_pcm = false;
+        bool pausar_pcm = false;
+        uint32_t frecuencia_pcm = 22050;
         uint16_t segundo_busqueda = 0;
         char ruta[256];
         ruta[0] = '\0';
@@ -351,6 +368,14 @@ static void tarea_audio(void *parametro)
         buscar_posicion = seek_pedido;
         segundo_busqueda = seek_segundo_pedido;
         seek_pedido = false;
+        iniciar_pcm = pcm_start_pedido;
+        pcm_start_pedido = false;
+        detener_pcm = pcm_stop_pedido;
+        pcm_stop_pedido = false;
+        cambiar_pausa_pcm = pcm_pause_pedido;
+        pausar_pcm = pcm_pause_valor;
+        pcm_pause_pedido = false;
+        frecuencia_pcm = pcm_frecuencia_pedida;
         xSemaphoreGive(cerrojo);
 
         if (salida >= 0 && (salida == 1) != salida_externa) {
@@ -395,6 +420,54 @@ static void tarea_audio(void *parametro)
             en_tono = false;
             modo_archivo = false;
             en_pausa = false;
+        }
+
+        if (detener_pcm) {
+            pcm_activo = false;
+            pcm_pausado = false;
+            pcm_muestras_pendientes = 0;
+            if (pcm_stream != NULL) xStreamBufferReset(pcm_stream);
+            if (audio != NULL) {
+                audio->stopSong();
+                i2s_zero_dma_buffer(I2S_NUM_0);
+            }
+            amplificador(false);
+            estado = AUDIO_PARADO;
+        }
+
+        if (iniciar_pcm) {
+            if (!crear_libreria()) {
+                pcm_activo = false;
+                estado = AUDIO_ERROR;
+                Serial.println("[audio][PCM] no hay memoria para iniciar PCM");
+            } else {
+                audio->stopSong();
+                en_tono = false;
+                modo_archivo = false;
+                en_pausa = false;
+                audio->setBitsPerSample(16);
+                audio->setChannels(2);
+                audio->setSampleRate(frecuencia_pcm);
+                if (!salida_externa && codec != NULL) {
+                    if (es8311_sample_frequency_config(codec, frecuencia_pcm * 256U,
+                                                       frecuencia_pcm) == ESP_OK) {
+                        frecuencia_codec = frecuencia_pcm;
+                    }
+                }
+                poner_volumen(audio, volumen_actual);
+                pcm_muestras_pendientes = 0;
+                pcm_activo = true;
+                pcm_pausado = false;
+                estado = AUDIO_SONANDO;
+                amplificador(true);
+                Serial.printf("[audio][PCM] I2S listo: %u Hz, mono 16-bit\n",
+                              (unsigned)frecuencia_pcm);
+            }
+        }
+
+        if (cambiar_pausa_pcm && pcm_activo) {
+            pcm_pausado = pausar_pcm;
+            if (pcm_pausado) i2s_zero_dma_buffer(I2S_NUM_0);
         }
         if (tono && !crear_libreria()) {
             estado = AUDIO_ERROR;
@@ -509,6 +582,27 @@ static void tarea_audio(void *parametro)
             continue;
         }
 
+        if (pcm_activo) {
+            if (!pcm_pausado && pcm_stream != NULL) {
+                int16_t mono[256];
+                size_t bytes = xStreamBufferReceive(pcm_stream, mono, sizeof(mono), 0);
+                size_t muestras = bytes / sizeof(int16_t);
+                if (muestras > 0) {
+                    pcm_muestras_pendientes += (uint32_t)muestras;
+                    for (size_t i = 0; i < muestras; ++i) {
+                        int16_t stereo[2] = {mono[i], mono[i]};
+                        (void)audio->playSample(stereo);
+                        pcm_muestras_pendientes--;
+                    }
+                } else {
+                    vTaskDelay(1);
+                }
+            } else {
+                vTaskDelay(1);
+            }
+            continue;
+        }
+
         if (en_tono && estado == AUDIO_SONANDO) {
             /* cuando acaba el archivo, otra vez desde el principio */
             audio->loop();
@@ -596,6 +690,7 @@ void audio_reproducir(const char *url)
     url_pedida[sizeof(url_pedida) - 1] = '\0';
     hay_url_pedida = true;
     hay_ruta_pedida = false;
+    pcm_stop_pedido = true;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
     estado = AUDIO_CONECTANDO;  // la interfaz lo ve al instante
@@ -617,6 +712,7 @@ void audio_tono(void)
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     tono_pedido = true;
+    pcm_stop_pedido = true;
     hay_url_pedida = false;
     hay_ruta_pedida = false;
     parar_pedido = false;
@@ -628,6 +724,7 @@ void audio_parar(void)
     preparar_cerrojo();
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     parar_pedido = true;
+    pcm_stop_pedido = true;
     hay_url_pedida = false;
     tono_pedido = false;
     xSemaphoreGive(cerrojo);
@@ -669,6 +766,65 @@ const char *audio_titulo(void)
 
 /* ---------- MP3 с карты памяти ---------- */
 
+/* ---------- PCM AVI: entrada directa al mismo motor I2S ---------- */
+
+bool audio_pcm_iniciar(uint32_t sample_rate)
+{
+    if (sample_rate != 22050) return false;
+    audio_iniciar();
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    if (pcm_stream == NULL) {
+        pcm_stream = xStreamBufferCreate(16384, 1);
+    }
+    bool disponible = pcm_stream != NULL;
+    if (disponible) {
+        xStreamBufferReset(pcm_stream);
+        pcm_frecuencia_pedida = sample_rate;
+        pcm_stop_pedido = false;
+        pcm_start_pedido = true;
+        pcm_pause_pedido = false;
+    }
+    xSemaphoreGive(cerrojo);
+    return disponible;
+}
+
+bool audio_pcm_escribir(const int16_t *samples, size_t count)
+{
+    if (samples == NULL || count == 0 || pcm_stream == NULL) return false;
+    size_t bytes = count * sizeof(int16_t);
+    return xStreamBufferSend(pcm_stream, samples, bytes, pdMS_TO_TICKS(100)) == bytes;
+}
+
+void audio_pcm_pausar(bool pausa)
+{
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    pcm_pause_valor = pausa;
+    pcm_pause_pedido = true;
+    xSemaphoreGive(cerrojo);
+}
+
+void audio_pcm_detener(void)
+{
+    preparar_cerrojo();
+    xSemaphoreTake(cerrojo, portMAX_DELAY);
+    pcm_stop_pedido = true;
+    pcm_start_pedido = false;
+    pcm_pause_pedido = false;
+    xSemaphoreGive(cerrojo);
+}
+
+bool audio_pcm_drenado(void)
+{
+    if (pcm_stream != NULL && xStreamBufferBytesAvailable(pcm_stream) > 0) return false;
+    if (pcm_muestras_pendientes > 0) return false;
+    size_t buffered = 0;
+    if (pcm_activo && i2s_get_tx_buffered_data_len(I2S_NUM_0, &buffered) == ESP_OK &&
+        buffered > 0) return false;
+    return true;
+}
+
 void audio_reproducir_archivo(const char *ruta)
 {
     audio_iniciar();
@@ -677,6 +833,7 @@ void audio_reproducir_archivo(const char *ruta)
     strncpy(ruta_pedida, ruta, sizeof(ruta_pedida) - 1);
     ruta_pedida[sizeof(ruta_pedida) - 1] = '\0';
     hay_ruta_pedida = true;
+    pcm_stop_pedido = true;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
     estado = AUDIO_CONECTANDO;
