@@ -5,6 +5,7 @@
  */
 #include "nav.h"
 #include "common.h"
+#include "battery.h"
 #include "settings.h"
 #include "hal.h"
 #include "language.h"
