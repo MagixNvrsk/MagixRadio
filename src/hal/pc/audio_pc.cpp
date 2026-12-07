@@ -193,6 +193,11 @@ uint32_t audio_pcm_muestras_reproducidas(void)
     return 0;
 }
 
+bool audio_pcm_activo(void)
+{
+    return true;
+}
+
 bool audio_pcm_drenado(void)
 {
     return true;
