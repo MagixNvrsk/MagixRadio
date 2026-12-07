@@ -893,6 +893,11 @@ static void crear_interfaz(void)
 
 static void reproducir(int i)
 {
+    /* When called by the background end-of-track watcher, keep the active
+     * screen (for example the photo slideshow) untouched. Manual selection
+     * from the music player still refreshes its interface as before.
+     */
+    bool actualizar_pantalla = pantalla_actual != NULL && lv_scr_act() == pantalla_actual;
     char ruta[256];
     hal_sd_ruta(dir_actual, nombres[i], ruta, sizeof(ruta));
     limpiar_portada();
@@ -902,7 +907,7 @@ static void reproducir(int i)
     modo_pleer = true;   /* тап по файлу — сразу окно плеера */
     audio_reproducir_archivo(ruta);
     ajustes_recordar_mp3(ruta);
-    crear_interfaz();
+    if (actualizar_pantalla) crear_interfaz();
 }
 
 /* Restore the last selected MP3 after a cold boot. The player screen has
