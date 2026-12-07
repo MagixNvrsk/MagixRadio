@@ -94,6 +94,7 @@ static volatile bool en_pausa = false; /* mp3 с карты на паузе */
 static volatile uint32_t pos_seg;       /* позиция и длина текущего MP3, в секундах */
 static volatile uint32_t len_seg;
 static uint32_t inicio_conexion;
+static uint32_t secuencia_solicitud_audio;
 static char titulo[160];
 
 /* El cerrojo se crea en la primera llamada: la interfaz puede pedir cosas
@@ -207,7 +208,13 @@ static void poner_volumen(Audio *a, uint8_t v)
         return;
     }
     if (codec != NULL) {
-        es8311_voice_volume_set(codec, v == 0 ? 0 : 40 + v * 35 / 100, NULL);
+        int objetivo = v == 0 ? 0 : 40 + v * 35 / 100;
+        int aplicado = -1;
+        int leido = -1;
+        esp_err_t escribir = es8311_voice_volume_set(codec, objetivo, &aplicado);
+        esp_err_t leer = es8311_voice_volume_get(codec, &leido);
+        Serial.printf("[audio][codec] ui_volume=%u target=%d write=%d applied=%d read=%d readback=%d\n",
+                      (unsigned)v, objetivo, (int)escribir, aplicado, (int)leer, leido);
     }
 }
 
@@ -261,7 +268,18 @@ void audio_eof_stream(const char *info)
  * para la luz «al ritmo». Dos canales de 16 bits en un uint32_t. */
 static volatile uint16_t pico;
 static volatile uint16_t pico_diagnostico;
+static volatile uint16_t pico_etapa[3];
 static volatile uint32_t muestras_i2s;
+
+/* Called by the pinned ESP32-audioI2S patch at three points in playSample(). */
+void audio_diag_stage(uint8_t etapa, int16_t izquierda, int16_t derecha)
+{
+    if (etapa >= 3) return;
+    int32_t izq = izquierda;
+    int32_t der = derecha;
+    uint16_t nivel = (uint16_t)max(abs(izq), abs(der));
+    if (nivel > pico_etapa[etapa]) pico_etapa[etapa] = nivel;
+}
 
 void audio_process_i2s(uint32_t *muestra, bool *seguir)
 {
@@ -292,10 +310,15 @@ static void diagnostico_audio(Audio *a)
     uint32_t delta = total - diagnostico_muestras_previas;
     diagnostico_muestras_previas = total;
     uint16_t pico_muestra = pico_diagnostico;
+    uint16_t pico_pre_iir = pico_etapa[0];
+    uint16_t pico_post_iir = pico_etapa[1];
+    uint16_t pico_post_gain = pico_etapa[2];
     pico_diagnostico = 0;
+    pico_etapa[0] = pico_etapa[1] = pico_etapa[2] = 0;
     UBaseType_t stack_words = uxTaskGetStackHighWaterMark(NULL);
-    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u rate=%u bits=%u ch=%u bitrate=%u inbuf=%u estado=%u heap=%u heap_min=%u psram=%u stack_min_bytes=%u\n",
+    Serial.printf("[audio][diag] PCM callbacks/5s=%u total=%u peak=%u pre_iir=%u post_iir=%u post_gain=%u rate=%u bits=%u ch=%u bitrate=%u inbuf=%u estado=%u heap=%u heap_min=%u psram=%u stack_min_bytes=%u\n",
                   (unsigned)delta, (unsigned)total, (unsigned)pico_muestra,
+                  (unsigned)pico_pre_iir, (unsigned)pico_post_iir, (unsigned)pico_post_gain,
                   (unsigned)(a != NULL ? a->getSampleRate() : 0),
                   (unsigned)(a != NULL ? a->getBitsPerSample() : 0),
                   (unsigned)(a != NULL ? a->getChannels() : 0),
@@ -407,6 +430,8 @@ static void tarea_audio(void *parametro)
         bool conectar_archivo = false, pausa = false, buscar_posicion = false;
         bool iniciar_pcm = false, detener_pcm = false, cambiar_pausa_pcm = false;
         bool pausar_pcm = false;
+        bool conectar_por_cambio_salida = false;
+        uint32_t solicitud_audio = 0;
         uint32_t frecuencia_pcm = 22050;
         uint16_t segundo_busqueda = 0;
         char ruta[256];
@@ -417,6 +442,7 @@ static void tarea_audio(void *parametro)
             strcpy(url, url_pedida);
             hay_url_pedida = false;
             conectar = true;
+            solicitud_audio = secuencia_solicitud_audio;
         }
         parar = parar_pedido;
         parar_pedido = false;
@@ -468,6 +494,7 @@ static void tarea_audio(void *parametro)
             en_tono = false;
             if (sonaba && !conectar && !parar) {
                 conectar = true;  // la misma emisora (url guarda la última)
+                conectar_por_cambio_salida = true;
             }
             if (sonaba_tono && !parar) {
                 tono = true;
@@ -647,6 +674,10 @@ static void tarea_audio(void *parametro)
             conectar = false;
         }
         if (conectar) {
+            Serial.printf("[audio][connect] seq=%u reason=%s state_before=%u url=%s\n",
+                          (unsigned)solicitud_audio,
+                          conectar_por_cambio_salida ? "output_change" : "url_request",
+                          (unsigned)estado, url);
             en_tono = false;
             modo_archivo = false;
             en_pausa = false;
@@ -834,12 +865,15 @@ void audio_reproducir(const char *url)
     xSemaphoreTake(cerrojo, portMAX_DELAY);
     strncpy(url_pedida, url, sizeof(url_pedida) - 1);
     url_pedida[sizeof(url_pedida) - 1] = '\0';
+    secuencia_solicitud_audio++;
+    uint32_t secuencia = secuencia_solicitud_audio;
     hay_url_pedida = true;
     hay_ruta_pedida = false;
     pcm_stop_pedido = true;
     pcm_start_pedido = false;
     parar_pedido = false;
     xSemaphoreGive(cerrojo);
+    Serial.printf("[audio][request] seq=%u url=%s\n", (unsigned)secuencia, url);
     estado = AUDIO_CONECTANDO;  // la interfaz lo ve al instante
     inicio_conexion = millis();
 }
