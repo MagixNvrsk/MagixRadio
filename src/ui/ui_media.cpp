@@ -772,7 +772,7 @@ static void media_load(void)
     if (title != NULL) {
         const char *name = directory[0] ? strrchr(directory, '/') : NULL;
         lv_label_set_text(title, directory[0] ? (name ? name + 1 : directory)
-                                               : (video_mode ? TR("Video", "Видео") : TR("Photos", "Фото")));
+                                               : (video_mode ? TR("Video", "Видео") : TR("Photo", "Фото")));
     }
     if (list != NULL) {
         lv_obj_del(list);
