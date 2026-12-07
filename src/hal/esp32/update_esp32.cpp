@@ -38,7 +38,7 @@ static char error_actualizar[112];
 static void guardar_error(const char *mensaje)
 {
     snprintf(error_actualizar, sizeof(error_actualizar), "%s", mensaje ? mensaje : "Error desconocido");
-    Serial.printf("[actualizar] ERROR: %s\\n", error_actualizar);
+    Serial.printf("[actualizar] ERROR: %s\n", error_actualizar);
 }
 
 /* CRC-32, la misma suma que zlib.crc32() en el PC */
@@ -78,7 +78,7 @@ static bool empezar(HTTPClient &http, WiFiClientSecure &cliente, const char *arc
         char detalle[112];
         snprintf(detalle, sizeof(detalle), "HTTP %d: %.80s", codigo, http.errorToString(codigo).c_str());
         guardar_error(detalle);
-        Serial.printf("[actualizar] %s -> %d\\n", url.c_str(), codigo);
+        Serial.printf("[actualizar] %s -> %d\n", url.c_str(), codigo);
         http.end();
         return false;
     }
