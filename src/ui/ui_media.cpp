@@ -355,7 +355,7 @@ static void photo_fullscreen_toggle(void)
          * лишние края кадра аккуратно уходят за границы дисплея. */
         lv_img_set_pivot(photo_image, PHOTO_W / 2, PHOTO_H / 2);
         lv_img_set_zoom(photo_image, 362);
-        lv_obj_set_pos(photo_image, -65, 0);
+        lv_obj_set_pos(photo_image, 0, ALTO_CABECERA + 2);
     } else {
         if (photo_header != NULL) lv_obj_clear_flag(photo_header, LV_OBJ_FLAG_HIDDEN);
         if (photo_controls != NULL) lv_obj_clear_flag(photo_controls, LV_OBJ_FLAG_HIDDEN);
