@@ -733,14 +733,14 @@ static bool video_queue_pcm(uint32_t *samples_queued)
         size_t block = samples - sent;
         if (block > 256) block = 256;
         if (!audio_pcm_escribir(input + sent, block)) {
-            printf("[video] PCM write failed: %u/%u samples\\n",
+            printf("[video] PCM write failed: %u/%u samples\n",
                    (unsigned)sent, (unsigned)samples);
             return false;
         }
         sent += block;
     }
     if (!video_audio_log_started) {
-        printf("[video] PCM data queued: %u Hz mono 16-bit, %u bytes\\n",
+        printf("[video] PCM data queued: %u Hz mono 16-bit, %u bytes\n",
                (unsigned)video_info.audio_sample_rate, (unsigned)pcm_size);
         video_audio_log_started = true;
     }
@@ -1099,7 +1099,7 @@ static void video_open(int file_index)
     ultimo_video_nombre[sizeof(ultimo_video_nombre) - 1] = 0;
     memset(&video_info, 0, sizeof(video_info));
     bool opened = avi_reader_open(path, &video_info);
-    printf("[video] AVI open=%d MJPEG=%d PCM=%d rate=%u channels=%u bits=%u align=%u\\n",
+    printf("[video] AVI open=%d MJPEG=%d PCM=%d rate=%u channels=%u bits=%u align=%u\n",
            opened, video_info.mjpeg, video_info.pcm_audio,
            (unsigned)video_info.audio_sample_rate, (unsigned)video_info.audio_channels,
            (unsigned)video_info.audio_bits_per_sample, (unsigned)video_info.audio_block_align);
@@ -1107,7 +1107,7 @@ static void video_open(int file_index)
     if (opened && video_info.pcm_audio) {
         video_audio_available = audio_pcm_iniciar(video_info.audio_sample_rate);
         video_audio_stopped = !video_audio_available;
-        printf("[video] PCM output %s\\n", video_audio_available ? "initialized" : "unavailable");
+        printf("[video] PCM output %s\n", video_audio_available ? "initialized" : "unavailable");
     }
 
     lv_obj_t *viewer = comun_pantalla();
