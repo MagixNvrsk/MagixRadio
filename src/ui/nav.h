@@ -110,4 +110,6 @@ void nav_reproducir(void);
 bool ui_archivos_reanudar(const char *ruta);
 /* Home from an in-player file browser returns to that player's view. */
 bool ui_archivos_home(void);
+/* Stop SD music before video playback without triggering the track-end watcher. */
+void ui_archivos_cancelar_reproduccion(void);
 bool ui_media_home(void);
