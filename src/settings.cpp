@@ -183,6 +183,24 @@ void ajustes_cargar(void)
     }
 }
 
+/* Restore factory defaults for user settings and persist them in NVS.
+ * Writing defaults (rather than deleting the NVS key) also prevents an old
+ * radio_mundial_ajustes.json on an SD card from being imported again. */
+void ajustes_restablecer(void)
+{
+    memset(&ajustes, 0, sizeof(ajustes));
+    ajustes.volumen = 70;
+    ajustes.reposo_s = 120;
+    ajustes.reanudar = true;
+    ajustes.sonaba = true;
+    ajustes.modo_ultimo = 1;
+    ajustes.luz = LUZ_RITMO;
+    ajustes.luz_brillo = 0;
+    ajustes.horario_verano = true;
+    language_ru = false;
+    ajustes_guardar();
+}
+
 void ajustes_guardar(void)
 {
     JsonDocument doc;
