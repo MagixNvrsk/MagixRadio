@@ -11,6 +11,7 @@
 #include "avi_reader.h"
 #include "battery.h"
 #include "alarms.h"
+#include "settings.h"
 #include "alarms.h"
 #include "alarms.h"
 #include "battery.h"
@@ -47,6 +48,8 @@ static int display_count;
 static bool video_mode;
 static lv_obj_t *media_prompt;
 static lv_obj_t *media_browse_button;
+static lv_obj_t *media_volume_slider;
+static lv_obj_t *media_volume_label;
 static void media_browse_event(lv_event_t *e);
 static int extra_rows;
 static int photo_position = -1;
@@ -88,6 +91,38 @@ static void photo_free_pixels(void)
     memset(&photo_desc, 0, sizeof(photo_desc));
 }
 
+static void media_volume_event(lv_event_t *e)
+{
+    lv_obj_t *slider = lv_event_get_target(e);
+    ajustes.volumen = (uint8_t)lv_slider_get_value(slider);
+    if (media_volume_label != NULL) lv_label_set_text_fmt(media_volume_label, "%d", ajustes.volumen);
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED) {
+        audio_volumen(ajustes.volumen);
+        ajustes_guardar();
+    }
+}
+
+static void media_volume_controls(lv_obj_t *parent)
+{
+    lv_obj_t *icon = lv_label_create(parent);
+    lv_label_set_text(icon, LV_SYMBOL_VOLUME_MID);
+    lv_obj_set_style_text_font(icon, &radio_20, 0);
+    lv_obj_set_style_text_color(icon, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(icon, 8, 193);
+    media_volume_slider = lv_slider_create(parent);
+    lv_slider_set_range(media_volume_slider, 0, 100);
+    lv_slider_set_value(media_volume_slider, ajustes.volumen, LV_ANIM_OFF);
+    lv_obj_set_pos(media_volume_slider, 38, 201);
+    lv_obj_set_size(media_volume_slider, PANTALLA_ANCHO - 82, 8);
+    lv_obj_set_ext_click_area(media_volume_slider, 10);
+    lv_obj_add_event_cb(media_volume_slider, media_volume_event, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(media_volume_slider, media_volume_event, LV_EVENT_RELEASED, NULL);
+    media_volume_label = lv_label_create(parent);
+    lv_label_set_text_fmt(media_volume_label, "%d", ajustes.volumen);
+    lv_obj_set_style_text_font(media_volume_label, &radio_14, 0);
+    lv_obj_set_style_text_color(media_volume_label, lv_color_hex(COLOR_SECUNDARIO), 0);
+    lv_obj_set_pos(media_volume_label, PANTALLA_ANCHO - 32, 193);
+}
 static void photo_screen_deleted(lv_event_t *e)
 {
     (void)e;
