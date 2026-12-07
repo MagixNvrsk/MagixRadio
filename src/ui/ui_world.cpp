@@ -222,7 +222,7 @@ lv_obj_t *pantalla_mundo(void)
 {
     lv_obj_t *pantalla = comun_pantalla();
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
-    lv_obj_t *cabecera = comun_cabecera(pantalla, "Radio Mundial", false, NULL);
+    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Radio", "Радио"), false, NULL);
     lv_obj_t *aleatoria = comun_boton_cabecera(cabecera, SIMBOLO_ALEATORIO, al_pulsar_aleatoria);
     lv_obj_align(aleatoria, LV_ALIGN_RIGHT_MID, -44, 0);
     lv_obj_t *favoritos = comun_boton_cabecera(cabecera, SIMBOLO_ESTRELLA, al_pulsar_favoritos);
