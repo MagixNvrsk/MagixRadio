@@ -72,12 +72,9 @@ static bool icono_tiempo;  /* ¿se ve el icono de la esquina? (batería o WiFi) 
 /* Página del aire */
 static lv_obj_t *aire_nivel, *aire_valores, *aire_marca, *sol;
 
-/* Página de fotos: usa la carpeta de la última foto abierta en el visor. */
+/* Página de fotos: lista JPEG de toda la tarjeta, incluidas sus subcarpetas. */
 static lv_obj_t *foto_imagen, *foto_aviso;
-static char directorio_fotos[120];
-static char nombre_ultima_foto[72];
-static char fotos[60][72];
-static uint8_t tipos_foto[60];
+static char fotos[60][160];
 static int num_fotos, indice_foto = -1;
 static bool foto_ajustes_pendientes;
 static uint16_t *pixeles_foto;
@@ -116,10 +113,8 @@ static bool mostrar_foto(int indice)
 {
 #ifdef RADIO_ESP32
     if (indice < 0 || indice >= num_fotos || foto_imagen == NULL) return false;
-    char ruta[160];
-    hal_sd_ruta(directorio_fotos, fotos[indice], ruta, sizeof(ruta));
-    /* hal_sd_leer espera una ruta relativa: hal_sd_ruta devuelve una ruta
-     * con barra inicial. Evitar que se abra "//carpeta/foto.jpg". */
+    const char *ruta = fotos[indice];
+    /* hal_sd_leer espera una ruta relativa; la lista guarda rutas absolutas. */
     size_t tam = 0;
     uint8_t *jpg = hal_sd_leer(ruta[0] == '/' ? ruta + 1 : ruta, &tam);
     if (jpg == NULL || tam < 4 || tam > 8U * 1024U * 1024U || jpg[0] != 0xFF || jpg[1] != 0xD8) {
@@ -177,14 +172,6 @@ static bool mostrar_foto(int indice)
 #endif
 }
 
-static bool hay_fotos_jpeg(void)
-{
-    for (int i = 0; i < num_fotos; ++i) {
-        if (tipos_foto[i] == HAL_SD_JPEG) return true;
-    }
-    return false;
-}
-
 static void siguiente_foto(void)
 {
     if (num_fotos <= 0) return;
@@ -192,7 +179,8 @@ static void siguiente_foto(void)
         int i = (indice_foto + paso) % num_fotos;
         if (tipos_foto[i] == HAL_SD_JPEG && mostrar_foto(i)) {
             indice_foto = i;
-            hal_sd_ruta(directorio_fotos, fotos[i], ajustes.ultima_foto, sizeof(ajustes.ultima_foto));
+            strncpy(ajustes.ultima_foto, fotos[i], sizeof(ajustes.ultima_foto) - 1);
+            ajustes.ultima_foto[sizeof(ajustes.ultima_foto) - 1] = '\0';
             foto_ajustes_pendientes = true;
             return;
         }
@@ -216,70 +204,30 @@ static void crear_fotos(lv_obj_t *p)
     lv_obj_center(foto_aviso);
 #ifdef RADIO_ESP32
     if (ajustes.zastavka_foto) {
-        /* ultima_foto хранит полный путь, выбранный в фотоплеере.
-         * Ищем заставку в той же папке и начинаем с последнего открытого JPEG. */
-        directorio_fotos[0] = '\0';
-        nombre_ultima_foto[0] = '\0';
-        if (ajustes.ultima_foto[0] != '\0') {
-            char guardada[sizeof(ajustes.ultima_foto)];
-            strncpy(guardada, ajustes.ultima_foto, sizeof(guardada) - 1);
-            guardada[sizeof(guardada) - 1] = '\0';
-            char *separador = strrchr(guardada, '/');
-            if (separador != NULL) {
-                *separador = '\0';
-                strncpy(directorio_fotos, guardada, sizeof(directorio_fotos) - 1);
-                directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
-                strncpy(nombre_ultima_foto, separador + 1, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
-            } else {
-                strncpy(nombre_ultima_foto, guardada, sizeof(nombre_ultima_foto) - 1);
-                nombre_ultima_foto[sizeof(nombre_ultima_foto) - 1] = '\0';
-            }
-        }
-        num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
-        /* Si la carpeta guardada ya no existe o no contiene JPEG, probar
-         * la raíz de la tarjeta y después sus subcarpetas. */
-        if (!hay_fotos_jpeg() && directorio_fotos[0] != '\0') {
-            directorio_fotos[0] = '\0';
-            num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
-        }
-        if (!hay_fotos_jpeg() && hal_sd_presente()) {
-            char raiz[60][72];
-            uint8_t tipos_raiz[60];
-            int cantidad = hal_sd_medias("", raiz, tipos_raiz, 60);
-            bool encontrada = false;
-            for (int r = 0; r < cantidad && r < 60 && !encontrada; ++r) {
-                if (tipos_raiz[r] != HAL_SD_CARPETA) continue;
-                char carpeta[120];
-                snprintf(carpeta, sizeof(carpeta), "%s", raiz[r]);
-                int cantidad_carpeta = hal_sd_medias(carpeta, fotos, tipos_foto, 60);
-                for (int j = 0; j < cantidad_carpeta; ++j) {
-                    if (tipos_foto[j] == HAL_SD_JPEG) {
-                        strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
-                        directorio_fotos[sizeof(directorio_fotos) - 1] = '\0';
-                        num_fotos = cantidad_carpeta;
-                        encontrada = true;
-                        break;
-                    }
-                }
-            }
-        }
-        if (!hay_fotos_jpeg()) {
+        /* Сканируем корень карты и все вложенные папки. Список содержит
+         * полные пути, поэтому слайд-шоу может переходить между каталогами. */
+        num_fotos = hal_sd_fotos(fotos, 60);
+        if (num_fotos <= 0) {
             lv_label_set_text(foto_aviso, hal_sd_presente()
                 ? TR("No JPEG photos found on the SD card", "На карте не найдены фотографии JPEG")
                 : TR("Insert an SD card with JPEG photos", "Вставьте карту microSD с фотографиями JPEG"));
         } else {
             indice_foto = -1;
+            char ultima[sizeof(ajustes.ultima_foto) + 2];
+            if (ajustes.ultima_foto[0] == '/') {
+                strncpy(ultima, ajustes.ultima_foto, sizeof(ultima) - 1);
+                ultima[sizeof(ultima) - 1] = '\0';
+            } else {
+                snprintf(ultima, sizeof(ultima), "/%s", ajustes.ultima_foto);
+            }
             for (int i = 0; i < num_fotos; ++i) {
-                if (tipos_foto[i] == HAL_SD_JPEG &&
-                    nombre_ultima_foto[0] != '\0' &&
-                    strcasecmp(fotos[i], nombre_ultima_foto) == 0) {
+                if (ultima[1] != '\0' && strcasecmp(fotos[i], ultima) == 0) {
                     indice_foto = i;
                     break;
                 }
             }
             if (indice_foto >= 0 && mostrar_foto(indice_foto)) {
-                /* Последнее фото уже показано; слайд-шоу продолжится со следующего. */
+                /* Продолжаем с последнего показанного изображения. */
             } else {
                 siguiente_foto();
             }
