@@ -482,7 +482,10 @@ static void actualizar_aire(void)
 static bool pagina_disponible(int p)
 {
     const Tiempo *t = tiempo_actual();
-    return p == PAG_RELOJ || (p == PAG_TIEMPO && t->hay) || (p == PAG_AIRE && t->hay && t->hay_aire);
+    return (p == PAG_FOTOS && ajustes.zastavka_foto) ||
+           (p == PAG_RELOJ && !ajustes.zastavka_foto) ||
+           (!ajustes.zastavka_foto && p == PAG_TIEMPO && t->hay) ||
+           (!ajustes.zastavka_foto && p == PAG_AIRE && t->hay && t->hay_aire);
 }
 
 static void pasar_pagina(void)
@@ -509,6 +512,11 @@ void reposo_despertar(void)
     if (capa != NULL) {
         lv_obj_del_async(capa);
         capa = NULL;
+        liberar_foto();
+        foto_imagen = NULL;
+        foto_aviso = NULL;
+        num_fotos = 0;
+        indice_foto = -1;
         bateria_al_frente(false);  /* los iconos vuelven bajo las demás capas */
         hal_brillo(BRILLO_NORMAL);
         lv_disp_trig_activity(NULL);
@@ -545,8 +553,9 @@ static void dormir(void)
     crear_reloj(pagina[PAG_RELOJ]);
     crear_tiempo(pagina[PAG_TIEMPO]);
     crear_aire(pagina[PAG_AIRE]);
-    visible = PAG_RELOJ;
-    lv_obj_set_style_opa(pagina[PAG_RELOJ], LV_OPA_COVER, 0);
+    crear_fotos(pagina[PAG_FOTOS]);
+    visible = ajustes.zastavka_foto ? PAG_FOTOS : PAG_RELOJ;
+    lv_obj_set_style_opa(pagina[visible], LV_OPA_COVER, 0);
 
     segundos = 0;
     ultimo_titulo[0] = '\0';
@@ -574,7 +583,9 @@ static void vigilar(lv_timer_t *t)
         actualizar_reloj();
         actualizar_tiempo();
         actualizar_aire();
-        if (segundos % SEGUNDOS_PAGINA == 0) {
+        if (ajustes.zastavka_foto) {
+            if (segundos % 5 == 0) siguiente_foto();
+        } else if (segundos % SEGUNDOS_PAGINA == 0) {
             pasar_pagina();
         }
     } else if (!alarmas_sonando() && !alarmas_en_espera() && ajustes.reposo_s > 0 &&
