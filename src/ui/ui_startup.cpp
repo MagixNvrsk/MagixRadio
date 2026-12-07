@@ -29,6 +29,13 @@ static void empezar(void)
 {
     nav_ir(PANT_MENU);
 
+    /* Never repeat a playback crash loop after panic/watchdog/brownout. */
+    if (hal_reinicio_inesperado()) {
+        printf("[boot] unexpected previous reset; skipping automatic audio resume\n");
+        ajustes_recordar_parada();
+        return;
+    }
+
     if (!ajustes.reanudar || !ajustes.sonaba) {
         printf("[boot] playback resume disabled/stopped; opening Home\n");
         return;
