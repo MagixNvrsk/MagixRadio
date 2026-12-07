@@ -61,17 +61,13 @@ static void al_pulsar_ajustes_inicio(lv_event_t *e)
 
 static void al_borrar_cabecera(lv_event_t *e)
 {
-    (void)e;
-    if (temporizador_indicador_audio != NULL) {
-        lv_timer_del(temporizador_indicador_audio);
-        temporizador_indicador_audio = NULL;
-    }
-    indicador_audio = NULL;
-    if (temporizador_fecha_hora != NULL) {
-        lv_timer_del(temporizador_fecha_hora);
-        temporizador_fecha_hora = NULL;
-    }
-    etiqueta_fecha_hora = NULL;
+    lv_obj_t *cabecera = lv_event_get_target(e);
+    /* La pantalla nueva se construye antes de borrar la anterior. No tocar
+     * los temporizadores ni las etiquetas que ya pertenecen a la nueva. */
+    if (indicador_audio != NULL && lv_obj_get_parent(indicador_audio) == cabecera)
+        indicador_audio = NULL;
+    if (etiqueta_fecha_hora != NULL && lv_obj_get_parent(etiqueta_fecha_hora) == cabecera)
+        etiqueta_fecha_hora = NULL;
 }
 
 lv_obj_t *comun_pantalla(void)
