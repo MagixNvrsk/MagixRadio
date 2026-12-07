@@ -75,7 +75,7 @@ static void al_borrar(lv_event_t *e)
 static lv_obj_t *crear_boton(lv_obj_t *padre, const char *texto, lv_event_cb_t accion, int y)
 {
     lv_obj_t *b = lv_btn_create(padre);
-    lv_obj_set_size(b, 276, 42);
+    lv_obj_set_size(b, 276, 36);
     lv_obj_align(b, LV_ALIGN_TOP_MID, 0, y);
     lv_obj_set_style_radius(b, 12, 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(0x142638), 0);
@@ -92,9 +92,7 @@ static lv_obj_t *crear_boton(lv_obj_t *padre, const char *texto, lv_event_cb_t a
 lv_obj_t *pantalla_horas(void)
 {
     pantalla = comun_pantalla();
-    lv_obj_t *cabecera = comun_cabecera(pantalla, TR("Clock", "Часы"), false, NULL);
-    lv_obj_t *atras = comun_boton_cabecera(cabecera, LV_SYMBOL_LEFT, al_atras);
-    (void)atras;
+    comun_cabecera(pantalla, TR("Clock", "Часы"), false, NULL);
 
     lv_obj_t *titulo = lv_label_create(pantalla);
     lv_label_set_text(titulo, TR("Local date and time", "Местные дата и время"));
@@ -125,9 +123,9 @@ lv_obj_t *pantalla_horas(void)
     lv_label_set_text(estado_zona, zona);
     lv_obj_align(estado_zona, LV_ALIGN_TOP_MID, 0, 108);
 
-    boton_verano = crear_boton(pantalla, "", al_verano, 142);
+    boton_verano = crear_boton(pantalla, "", al_verano, 138);
     actualizar_verano();
-    crear_boton(pantalla, TR("Choose timezone / city", "Выбрать часовой пояс / город"), al_ubicacion, 190);
+    crear_boton(pantalla, TR("Choose timezone / city", "Выбрать часовой пояс / город"), al_ubicacion, 178);
 
     lv_obj_add_event_cb(pantalla, al_borrar, LV_EVENT_DELETE, NULL);
     return pantalla;
