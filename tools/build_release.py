@@ -140,7 +140,7 @@ def prepare_board(board_id, config, version):
     ), "A firmware image overlaps the NVS partition."
 
     manifest = {
-        "name": "Radio Mundial",
+        "name": "Magix Radio",
         "version": version,
         "new_install_prompt_erase": True,
         "new_install_improv_wait_time": 15,
@@ -158,7 +158,7 @@ def prepare_board(board_id, config, version):
 def main():
     selected_boards = sys.argv[1:] or list(BOARDS)
     version = firmware_version()
-    print(f"Radio Mundial {version}")
+    print(f"Magix Radio {version}")
     for board_id in selected_boards:
         if board_id not in BOARDS:
             sys.exit(f"Unknown board: {board_id} (available: {', '.join(BOARDS)})")
