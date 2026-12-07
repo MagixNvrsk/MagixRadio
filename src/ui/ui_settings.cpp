@@ -445,3 +445,8 @@ void ui_ajustes_abrir(void)
     boton_apagado(capa);
     bateria_al_frente(true);
 }
+
+void ui_ajustes_cerrar(void)
+{
+    if (capa != NULL) cerrar();
+}
