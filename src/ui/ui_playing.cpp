@@ -342,7 +342,6 @@ static void colocar_volumen(void)
     lv_obj_set_pos(barra_volumen, 38, 219);
     lv_obj_set_width(barra_volumen, PANTALLA_ANCHO - 82);
     lv_obj_set_pos(etiqueta_volumen, PANTALLA_ANCHO - 36, 211);
-    if (icono_dormir != NULL) lv_obj_add_flag(icono_dormir, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void al_borrar(lv_event_t *e)
