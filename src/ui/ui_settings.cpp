@@ -260,6 +260,7 @@ static void al_salida(lv_event_t *e)
 /* Compact power control: tap once to arm, then hold for a deliberate shutdown.
  * The arm expires after four seconds, so a stray tap cannot leave it armed. */
 static bool apagar_armado;
+static bool apagando;
 static lv_obj_t *boton_apagar;
 static lv_timer_t *temporizador_apagar;
 
@@ -278,7 +279,7 @@ static void desarmar_apagado(lv_timer_t *t)
 static void al_tocar_apagar(lv_event_t *e)
 {
     (void)e;
-    if (apagar_armado) return;
+    if (apagar_armado || apagando) return;
     apagar_armado = true;
     lv_label_set_text(lv_obj_get_child(boton_apagar, 0), "!");
     lv_obj_set_style_bg_color(boton_apagar, lv_color_hex(COLOR_ERROR), 0);
@@ -295,6 +296,7 @@ static void al_mantener_apagar(lv_event_t *e)
         temporizador_apagar = NULL;
     }
     apagar_armado = false;
+    apagando = true;
     audio_parar();
     ajustes_guardar();
     hal_apagar(alarmas_segundos_para_despertar());
