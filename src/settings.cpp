@@ -72,7 +72,7 @@ void ajustes_cargar(void)
     usar_ajustes_personalizados = hal_ajustes_personalizados_leer();
     if (!usar_ajustes_personalizados) {
         language_ru = false;
-        printf("[ajustes] modo=predeterminados; no se lee NVS ni JSON de SD\\n");
+        printf("[ajustes] modo=predeterminados; no se lee NVS ni JSON de SD\n");
         return;
     }
 
