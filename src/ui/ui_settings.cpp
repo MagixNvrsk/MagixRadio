@@ -278,6 +278,10 @@ static void desarmar_apagado(lv_timer_t *t)
 {
     (void)t;
     temporizador_apagar = NULL;
+    if (temporizador_mantener != NULL) {
+        lv_timer_del(temporizador_mantener);
+        temporizador_mantener = NULL;
+    }
     apagar_armado = false;
     if (boton_apagar != NULL) {
         lv_obj_t *etiqueta = lv_obj_get_child(boton_apagar, 0);
