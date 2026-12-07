@@ -42,6 +42,9 @@ static lv_timer_t *temporizador_mantener;
 static lv_obj_t *etiqueta_reloj;
 static lv_timer_t *temporizador_reloj;
 
+static lv_obj_t *boton(lv_obj_t *padre, const char *texto, bool marcado, lv_event_cb_t accion, void *dato,
+                       lv_coord_t ancho);
+
 static void actualizar_reloj(lv_timer_t *t)
 {
     (void)t;
