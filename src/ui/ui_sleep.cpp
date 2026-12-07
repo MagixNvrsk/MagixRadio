@@ -177,6 +177,14 @@ static bool mostrar_foto(int indice)
 #endif
 }
 
+static bool hay_fotos_jpeg(void)
+{
+    for (int i = 0; i < num_fotos; ++i) {
+        if (tipos_foto[i] == HAL_SD_JPEG) return true;
+    }
+    return false;
+}
+
 static void siguiente_foto(void)
 {
     if (num_fotos <= 0) return;
@@ -229,32 +237,36 @@ static void crear_fotos(lv_obj_t *p)
             }
         }
         num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
-        /* Если сохранённая папка была удалена или перемещена, попробуем
-         * корень карты, а затем первую папку с JPEG. */
-        if (num_fotos <= 0 && directorio_fotos[0] != '\\0') {
+        /* Si la carpeta guardada ya no existe o no contiene JPEG, probar
+         * la raíz de la tarjeta y después sus subcarpetas. */
+        if (!hay_fotos_jpeg() && directorio_fotos[0] != '\\0') {
             directorio_fotos[0] = '\\0';
             num_fotos = hal_sd_medias(directorio_fotos, fotos, tipos_foto, 60);
         }
-        if (num_fotos <= 0 && hal_sd_presente()) {
+        if (!hay_fotos_jpeg() && hal_sd_presente()) {
             char raiz[60][72];
             uint8_t tipos_raiz[60];
             int cantidad = hal_sd_medias("", raiz, tipos_raiz, 60);
-            for (int r = 0; r < cantidad && r < 60 && num_fotos <= 0; ++r) {
+            for (int r = 0; r < cantidad && r < 60 && !hay_fotos_jpeg(); ++r) {
                 if (tipos_raiz[r] != HAL_SD_CARPETA) continue;
                 char carpeta[120];
                 snprintf(carpeta, sizeof(carpeta), "%s", raiz[r]);
                 int cantidad_carpeta = hal_sd_medias(carpeta, fotos, tipos_foto, 60);
+                bool contiene_jpeg = false;
                 for (int j = 0; j < cantidad_carpeta; ++j) {
                     if (tipos_foto[j] == HAL_SD_JPEG) {
-                        strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
-                        directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
-                        num_fotos = cantidad_carpeta;
+                        contiene_jpeg = true;
                         break;
                     }
                 }
+                if (contiene_jpeg) {
+                    strncpy(directorio_fotos, carpeta, sizeof(directorio_fotos) - 1);
+                    directorio_fotos[sizeof(directorio_fotos) - 1] = '\\0';
+                    num_fotos = cantidad_carpeta;
+                }
             }
         }
-        if (num_fotos <= 0) {
+        if (!hay_fotos_jpeg()) {
             lv_label_set_text(foto_aviso, hal_sd_presente()
                 ? TR("No JPEG photos found on the SD card", "На карте не найдены фотографии JPEG")
                 : TR("Insert an SD card with JPEG photos", "Вставьте карту microSD с фотографиями JPEG"));
