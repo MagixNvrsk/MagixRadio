@@ -166,6 +166,9 @@ static void photo_screen_deleted(lv_event_t *e)
         photo_timer = NULL;
     }
     photo_free_pixels();
+    photo_image = NULL;
+    photo_status = NULL;
+    photo_play_button = NULL;
     photo_viewer = NULL;
     photo_controls = NULL;
     photo_header = NULL;
