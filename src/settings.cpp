@@ -70,10 +70,18 @@ void ajustes_cargar(void)
 
     char *texto = hal_ajustes_leer();
     bool de_la_sd = false;
-    if (texto == NULL) {
+    if (texto != NULL) {
+        printf("[ajustes] origen=NVS\\n");
+    } else {
         size_t tam = 0;
         texto = (char *)hal_sd_leer(COPIA_SD, &tam);
         de_la_sd = texto != NULL;
+        printf("[ajustes] JSON valido; favoritos=%u recientes=%u fallos=%u\\n",
+           (unsigned)ajustes.num_favoritos, (unsigned)ajustes.num_recientes,
+           (unsigned)ajustes.num_fallos);
+    if (de_la_sd) {
+        printf("[ajustes] migrando copia SD a NVS\\n");
+        ajustes_guardar(); /* pasarlos también a la memoria interna */
     }
     if (texto == NULL) {
         return;
