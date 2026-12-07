@@ -194,13 +194,15 @@ static void crear_fotos(lv_obj_t *p)
     foto_aviso = texto(p, &radio_20, COLOR_SECUNDARIO);
     lv_obj_center(foto_aviso);
 #ifdef RADIO_ESP32
-    num_fotos = hal_sd_medias("", fotos, tipos_foto, 60);
-    if (num_fotos < 0) num_fotos = 0;
-    if (num_fotos == 0) {
-        lv_label_set_text(foto_aviso, TR("Insert an SD card with JPEG photos",
-                                         "Вставьте карту microSD с фотографиями JPEG"));
-    } else {
-        siguiente_foto();
+    if (ajustes.zastavka_foto) {
+        num_fotos = hal_sd_medias("", fotos, tipos_foto, 60);
+        if (num_fotos < 0) num_fotos = 0;
+        if (num_fotos == 0) {
+            lv_label_set_text(foto_aviso, TR("Insert an SD card with JPEG photos",
+                                             "Вставьте карту microSD с фотографиями JPEG"));
+        } else {
+            siguiente_foto();
+        }
     }
 #else
     lv_label_set_text(foto_aviso, TR("Photo slideshow is available on the radio",
