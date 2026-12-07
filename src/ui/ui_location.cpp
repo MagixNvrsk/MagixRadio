@@ -126,12 +126,15 @@ static void elegir(const Ciudad *c)
     if (c == NULL) {
         ajustes.ubicacion_fija = false;
         ajustes.ciudad[0] = '\0';
+        ajustes.codigo_pais[0] = '\0';
     } else {
         ajustes.ubicacion_fija = true;
         strncpy(ajustes.ciudad, c->nombre, sizeof(ajustes.ciudad) - 1);
         ajustes.ciudad[sizeof(ajustes.ciudad) - 1] = '\0';
         ajustes.latitud = c->latitud;
         ajustes.longitud = c->longitud;
+        strncpy(ajustes.codigo_pais, c->pais, sizeof(ajustes.codigo_pais) - 1);
+        ajustes.codigo_pais[sizeof(ajustes.codigo_pais) - 1] = '\0';
     }
     ajustes_guardar();
     tiempo_reubicar();
