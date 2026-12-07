@@ -216,7 +216,7 @@ void tiempo_atender(void)
     if (sincronizado && !ntp_sincronizado) {
         printf("[NTP] sincronización correcta: %s", ctime(&ahora_ntp));
     } else if (!sincronizado && ntp_sincronizado) {
-        printf("[NTP] hora de sistema no disponible\\n");
+        printf("[NTP] hora de sistema no disponible\n");
     }
     ntp_sincronizado = sincronizado;
     if (hay_nuevo) {
