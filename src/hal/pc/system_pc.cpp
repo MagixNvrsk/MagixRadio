@@ -50,6 +50,11 @@ void hal_zona_horaria_regla(const char *regla)
     (void)regla; /* The simulator uses the host's local timezone. */
 }
 
+void hal_zona_horaria_restaurar(void)
+{
+    /* The simulator uses the host's local timezone. */
+}
+
 void hal_zona_horaria(int segundos)
 {
     (void)segundos;  /* The simulator uses the PC's local time. */
