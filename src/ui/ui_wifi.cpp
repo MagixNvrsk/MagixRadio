@@ -324,7 +324,7 @@ static void construir_lista(void)
         filas_estado = 1;
     }
     /* Portal QR is an explicit first action, never opened automatically. */
-    comun_lista_agregar(lista, LV_SYMBOL_QR_CODE, TR("Show QR code / connect by phone", "QR-код: подключить телефон"), NULL, false);
+    comun_lista_agregar(lista, "QR", TR("Show QR code / connect by phone", "QR-код: подключить телефон"), NULL, false);
     comun_lista_agregar(lista, LV_SYMBOL_REFRESH, TR("Scan again", "Сканировать ещё раз"), NULL, false);
     filas_estado += 2;
     for (int i = 0; i < num_redes; i++) {
