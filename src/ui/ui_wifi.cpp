@@ -46,6 +46,8 @@ static lv_obj_t *teclado;
 static lv_timer_t *vigilante;
 static bool teclado_visible;
 static int filas_estado;     /* сколько служебных строк в начале списка */
+static int fila_actualizar = -1; /* точная строка «Сканировать ещё раз» */
+static int primera_fila_red = -1; /* первая строка найденной сети */
 static char ssid_elegida[33];
 static bool elegida_abierta;
 static char texto_seguro_ssid[40];  /* ssid, приведённый к нашей шрифтовой карте */
@@ -262,6 +264,8 @@ static void construir_entrada_clave(void)
 static void construir_lista(void)
 {
     filas_estado = 0;
+    fila_actualizar = -1;
+    primera_fila_red = -1;
     if (campo != NULL) {
         lv_obj_del(campo);
         campo = NULL;
@@ -328,8 +332,10 @@ static void construir_lista(void)
         comun_lista_agregar(lista, LV_SYMBOL_WIFI, TR("No networks found", "Сети не найдены"), NULL, true);
         filas_estado++;
     }
+    fila_actualizar = filas_estado;
     comun_lista_agregar(lista, LV_SYMBOL_REFRESH, TR("Scan again", "Сканировать ещё раз"), NULL, false);
     filas_estado++;
+    primera_fila_red = filas_estado;
     for (int i = 0; i < num_redes; i++) {
         char fila[40];
         comun_texto_seguro(redes[i].ssid, fila, sizeof(fila));
@@ -398,11 +404,11 @@ static void al_elegir_fila(uint16_t fila)
         nav_atras();
         return;
     }
-    if ((int)fila == filas_estado) {
+    if ((int)fila == fila_actualizar) {
         al_refrescar(NULL);
         return;
     }
-    int red = (int)fila - filas_estado;
+    int red = (int)fila - primera_fila_red;
     if (red < 0 || red >= num_redes) return;
     Red *r = &redes[red];
     copiar_bytes(r->ssid, ssid_elegida, sizeof(ssid_elegida));
