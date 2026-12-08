@@ -86,7 +86,8 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     stage='определение аудиоформата и исходного битрейта';
     const probe=await probeAudioInput(ff,input,f.name);
     const selectedBitrate=Number($('bitrate').value);
-    const effectiveBitrate=probe.bitrateKbps&&probe.bitrateKbps<selectedBitrate?Math.max(8,Math.floor(probe.bitrateKbps)):selectedBitrate;
+    const supportedBitrates=[8,16,24,32,40,48,56,64,80,96,112,128,160,192,224,256,320];
+    const effectiveBitrate=probe.bitrateKbps&&probe.bitrateKbps<selectedBitrate?(supportedBitrates.filter(v=>v<=probe.bitrateKbps&&v<=selectedBitrate).pop()||8):selectedBitrate;
     const bitrate=effectiveBitrate+'k',channels=$('channels').value;
     if(probe.bitrateKbps&&effectiveBitrate<selectedBitrate)log('ℹ '+f.name+' · исходный битрейт около '+Math.round(probe.bitrateKbps)+' кбит/с — используем '+effectiveBitrate+' кбит/с','ok');
 
