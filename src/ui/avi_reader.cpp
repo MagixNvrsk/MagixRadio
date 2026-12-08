@@ -20,6 +20,10 @@ static uint32_t next_pos;
 static uint32_t frame_interval_us;
 static uint32_t total_frames;
 static uint32_t frames_read;
+static uint32_t seek_pos;
+static uint32_t seek_found;
+static uint32_t seek_target;
+static bool seek_active;
 static uint8_t *frame_data;
 static size_t frame_capacity;
 static uint8_t *audio_data;
@@ -181,6 +185,8 @@ void avi_reader_close(void)
     }
     frame_capacity = audio_capacity = audio_size = 0;
     file_size = movi_pos = movi_end = next_pos = 0;
+    seek_pos = seek_found = seek_target = 0;
+    seek_active = false;
     frame_interval_us = 40000;
     total_frames = frames_read = 0;
     video_stream_index = 0;
@@ -270,41 +276,64 @@ bool avi_reader_take_audio(const uint8_t **pcm, size_t *pcm_size)
     return *pcm_size > 0;
 }
 
-bool avi_reader_seek_frame(uint32_t frame)
+bool avi_reader_seek_begin(uint32_t frame)
 {
     if (file == NULL || movi_pos == 0 || movi_end <= movi_pos) return false;
     if (total_frames > 0 && frame >= total_frames) frame = total_frames - 1;
     audio_size = 0;
+    seek_pos = movi_pos;
+    seek_found = 0;
+    seek_target = frame;
+    seek_active = true;
+    return true;
+}
 
-    uint32_t pos = movi_pos;
-    uint32_t found = 0;
+/* Scan a bounded number of AVI chunks per call so LVGL keeps servicing input. */
+int avi_reader_seek_step(uint16_t chunk_budget)
+{
+    if (!seek_active || file == NULL) return -1;
+    if (chunk_budget == 0) chunk_budget = 1;
     uint8_t h[12];
-    while (pos <= movi_end && movi_end - pos >= 8) {
-        if (!read_at(pos, h, 8)) return false;
+    while (chunk_budget-- > 0 && seek_pos <= movi_end && movi_end - seek_pos >= 8) {
+        uint32_t pos = seek_pos;
+        if (!read_at(pos, h, 8)) { seek_active = false; return -1; }
         uint32_t size = le32(h + 4);
         uint32_t payload = pos + 8;
         uint64_t end64 = (uint64_t)payload + size + (size & 1U);
-        if (end64 > movi_end || end64 > file_size) return false;
+        if (end64 > movi_end || end64 > file_size) { seek_active = false; return -1; }
         uint32_t next = (uint32_t)end64;
 
         if (id_is(h, "LIST") && size >= 4) {
-            if (!read_at(payload, h + 8, 4)) return false;
+            if (!read_at(payload, h + 8, 4)) { seek_active = false; return -1; }
             if (id_is(h + 8, "rec ")) {
-                pos = payload + 4;
+                seek_pos = payload + 4;
                 continue;
             }
         } else if (stream_chunk(h, video_stream_index, 'd', 'c') ||
                    stream_chunk(h, video_stream_index, 'd', 'b')) {
-            if (found == frame) {
+            if (seek_found == seek_target) {
                 next_pos = pos;
-                frames_read = frame;
-                return true;
+                frames_read = seek_target;
+                seek_active = false;
+                return 1;
             }
-            ++found;
+            ++seek_found;
         }
-        pos = next;
+        seek_pos = next;
     }
-    return false;
+    if (seek_pos > movi_end || movi_end - seek_pos < 8) {
+        seek_active = false;
+        return -1;
+    }
+    return 0;
+}
+
+bool avi_reader_seek_frame(uint32_t frame)
+{
+    if (!avi_reader_seek_begin(frame)) return false;
+    int result;
+    do { result = avi_reader_seek_step(256); } while (result == 0);
+    return result > 0;
 }
 
 uint32_t avi_reader_frames_read(void)
