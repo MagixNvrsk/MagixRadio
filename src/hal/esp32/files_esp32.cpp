@@ -246,43 +246,97 @@ bool hal_sd_escribir(const char *ruta, const char *texto)
 
 static Preferences preferencias;
 
+static void informe_memoria_nvs(const char *paso)
+{
+    const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    Serial.printf("[memoria][nvs] %s internal_free=%u internal_largest=%u psram_free=%u heap_free=%u heap_min=%u\n",
+                  paso,
+                  (unsigned)heap_caps_get_free_size(caps),
+                  (unsigned)heap_caps_get_largest_free_block(caps),
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                  (unsigned)ESP.getFreeHeap(),
+                  (unsigned)ESP.getMinFreeHeap());
+}
+
 char *hal_ajustes_leer(void)
 {
-    preferencias.begin("radio", true);
+    informe_memoria_nvs("antes de abrir NVS para lectura");
+    bool abierto = preferencias.begin("radio", true);
+    Serial.printf("[ajustes][nvs] read begin=%s\n", abierto ? "OK" : "FAILED");
+    if (!abierto) return NULL;
+
     size_t tam = preferencias.getBytesLength("ajustes");
-    char *texto = NULL;
-    if (tam > 0) {
-        texto = (char *)malloc(tam + 1);
-        if (texto != NULL) {
-            preferencias.getBytes("ajustes", texto, tam);
-            texto[tam] = '\0';
-        }
+    Serial.printf("[ajustes][nvs] read bytes_stored=%u\n", (unsigned)tam);
+    if (tam == 0) {
+        Serial.println("[ajustes][nvs] read status=EMPTY");
+        preferencias.end();
+        return NULL;
     }
+
+    char *texto = (char *)malloc(tam + 1);
+    if (texto == NULL) {
+        Serial.printf("[ajustes][nvs] read status=ALLOC_FAILED bytes=%u\n", (unsigned)(tam + 1));
+        informe_memoria_nvs("fallo malloc lectura ajustes");
+        preferencias.end();
+        return NULL;
+    }
+
+    size_t leidos = preferencias.getBytes("ajustes", texto, tam);
     preferencias.end();
+    Serial.printf("[ajustes][nvs] read bytes_read=%u expected=%u\n",
+                  (unsigned)leidos, (unsigned)tam);
+    if (leidos != tam) {
+        Serial.println("[ajustes][nvs] read status=SHORT_READ");
+        free(texto);
+        return NULL;
+    }
+    texto[tam] = '\0';
+    Serial.println("[ajustes][nvs] read status=OK");
+    informe_memoria_nvs("despues de leer ajustes");
     return texto;
 }
 
 bool hal_ajustes_personalizados_leer(void)
 {
-    preferencias.begin("radio", true);
+    bool abierto = preferencias.begin("radio", true);
+    Serial.printf("[ajustes][nvs] personal begin=%s\n", abierto ? "OK" : "FAILED");
+    if (!abierto) return true; /* conservar el comportamiento predeterminado */
     bool usar = preferencias.getBool("personal", true);
     preferencias.end();
+    Serial.printf("[ajustes][nvs] personal value=%u\n", usar ? 1u : 0u);
     return usar;
 }
 
 void hal_ajustes_personalizados_guardar(bool usar)
 {
-    preferencias.begin("radio", false);
-    preferencias.putBool("personal", usar);
+    bool abierto = preferencias.begin("radio", false);
+    Serial.printf("[ajustes][nvs] personal write begin=%s value=%u\n",
+                  abierto ? "OK" : "FAILED", usar ? 1u : 0u);
+    if (!abierto) return;
+    bool escrito = preferencias.putBool("personal", usar);
     preferencias.end();
+    Serial.printf("[ajustes][nvs] personal write=%s\n", escrito ? "OK" : "FAILED");
 }
 
 bool hal_ajustes_guardar(const char *json)
 {
-    preferencias.begin("radio", false);
-    size_t escritos = preferencias.putBytes("ajustes", json, strlen(json));
+    if (json == NULL) {
+        Serial.println("[ajustes][nvs] write status=NULL_JSON");
+        return false;
+    }
+    size_t esperado = strlen(json);
+    Serial.printf("[ajustes][nvs] write bytes=%u\n", (unsigned)esperado);
+    informe_memoria_nvs("antes de abrir NVS para escritura");
+    bool abierto = preferencias.begin("radio", false);
+    Serial.printf("[ajustes][nvs] write begin=%s\n", abierto ? "OK" : "FAILED");
+    if (!abierto) return false;
+    size_t escritos = preferencias.putBytes("ajustes", json, esperado);
     preferencias.end();
-    return escritos > 0;
+    bool ok = escritos == esperado;
+    Serial.printf("[ajustes][nvs] write bytes_written=%u expected=%u status=%s\n",
+                  (unsigned)escritos, (unsigned)esperado, ok ? "OK" : "FAILED");
+    informe_memoria_nvs("despues de escribir ajustes");
+    return ok;
 }
 
 /* «Mis emisoras», en la partición NVS «usuario» (ver particiones_16mb.csv).

@@ -8,6 +8,24 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef RADIO_ESP32
+#include <Arduino.h>
+#include <esp_heap_caps.h>
+static void informe_memoria_ajustes(const char *paso)
+{
+    const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    printf("[memoria][ajustes] %s internal_free=%u internal_largest=%u psram_free=%u heap_free=%u heap_min=%u\n",
+           paso,
+           (unsigned)heap_caps_get_free_size(caps),
+           (unsigned)heap_caps_get_largest_free_block(caps),
+           (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+           (unsigned)ESP.getFreeHeap(),
+           (unsigned)ESP.getMinFreeHeap());
+}
+#else
+static void informe_memoria_ajustes(const char *) {}
+#endif
+
 Ajustes ajustes;
 static bool usar_ajustes_personalizados = true;
 
@@ -57,6 +75,7 @@ static void guardada(EmisoraGuardada *destino, const Emisora *emisora, const Pai
 
 void ajustes_cargar(void)
 {
+    informe_memoria_ajustes("antes de cargar ajustes");
     /* Factory defaults */
     memset(&ajustes, 0, sizeof(ajustes));
     ajustes.volumen = 70;
@@ -70,6 +89,7 @@ void ajustes_cargar(void)
     ajustes.horario_verano = true;
 
     usar_ajustes_personalizados = hal_ajustes_personalizados_leer();
+    printf("[ajustes][diag] personalizados=%u\n", usar_ajustes_personalizados ? 1u : 0u);
     if (!usar_ajustes_personalizados) {
         language_ru = false;
         printf("[ajustes] modo=predeterminados; no se lee NVS ni JSON de SD\n");
@@ -78,6 +98,11 @@ void ajustes_cargar(void)
 
     char *texto = hal_ajustes_leer();
     bool de_la_sd = false;
+    if (texto != NULL) {
+        printf("[ajustes][diag] NVS devolvio JSON bytes=%u\n", (unsigned)strlen(texto));
+    } else {
+        printf("[ajustes][diag] NVS devolvio NULL; se comprobara la copia antigua en SD\n");
+    }
     if (texto != NULL) {
         printf("[ajustes] origen=NVS\n");
     } else {
@@ -93,13 +118,20 @@ void ajustes_cargar(void)
     if (texto == NULL) {
         return;
     }
+    const size_t bytes_json = strlen(texto);
+    printf("[ajustes][diag] deserializando bytes=%u\n", (unsigned)bytes_json);
+    informe_memoria_ajustes("antes de deserializeJson");
     JsonDocument doc;
     DeserializationError error = deserializeJson(doc, texto);
     free(texto);
+    informe_memoria_ajustes("despues de deserializeJson");
     if (error) {
+        fprintf(stderr, "[ajustes][diag] JSON deserialize=ERROR reason=%s\n", error.c_str());
         fprintf(stderr, "Settings are corrupted (%s); using factory defaults\n", error.c_str());
         return;
     }
+    printf("[ajustes][diag] JSON deserialize=OK doc_memory=%u overflow=%u\n",
+           (unsigned)doc.memoryUsage(), doc.overflowed() ? 1u : 0u);
 
     ajustes.volumen = doc["volumen"] | ajustes.volumen;
     ajustes.reposo_s = doc["reposo"] | ajustes.reposo_s;
@@ -263,13 +295,28 @@ void ajustes_guardar(void)
     }
 
     size_t tam = measureJsonPretty(doc) + 1;
+    printf("[ajustes][diag] save bytes=%u doc_memory=%u overflow=%u\n",
+           (unsigned)(tam - 1), (unsigned)doc.memoryUsage(), doc.overflowed() ? 1u : 0u);
+    informe_memoria_ajustes("antes de reservar buffer JSON");
     char *texto = (char *)malloc(tam);
     if (texto == NULL) {
+        fprintf(stderr, "[ajustes][diag] malloc JSON FAILED bytes=%u\n", (unsigned)tam);
+        informe_memoria_ajustes("malloc JSON fallo");
         return;
     }
-    serializeJsonPretty(doc, texto, tam);
+    size_t serializados = serializeJsonPretty(doc, texto, tam);
+    printf("[ajustes][diag] serializeJsonPretty=%u expected=%u\n",
+           (unsigned)serializados, (unsigned)(tam - 1));
+    if (serializados != tam - 1) {
+        fprintf(stderr, "[ajustes][diag] serializacion incompleta; NVS no se modifica\n");
+        free(texto);
+        return;
+    }
+    informe_memoria_ajustes("antes de escribir NVS");
     if (!hal_ajustes_guardar(texto)) {
-        fprintf(stderr, "Could not save settings\n");
+        fprintf(stderr, "[ajustes][diag] NVS write=FAILED\n");
+    } else {
+        printf("[ajustes][diag] NVS write=OK bytes=%u\n", (unsigned)serializados);
     }
     /* Settings are stored in NVS only. The legacy SD JSON is read solely as
      * a one-time migration source when NVS has no saved settings. */
