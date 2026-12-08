@@ -49,7 +49,9 @@ async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientati
 
 async function audioToZip(f,z,i,ff,overallDone,total){
   const ext=(f.name.match(/\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
-  const input='audio_'+i+ext,output='audio_'+i+'.mp3';
+  // Never reuse the source name as the output: FFmpeg refuses in-place MP3 conversion.
+  const input='audio_input_'+i+ext,output='audio_converted_'+i+'.mp3';
+  const isVideoSource=video(f);
   let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null;
   try{
     const source=new Uint8Array(await f.arrayBuffer());
@@ -67,14 +69,19 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     });
     const bitrate=$('bitrate').value+'k',channels=$('channels').value;
     const args=['-hide_banner','-threads','1','-filter_threads','1','-i',input,
-      '-map','0:a:0','-map','0:v:disp:attached_pic?','-map_metadata','0',
-      '-c:a','libmp3lame','-b:a',bitrate,'-ac',channels,'-ar','44100',
-      '-id3v2_version','3','-write_id3v1','1','-c:v','mjpeg',
+      '-map','0:a:0','-map_metadata','0'];
+    // For audio files, optionally retain an embedded picture (MP3 attached cover).
+    // Do not turn the first frame of a video being converted into an album cover.
+    if(!isVideoSource)args.push('-map','0:v:0?');
+    args.push('-c:a','libmp3lame','-b:a',bitrate,'-ac',channels,'-ar','44100',
+      '-id3v2_version','3','-write_id3v1','1');
+    if(!isVideoSource)args.push('-c:v','mjpeg',
       '-vf','scale=320:170:force_original_aspect_ratio=decrease,pad=320:170:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
-      '-frames:v','1','-disposition:v:0','attached_pic','-f','mp3',output];
+      '-frames:v','1','-disposition:v:0','attached_pic');
+    args.push('-f','mp3',output);
     let rc;try{rc=await Promise.race([ff.exec(args,900000),watchdog])}
     finally{clearTimeout(watchdogTimer);activeVideoProgress=null}
-    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. Возможно, в файле нет аудиодорожки.');
+    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. Проверьте, что файл содержит читаемую аудиодорожку.');
     stage='чтение готового MP3';const data=await ff.readFile(output);
     if(!data||data.length<128)throw Error('FFmpeg создал пустой или неполный MP3');
     const base=safe(f.name.replace(/\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
