@@ -1034,7 +1034,7 @@ static void video_seek_timer_cb(lv_timer_t *timer)
             video_update_timer_period();
         }
     }
-    if (video_seek_was_playing && video_audio_available && !video_prepare_next_frame()) {
+    if (video_audio_available && !video_prepare_next_frame()) {
         audio_pcm_detener();
         video_audio_available = false;
         video_audio_stopped = true;
