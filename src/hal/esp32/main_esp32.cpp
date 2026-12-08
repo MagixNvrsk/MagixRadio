@@ -3,6 +3,7 @@
  */
 #include "app.h"
 #include "hal.h"
+#include "settings.h"
 
 #include <Arduino.h>
 #include <esp_sleep.h>
@@ -54,6 +55,7 @@ void setup()
 void loop()
 {
     app_bucle();
+    ajustes_guardar_atender();
     red_atender();
     reinicios_atender();
 

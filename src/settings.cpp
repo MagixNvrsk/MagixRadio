@@ -37,6 +37,23 @@ bool language_ru = false;
  * devices upgrading from older firmware can recover their existing backup. */
 #define COPIA_SD "radio_mundial_ajustes.json"
 
+/* Debounced persistence: JSON serialization and flash writes run from loop(),
+ * never from UI callbacks or the audio task. */
+static bool ajustes_guardado_pendiente = false;
+static uint32_t ajustes_ultimo_cambio_ms = 0;
+static uint32_t ajustes_hash_guardado = 0;
+static bool ajustes_hash_guardado_valido = false;
+static const uint32_t AJUSTES_DEBOUNCE_MS = 2000;
+
+static uint32_t hash_json(const char *texto)
+{
+    uint32_t h = 2166136261u;
+    for (const unsigned char *p = (const unsigned char *)texto; *p; ++p) {
+        h = (h ^ *p) * 16777619u;
+    }
+    return h;
+}
+
 static void copiar(char *destino, size_t tam, JsonVariantConst origen)
 {
     const char *texto = origen | "";
@@ -122,6 +139,7 @@ void ajustes_cargar(void)
     printf("[ajustes][diag] deserializando bytes=%u\n", (unsigned)bytes_json);
     informe_memoria_ajustes("antes de deserializeJson");
     JsonDocument doc;
+    const uint32_t hash_leido = hash_json(texto);
     DeserializationError error = deserializeJson(doc, texto);
     free(texto);
     informe_memoria_ajustes("despues de deserializeJson");
@@ -129,6 +147,10 @@ void ajustes_cargar(void)
         fprintf(stderr, "[ajustes][diag] JSON deserialize=ERROR reason=%s\n", error.c_str());
         fprintf(stderr, "Settings are corrupted (%s); using factory defaults\n", error.c_str());
         return;
+    }
+    if (!de_la_sd) {
+        ajustes_hash_guardado = hash_leido;
+        ajustes_hash_guardado_valido = true;
     }
     printf("[ajustes][diag] JSON deserialize=OK doc_memory=%u overflow=%u\n",
            (unsigned)doc.memoryUsage(), doc.overflowed() ? 1u : 0u);
@@ -234,9 +256,9 @@ void ajustes_personalizados_poner(bool usar)
     usar_ajustes_personalizados = usar;
 }
 
-void ajustes_guardar(void)
+static bool ajustes_serializar_y_guardar(void)
 {
-    if (!usar_ajustes_personalizados) return;
+    if (!usar_ajustes_personalizados) return true;
     JsonDocument doc;
     doc["volumen"] = ajustes.volumen;
     doc["reposo"] = ajustes.reposo_s;
@@ -302,7 +324,7 @@ void ajustes_guardar(void)
     if (texto == NULL) {
         fprintf(stderr, "[ajustes][diag] malloc JSON FAILED bytes=%u\n", (unsigned)tam);
         informe_memoria_ajustes("malloc JSON fallo");
-        return;
+        return false;
     }
     size_t serializados = serializeJsonPretty(doc, texto, tam);
     printf("[ajustes][diag] serializeJsonPretty=%u expected=%u\n",
@@ -310,17 +332,58 @@ void ajustes_guardar(void)
     if (serializados != tam - 1) {
         fprintf(stderr, "[ajustes][diag] serializacion incompleta; NVS no se modifica\n");
         free(texto);
-        return;
+        return false;
+    }
+    const uint32_t hash_actual = hash_json(texto);
+    if (ajustes_hash_guardado_valido && hash_actual == ajustes_hash_guardado) {
+        printf("[ajustes][diag] NVS write=SKIPPED unchanged hash=%08x\n", (unsigned)hash_actual);
+        free(texto);
+        return true;
     }
     informe_memoria_ajustes("antes de escribir NVS");
-    if (!hal_ajustes_guardar(texto)) {
+    bool ok = hal_ajustes_guardar(texto);
+    if (!ok) {
         fprintf(stderr, "[ajustes][diag] NVS write=FAILED\n");
     } else {
-        printf("[ajustes][diag] NVS write=OK bytes=%u\n", (unsigned)serializados);
+        ajustes_hash_guardado = hash_actual;
+        ajustes_hash_guardado_valido = true;
+        printf("[ajustes][diag] NVS write=OK bytes=%u hash=%08x\n",
+               (unsigned)serializados, (unsigned)hash_actual);
     }
     /* Settings are stored in NVS only. The legacy SD JSON is read solely as
      * a one-time migration source when NVS has no saved settings. */
     free(texto);
+    return ok;
+}
+
+void ajustes_guardar(void)
+{
+    if (!usar_ajustes_personalizados) return;
+    ajustes_guardado_pendiente = true;
+    ajustes_ultimo_cambio_ms = hal_millis();
+}
+
+void ajustes_guardar_atender(void)
+{
+    if (!ajustes_guardado_pendiente) return;
+    if (!usar_ajustes_personalizados) {
+        ajustes_guardado_pendiente = false;
+        return;
+    }
+
+    const uint32_t ahora = hal_millis();
+    if ((uint32_t)(ahora - ajustes_ultimo_cambio_ms) < AJUSTES_DEBOUNCE_MS) return;
+
+    /* NVS flash operations can stall code fetching on both ESP32 cores.
+     * Wait until playback is idle so an erase/write cannot starve I2S. */
+    const EstadoAudio estado_audio = audio_estado();
+    if (estado_audio == AUDIO_SONANDO || estado_audio == AUDIO_CONECTANDO) return;
+
+    ajustes_guardado_pendiente = false;
+    if (!ajustes_serializar_y_guardar()) {
+        ajustes_guardado_pendiente = true;
+        ajustes_ultimo_cambio_ms = ahora;  /* bounded retry, not a tight loop */
+    }
 }
 
 void ajustes_poner_idioma(bool ruso)

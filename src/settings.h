@@ -77,8 +77,9 @@ extern Ajustes ajustes;
 /* Load saved settings, or use factory defaults if none exist. */
 void ajustes_cargar(void);
 
-/* Save settings. */
+/* Mark settings dirty; the main loop persists them after a quiet period. */
 void ajustes_guardar(void);
+void ajustes_guardar_atender(void);
 
 bool ajustes_usa_personalizados(void);
 void ajustes_personalizados_poner(bool usar);

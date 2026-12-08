@@ -1,6 +1,14 @@
 name: FNK0104 test build (SD MP3)
 
 on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'tools/**'
+      - 'platformio.ini'
+      - 'partitions_16mb.csv'
+      - '.github/workflows/test-fnk0104.yml'
   push:
     branches:
       - fix/sd-mp3-player

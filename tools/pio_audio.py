@@ -66,4 +66,41 @@ if DMA_ORIGINAL in texto:
 elif texto.count(DMA_PATCHED) != 1:
     env.Exit("pio_audio.py: I2S DMA configuration changed; review memory patch")  # noqa: F821
 
+
+# Fix uninitialized biquad delay lines in ESP32-audioI2S. The filter
+# coefficients are initialized to unity by the library constructor, but the
+# per-channel IIR history buffer otherwise contains stale heap data.
+IIR_CTOR_ORIGINAL = """    for(int i = 0; i <3; i++) {
+        m_filter[i].a0  = 1;
+        m_filter[i].a1  = 0;
+        m_filter[i].a2  = 0;
+        m_filter[i].b1  = 0;
+        m_filter[i].b2  = 0;
+    }
+}"""
+IIR_CTOR_FIXED = """    for(int i = 0; i <3; i++) {
+        m_filter[i].a0  = 1;
+        m_filter[i].a1  = 0;
+        m_filter[i].a2  = 0;
+        m_filter[i].b1  = 0;
+        m_filter[i].b2  = 0;
+    }
+    // RadioMundial: biquad history must never contain uninitialized heap data.
+    memset(m_filterBuff, 0, sizeof(m_filterBuff));
+}"""
+IIR_RESET_ORIGINAL = "void Audio::setDefaults() {\n    stopSong();"
+IIR_RESET_FIXED = ("void Audio::setDefaults() {\n"
+                   "    // RadioMundial: clear all IIR delay lines on every stream reset.\n"
+                   "    memset(m_filterBuff, 0, sizeof(m_filterBuff));\n"
+                   "    stopSong();")
+if "RadioMundial: biquad history" not in texto:
+    if texto.count(IIR_CTOR_ORIGINAL) != 1:
+        env.Exit("pio_audio.py: Audio constructor anchor changed; review IIR initialization")
+    texto = texto.replace(IIR_CTOR_ORIGINAL, IIR_CTOR_FIXED, 1)
+if "RadioMundial: clear all IIR delay lines" not in texto:
+    if texto.count(IIR_RESET_ORIGINAL) != 1:
+        env.Exit("pio_audio.py: Audio::setDefaults anchor changed; review IIR reset")
+    texto = texto.replace(IIR_RESET_ORIGINAL, IIR_RESET_FIXED, 1)
+print("Audio.cpp: IIR delay lines initialized on construction and stream reset")
+
 archivo.write_text(texto, encoding="utf-8", errors="surrogateescape")
