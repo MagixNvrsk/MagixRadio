@@ -48,7 +48,7 @@ async function loadEngine(){if(engine)return engine;progress(4,t('loading'));con
 async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d',{alpha:false});x.fillStyle='#000';x.fillRect(0,0,320,240);const scale=Math.min(320/b.width,240/b.height),w=Math.max(1,Math.round(b.width*scale)),h=Math.max(1,Math.round(b.height*scale));x.drawImage(b,Math.round((320-w)/2),Math.round((240-h)/2),w,h);b.close();const blob=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(Error('JPEG encode failed')),'image/jpeg',Number($('quality').value)/100));z.file('Photos/'+safe(f.name.replace(/\.[^.]+$/,''))+'.jpg',blob)}
 
 async function audioToZip(f,z,i,ff,overallDone,total){
-  const ext=(f.name.match(/\\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
+  const ext=(f.name.match(/\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
   const input='audio_input_'+i+ext,output='audio_converted_'+i+'.mp3';
   const isVideoSource=video(f);
   let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null,workerUsable=true;
@@ -81,7 +81,7 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. В файле не найдена читаемая аудиодорожка или исходный файл повреждён.');
     stage='чтение готового MP3';const data=await ff.readFile(output);
     if(!data||data.length<128)throw Error('FFmpeg создал пустой или неполный MP3');
-    const base=safe(f.name.replace(/\\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
+    const base=safe(f.name.replace(/\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
     log('✓ '+base+'.mp3 · '+bitrate+' · '+(channels==='1'?'mono':'stereo')+' · обложка JPEG, если есть','ok');
   }catch(e){
     clearTimeout(watchdogTimer);activeVideoProgress=null;
