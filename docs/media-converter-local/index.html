@@ -30,7 +30,7 @@ main{max-width:980px;margin:auto;padding:30px 18px 55px}.top{display:flex;justif
 import { FFmpeg } from './vendor/ffmpeg/index.js';
 const $=id=>document.getElementById(id);
 const words={ru:{quality:'Качество JPEG-фото',intro:'Локальный пакетный конвертер: MP3, фото и видео обрабатываются в браузере с помощью FFmpeg, размещённого на этом сайте.',files:'1. Выберите файлы',sub:'Добавляйте аудио, видео и изображения — пакетно',drop:'Перетащите файлы сюда',dropSub:'или нажмите для выбора · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Параметры',settingsSub:'Настройки MP3 и форматы для текущей прошивки',fps:'Частота кадров видео',vq:'Качество видео',bitrate:'Битрейт MP3',channels:'Каналы MP3',audioSpec:'MP3: битрейт 64–320 кбит/с, моно или стерео. Аудиодорожки из видео также сохраняются отдельными MP3.',compat:'Фото: JPEG 320×240; если в аудиофайле есть встроенная обложка, она преобразуется в JPEG 320×170 и сохраняется внутри MP3. Если обложки нет, MP3 создаётся без неё. Видео: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Конвертировать и скачать ZIP',clear:'Очистить',footer:'Обработка выполняется в браузере. После первой загрузки все компоненты берутся с этого же сайта; медиафайлы не отправляются на сервер.',empty:'Сначала добавьте файлы.',loading:'Запуск локального FFmpeg…',ready:'FFmpeg готов',processing:'Обработка',zip:'Создание ZIP…',done:'Готово',failed:'Ошибка',limit:'Для стабильной работы рекомендуются короткие ролики до 1–2 минут.',worker:'Worker не запустился. Проверьте, что папка vendor полностью загружена и страница открыта через HTTPS.'},en:{quality:'JPEG photo quality',intro:'Local batch converter. FFmpeg, Worker, WASM and ZIP library are hosted beside this page on GitHub Pages.',files:'1. Choose files',sub:'Add multiple photos and video clips',drop:'Drop files here',dropSub:'or click to browse · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Settings',settingsSub:'MP3 options and formats for the current firmware',fps:'Video frame rate',vq:'Video quality',bitrate:'MP3 bitrate',channels:'MP3 channels',audioSpec:'MP3: 64–320 kbps, mono or stereo. Audio tracks from video files are also saved as separate MP3 files.',compat:'Photos: JPEG 320×240. If an audio file contains embedded artwork, it is converted to 320×170 JPEG and kept in the MP3. Files without artwork are converted normally. Video: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Convert and download ZIP',clear:'Clear',footer:'Processing runs in your browser. Assets are served from this same site; media files are never uploaded.',empty:'Add files first.',loading:'Starting local FFmpeg…',ready:'FFmpeg ready',processing:'Processing',zip:'Creating ZIP…',done:'Done',failed:'Error',limit:'Short clips up to 1–2 minutes are recommended.',worker:'Worker failed to start. Check that vendor assets are fully deployed and open this page over HTTPS.'}};
-let lang='ru',files=[],engine=null,busy=false,activeVideoProgress=null,suppressFFmpegLogs=false;
+let lang='ru',files=[],engine=null,busy=false,activeVideoProgress=null,suppressFFmpegLogs=false,ffmpegMessages=[];
 const t=k=>words[lang][k]||k;
 function setLang(v){lang=v;document.documentElement.lang=v;$('lang').textContent=v==='ru'?'EN':'RU';$('intro').textContent=t('intro');$('filesTitle').textContent=t('files');$('filesSub').textContent=t('sub');$('dropTitle').textContent=t('drop');$('dropSub').textContent=t('dropSub');$('settingsTitle').textContent=t('settings');$('settingsSub').textContent=t('settingsSub');$('fpsLabel').textContent=t('fps');$('vqualityLabel').textContent=t('vq');$('bitrateLabel').textContent=t('bitrate');$('channelsLabel').textContent=t('channels');$('channels').options[0].textContent=v==='ru'?'Моно':'Mono';$('channels').options[1].textContent=v==='ru'?'Стерео':'Stereo';$('bitrate').options[2].textContent=v==='ru'?'128 кбит/с · рекомендуется':'128 kbps · recommended';$('bitrate').options[7].textContent=v==='ru'?'320 кбит/с · максимум':'320 kbps · maximum';$('qualityLabelText').textContent=t('quality');document.querySelectorAll('#vquality option').forEach(o=>o.textContent=o.dataset[v]);$('audioSpec').textContent=t('audioSpec');$('compat').textContent=t('compat');$('convert').textContent=t('convert');$('clear').textContent=t('clear');$('footer').textContent=t('footer');render()}
 $('lang').onclick=()=>setLang(lang==='ru'?'en':'ru');$('quality').oninput=()=>$('qualityVal').textContent=$('quality').value+'%';
@@ -44,7 +44,33 @@ const video=f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi|mpeg|mp
 const photo=f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|bmp|gif|tiff?|heic|heif|avif)$/i.test(f.name);
 const audio=f=>f.type.startsWith('audio/')||/\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|wma|aiff|aif|ape|alac|mp2|amr|mid|midi|ac3|dts|wv|tta|caf|ra|mka)$/i.test(f.name);
 const safe=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^[_ .-]+|[_ .-]+$/g,'').slice(0,80)||'media';
-async function loadEngine(){if(engine)return engine;progress(4,t('loading'));const f=new FFmpeg();f.on('log',({message})=>{if(!suppressFFmpegLogs)log('[FFmpeg] '+message,/error/i.test(message)?'err':'');if(activeVideoProgress)activeVideoProgress({activity:true})});f.on('progress',data=>{if(activeVideoProgress)activeVideoProgress(data)});const timeout=new Promise((_,rej)=>setTimeout(()=>rej(Error(t('worker'))),60000));await Promise.race([f.load({classWorkerURL:new URL('./vendor/ffmpeg/worker.js',import.meta.url).href,coreURL:new URL('./vendor/core/ffmpeg-core.js',import.meta.url).href,wasmURL:new URL('./vendor/core/ffmpeg-core.wasm',import.meta.url).href}),timeout]);engine=f;log(t('ready'),'ok');return f}
+async function loadEngine(){if(engine)return engine;progress(4,t('loading'));const f=new FFmpeg();f.on('log',({message})=>{ffmpegMessages.push(String(message||''));if(ffmpegMessages.length>500)ffmpegMessages.shift();if(!suppressFFmpegLogs)log('[FFmpeg] '+message,/error/i.test(message)?'err':'');if(activeVideoProgress)activeVideoProgress({activity:true})});f.on('progress',data=>{if(activeVideoProgress)activeVideoProgress(data)});const timeout=new Promise((_,rej)=>setTimeout(()=>rej(Error(t('worker'))),60000));await Promise.race([f.load({classWorkerURL:new URL('./vendor/ffmpeg/worker.js',import.meta.url).href,coreURL:new URL('./vendor/core/ffmpeg-core.js',import.meta.url).href,wasmURL:new URL('./vendor/core/ffmpeg-core.wasm',import.meta.url).href}),timeout]);engine=f;log(t('ready'),'ok');return f}
+
+function parseBitrateKbps(messages){
+  for(const line of messages){if(/Audio:/i.test(line)){const m=String(line).match(/(?:,|\s)(\d+(?:\.\d+)?)\s*(?:kbits\/s|kb\/s)\b/i);if(m&&Number(m[1])>0)return Number(m[1])}}
+  for(const line of messages){if(/Input #/i.test(line)||/Duration:/i.test(line)){const m=String(line).match(/bitrate:\s*(\d+(?:\.\d+)?)\s*kb\/s/i);if(m&&Number(m[1])>0)return Number(m[1])}}
+  return null;
+}
+async function probeAudioInput(ff,input,fileName){
+  const messages=[];
+  const attempt=async(forceMp3)=>{
+    ffmpegMessages=[];
+    const args=['-hide_banner','-threads','1','-probesize','50M','-analyzeduration','50M'];
+    if(forceMp3)args.push('-f','mp3');
+    args.push('-i',input,'-map','0:a:0','-c:a','copy','-f','null','-');
+    try{await ff.exec(args,120000)}catch(e){ffmpegMessages.push(e?.message||String(e))}
+    messages.push(...ffmpegMessages);
+    return {hasAudio:messages.some(x=>/Stream #\d+:\d+.*Audio:/i.test(x)),forced:forceMp3};
+  };
+  let result=await attempt(false);
+  if(!result.hasAudio&&/\.mp3$/i.test(fileName))result=await attempt(true);
+  if(!result.hasAudio){
+    const detail=messages.filter(x=>/invalid|error|header|audio:|stream #|format .*detected|not found|could not/i.test(x)).slice(-6).join(' | ');
+    throw Error(detail?'Не удалось обнаружить аудиодорожку. Диагностика FFmpeg: '+detail:'Не удалось определить аудиоформат или найти аудиодорожку. Проверьте содержимое и расширение файла.');
+  }
+  return {bitrateKbps:parseBitrateKbps(messages),forceMp3:result.forced};
+}
+
 async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d',{alpha:false});x.fillStyle='#000';x.fillRect(0,0,320,240);const scale=Math.min(320/b.width,240/b.height),w=Math.max(1,Math.round(b.width*scale)),h=Math.max(1,Math.round(b.height*scale));x.drawImage(b,Math.round((320-w)/2),Math.round((240-h)/2),w,h);b.close();const blob=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(Error('JPEG encode failed')),'image/jpeg',Number($('quality').value)/100));z.file('Photos/'+safe(f.name.replace(/\.[^.]+$/,''))+'.jpg',blob)}
 
 async function audioToZip(f,z,i,ff,overallDone,total){
@@ -56,6 +82,12 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     let source=new Uint8Array(await f.arrayBuffer());
     if(!source.byteLength)throw Error('Файл пустой или недоступен');
     stage='запись исходного файла в FFmpeg';await ff.writeFile(input,source);source=null;
+    stage='определение аудиоформата и исходного битрейта';
+    const probe=await probeAudioInput(ff,input,f.name);
+    const selectedBitrate=Number($('bitrate').value);
+    const effectiveBitrate=probe.bitrateKbps&&probe.bitrateKbps<selectedBitrate?Math.max(8,Math.floor(probe.bitrateKbps)):selectedBitrate;
+    const bitrate=effectiveBitrate+'k',channels=$('channels').value;
+    if(probe.bitrateKbps&&effectiveBitrate<selectedBitrate)log('ℹ '+f.name+' · исходный битрейт около '+Math.round(probe.bitrateKbps)+' кбит/с — используем '+effectiveBitrate+' кбит/с','ok');
 
     // Обложка необязательна. Сначала пробуем извлечь её отдельно:
     // отсутствие видеопотока не должно прерывать конвертацию аудио.
@@ -86,8 +118,9 @@ async function audioToZip(f,z,i,ff,overallDone,total){
       const check=()=>{if(Date.now()-lastActivity>120000){workerUsable=false;ff.terminate();engine=null;reject(Error('FFmpeg не выдавал прогресс 120 секунд. Worker остановлен.'));return}watchdogTimer=setTimeout(check,10000)};
       watchdogTimer=setTimeout(check,10000);
     });
-    const bitrate=$('bitrate').value+'k',channels=$('channels').value;
-    const args=['-hide_banner','-threads','1','-filter_threads','1','-probesize','20M','-analyzeduration','20M','-i',input];
+    const args=['-hide_banner','-threads','1','-filter_threads','1','-probesize','50M','-analyzeduration','50M'];
+    if(probe.forceMp3)args.push('-f','mp3');
+    args.push('-i',input);
     if(coverFound)args.push('-i',cover);
     args.push('-map','0:a:0');
     if(coverFound)args.push('-map','1:v:0');
@@ -95,9 +128,10 @@ async function audioToZip(f,z,i,ff,overallDone,total){
       '-id3v2_version','3','-write_id3v1','1');
     if(coverFound)args.push('-c:v','mjpeg','-frames:v','1','-disposition:v:0','attached_pic');
     args.push('-f','mp3',output);
+    ffmpegMessages=[];
     let rc;try{rc=await Promise.race([ff.exec(args,900000),watchdog])}
     finally{clearTimeout(watchdogTimer);activeVideoProgress=null}
-    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. Не удалось декодировать аудиодорожку: проверьте, что файл содержит корректные аудиоданные и не повреждён.');
+    if(rc!==0){const detail=ffmpegMessages.filter(x=>/invalid|error|header|decode|stream|format/i.test(x)).slice(-5).join(' | ');throw Error('FFmpeg завершился с кодом '+rc+'. '+(detail?'Диагностика FFmpeg: '+detail:'Не удалось декодировать аудиодорожку.'));}
     stage='чтение готового MP3';const data=await ff.readFile(output);
     if(!data||data.length<128)throw Error('FFmpeg создал пустой или неполный MP3');
     const base=safe(f.name.replace(/\\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
