@@ -46,12 +46,13 @@ const audio=f=>f.type.startsWith('audio/')||/\.(mp3|wav|wave|flac|ogg|oga|opus|m
 const safe=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^[_ .-]+|[_ .-]+$/g,'').slice(0,80)||'media';
 async function loadEngine(){if(engine)return engine;progress(4,t('loading'));const f=new FFmpeg();f.on('log',({message})=>{ffmpegMessages.push(String(message||''));if(ffmpegMessages.length>500)ffmpegMessages.shift();if(!suppressFFmpegLogs)log('[FFmpeg] '+message,/error/i.test(message)?'err':'');if(activeVideoProgress)activeVideoProgress({activity:true})});f.on('progress',data=>{if(activeVideoProgress)activeVideoProgress(data)});const timeout=new Promise((_,rej)=>setTimeout(()=>rej(Error(t('worker'))),60000));await Promise.race([f.load({classWorkerURL:new URL('./vendor/ffmpeg/worker.js',import.meta.url).href,coreURL:new URL('./vendor/core/ffmpeg-core.js',import.meta.url).href,wasmURL:new URL('./vendor/core/ffmpeg-core.wasm',import.meta.url).href}),timeout]);engine=f;log(t('ready'),'ok');return f}
 
-function parseBitrateKbps(messages){
+function parseBitrateKbps(messages,allowContainerFallback){
   for(const line of messages){if(/Audio:/i.test(line)){const m=String(line).match(/(?:,|\s)(\d+(?:\.\d+)?)\s*(?:kbits\/s|kb\/s)\b/i);if(m&&Number(m[1])>0)return Number(m[1])}}
+  if(!allowContainerFallback)return null;
   for(const line of messages){if(/Input #/i.test(line)||/Duration:/i.test(line)){const m=String(line).match(/bitrate:\s*(\d+(?:\.\d+)?)\s*kb\/s/i);if(m&&Number(m[1])>0)return Number(m[1])}}
   return null;
 }
-async function probeAudioInput(ff,input,fileName){
+async function probeAudioInput(ff,input,fileName,isVideoSource){
   const messages=[];
   const attempt=async(forceMp3)=>{
     ffmpegMessages=[];
@@ -68,7 +69,7 @@ async function probeAudioInput(ff,input,fileName){
     const detail=messages.filter(x=>/invalid|error|header|audio:|stream #|format .*detected|not found|could not/i.test(x)).slice(-6).join(' | ');
     throw Error(detail?'Не удалось обнаружить аудиодорожку. Диагностика FFmpeg: '+detail:'Не удалось определить аудиоформат или найти аудиодорожку. Проверьте содержимое и расширение файла.');
   }
-  return {bitrateKbps:parseBitrateKbps(messages),forceMp3:result.forced};
+  return {bitrateKbps:parseBitrateKbps(messages,!isVideoSource),forceMp3:result.forced};
 }
 
 async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d',{alpha:false});x.fillStyle='#000';x.fillRect(0,0,320,240);const scale=Math.min(320/b.width,240/b.height),w=Math.max(1,Math.round(b.width*scale)),h=Math.max(1,Math.round(b.height*scale));x.drawImage(b,Math.round((320-w)/2),Math.round((240-h)/2),w,h);b.close();const blob=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(Error('JPEG encode failed')),'image/jpeg',Number($('quality').value)/100));z.file('Photos/'+safe(f.name.replace(/\.[^.]+$/,''))+'.jpg',blob)}
