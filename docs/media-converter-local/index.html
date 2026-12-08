@@ -29,8 +29,8 @@ main{max-width:980px;margin:auto;padding:30px 18px 55px}.top{display:flex;justif
 <script type="module">
 import { FFmpeg } from './vendor/ffmpeg/index.js';
 const $=id=>document.getElementById(id);
-const words={ru:{quality:'Качество JPEG-фото',intro:'Локальный пакетный конвертер: MP3, фото и видео обрабатываются в браузере с помощью FFmpeg, размещённого на этом сайте.',files:'1. Выберите файлы',sub:'Добавляйте аудио, видео и изображения — пакетно',drop:'Перетащите файлы сюда',dropSub:'или нажмите для выбора · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Параметры',settingsSub:'Настройки MP3 и форматы для текущей прошивки',fps:'Частота кадров видео',vq:'Качество видео',bitrate:'Битрейт MP3',channels:'Каналы MP3',audioSpec:'MP3: битрейт 64–320 кбит/с, моно или стерео. Аудиодорожки из видео также сохраняются отдельными MP3.',compat:'Фото: JPEG 320×240; обложки MP3: JPEG 320×170. Встроенные обложки преобразуются в JPEG и сохраняются внутри MP3. Видео: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Конвертировать и скачать ZIP',clear:'Очистить',footer:'Обработка выполняется в браузере. После первой загрузки все компоненты берутся с этого же сайта; медиафайлы не отправляются на сервер.',empty:'Сначала добавьте файлы.',loading:'Запуск локального FFmpeg…',ready:'FFmpeg готов',processing:'Обработка',zip:'Создание ZIP…',done:'Готово',failed:'Ошибка',limit:'Для стабильной работы рекомендуются короткие ролики до 1–2 минут.',worker:'Worker не запустился. Проверьте, что папка vendor полностью загружена и страница открыта через HTTPS.'},en:{quality:'JPEG photo quality',intro:'Local batch converter. FFmpeg, Worker, WASM and ZIP library are hosted beside this page on GitHub Pages.',files:'1. Choose files',sub:'Add multiple photos and video clips',drop:'Drop files here',dropSub:'or click to browse · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Settings',settingsSub:'MP3 options and formats for the current firmware',fps:'Video frame rate',vq:'Video quality',bitrate:'MP3 bitrate',channels:'MP3 channels',audioSpec:'MP3: 64–320 kbps, mono or stereo. Audio tracks from video files are also saved as separate MP3 files.',compat:'Photos: JPEG 320×240; MP3 covers: JPEG 320×170. Embedded artwork is converted to JPEG and embedded in the MP3. Video: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Convert and download ZIP',clear:'Clear',footer:'Processing runs in your browser. Assets are served from this same site; media files are never uploaded.',empty:'Add files first.',loading:'Starting local FFmpeg…',ready:'FFmpeg ready',processing:'Processing',zip:'Creating ZIP…',done:'Done',failed:'Error',limit:'Short clips up to 1–2 minutes are recommended.',worker:'Worker failed to start. Check that vendor assets are fully deployed and open this page over HTTPS.'}};
-let lang='ru',files=[],engine=null,busy=false,activeVideoProgress=null;
+const words={ru:{quality:'Качество JPEG-фото',intro:'Локальный пакетный конвертер: MP3, фото и видео обрабатываются в браузере с помощью FFmpeg, размещённого на этом сайте.',files:'1. Выберите файлы',sub:'Добавляйте аудио, видео и изображения — пакетно',drop:'Перетащите файлы сюда',dropSub:'или нажмите для выбора · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Параметры',settingsSub:'Настройки MP3 и форматы для текущей прошивки',fps:'Частота кадров видео',vq:'Качество видео',bitrate:'Битрейт MP3',channels:'Каналы MP3',audioSpec:'MP3: битрейт 64–320 кбит/с, моно или стерео. Аудиодорожки из видео также сохраняются отдельными MP3.',compat:'Фото: JPEG 320×240; если в аудиофайле есть встроенная обложка, она преобразуется в JPEG 320×170 и сохраняется внутри MP3. Если обложки нет, MP3 создаётся без неё. Видео: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Конвертировать и скачать ZIP',clear:'Очистить',footer:'Обработка выполняется в браузере. После первой загрузки все компоненты берутся с этого же сайта; медиафайлы не отправляются на сервер.',empty:'Сначала добавьте файлы.',loading:'Запуск локального FFmpeg…',ready:'FFmpeg готов',processing:'Обработка',zip:'Создание ZIP…',done:'Готово',failed:'Ошибка',limit:'Для стабильной работы рекомендуются короткие ролики до 1–2 минут.',worker:'Worker не запустился. Проверьте, что папка vendor полностью загружена и страница открыта через HTTPS.'},en:{quality:'JPEG photo quality',intro:'Local batch converter. FFmpeg, Worker, WASM and ZIP library are hosted beside this page on GitHub Pages.',files:'1. Choose files',sub:'Add multiple photos and video clips',drop:'Drop files here',dropSub:'or click to browse · MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, MP4, JPG…',settings:'2. Settings',settingsSub:'MP3 options and formats for the current firmware',fps:'Video frame rate',vq:'Video quality',bitrate:'MP3 bitrate',channels:'MP3 channels',audioSpec:'MP3: 64–320 kbps, mono or stereo. Audio tracks from video files are also saved as separate MP3 files.',compat:'Photos: JPEG 320×240. If an audio file contains embedded artwork, it is converted to 320×170 JPEG and kept in the MP3. Files without artwork are converted normally. Video: AVI/MJPEG 320×170 + PCM mono 16-bit / 22050 Hz.',convert:'Convert and download ZIP',clear:'Clear',footer:'Processing runs in your browser. Assets are served from this same site; media files are never uploaded.',empty:'Add files first.',loading:'Starting local FFmpeg…',ready:'FFmpeg ready',processing:'Processing',zip:'Creating ZIP…',done:'Done',failed:'Error',limit:'Short clips up to 1–2 minutes are recommended.',worker:'Worker failed to start. Check that vendor assets are fully deployed and open this page over HTTPS.'}};
+let lang='ru',files=[],engine=null,busy=false,activeVideoProgress=null,suppressFFmpegLogs=false;
 const t=k=>words[lang][k]||k;
 function setLang(v){lang=v;document.documentElement.lang=v;$('lang').textContent=v==='ru'?'EN':'RU';$('intro').textContent=t('intro');$('filesTitle').textContent=t('files');$('filesSub').textContent=t('sub');$('dropTitle').textContent=t('drop');$('dropSub').textContent=t('dropSub');$('settingsTitle').textContent=t('settings');$('settingsSub').textContent=t('settingsSub');$('fpsLabel').textContent=t('fps');$('vqualityLabel').textContent=t('vq');$('bitrateLabel').textContent=t('bitrate');$('channelsLabel').textContent=t('channels');$('channels').options[0].textContent=v==='ru'?'Моно':'Mono';$('channels').options[1].textContent=v==='ru'?'Стерео':'Stereo';$('bitrate').options[2].textContent=v==='ru'?'128 кбит/с · рекомендуется':'128 kbps · recommended';$('bitrate').options[7].textContent=v==='ru'?'320 кбит/с · максимум':'320 kbps · maximum';$('qualityLabelText').textContent=t('quality');document.querySelectorAll('#vquality option').forEach(o=>o.textContent=o.dataset[v]);$('audioSpec').textContent=t('audioSpec');$('compat').textContent=t('compat');$('convert').textContent=t('convert');$('clear').textContent=t('clear');$('footer').textContent=t('footer');render()}
 $('lang').onclick=()=>setLang(lang==='ru'?'en':'ru');$('quality').oninput=()=>$('qualityVal').textContent=$('quality').value+'%';
@@ -44,19 +44,39 @@ const video=f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi|mpeg|mp
 const photo=f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|bmp|gif|tiff?|heic|heif|avif)$/i.test(f.name);
 const audio=f=>f.type.startsWith('audio/')||/\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|wma|aiff|aif|ape|alac|mp2|amr|mid|midi|ac3|dts|wv|tta|caf|ra|mka)$/i.test(f.name);
 const safe=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^[_ .-]+|[_ .-]+$/g,'').slice(0,80)||'media';
-async function loadEngine(){if(engine)return engine;progress(4,t('loading'));const f=new FFmpeg();f.on('log',({message})=>{log('[FFmpeg] '+message,/error/i.test(message)?'err':'');if(activeVideoProgress)activeVideoProgress({activity:true})});f.on('progress',data=>{if(activeVideoProgress)activeVideoProgress(data)});const timeout=new Promise((_,rej)=>setTimeout(()=>rej(Error(t('worker'))),60000));await Promise.race([f.load({classWorkerURL:new URL('./vendor/ffmpeg/worker.js',import.meta.url).href,coreURL:new URL('./vendor/core/ffmpeg-core.js',import.meta.url).href,wasmURL:new URL('./vendor/core/ffmpeg-core.wasm',import.meta.url).href}),timeout]);engine=f;log(t('ready'),'ok');return f}
+async function loadEngine(){if(engine)return engine;progress(4,t('loading'));const f=new FFmpeg();f.on('log',({message})=>{if(!suppressFFmpegLogs)log('[FFmpeg] '+message,/error/i.test(message)?'err':'');if(activeVideoProgress)activeVideoProgress({activity:true})});f.on('progress',data=>{if(activeVideoProgress)activeVideoProgress(data)});const timeout=new Promise((_,rej)=>setTimeout(()=>rej(Error(t('worker'))),60000));await Promise.race([f.load({classWorkerURL:new URL('./vendor/ffmpeg/worker.js',import.meta.url).href,coreURL:new URL('./vendor/core/ffmpeg-core.js',import.meta.url).href,wasmURL:new URL('./vendor/core/ffmpeg-core.wasm',import.meta.url).href}),timeout]);engine=f;log(t('ready'),'ok');return f}
 async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d',{alpha:false});x.fillStyle='#000';x.fillRect(0,0,320,240);const scale=Math.min(320/b.width,240/b.height),w=Math.max(1,Math.round(b.width*scale)),h=Math.max(1,Math.round(b.height*scale));x.drawImage(b,Math.round((320-w)/2),Math.round((240-h)/2),w,h);b.close();const blob=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(Error('JPEG encode failed')),'image/jpeg',Number($('quality').value)/100));z.file('Photos/'+safe(f.name.replace(/\.[^.]+$/,''))+'.jpg',blob)}
 
 async function audioToZip(f,z,i,ff,overallDone,total){
-  const ext=(f.name.match(/\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
-  const input='audio_input_'+i+ext,output='audio_converted_'+i+'.mp3';
+  const ext=(f.name.match(/\\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
+  const input='audio_input_'+i+ext,output='audio_converted_'+i+'.mp3',cover='audio_cover_'+i+'.jpg';
   const isVideoSource=video(f);
-  let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null,workerUsable=true;
+  let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null,workerUsable=true,coverFound=false;
   try{
     let source=new Uint8Array(await f.arrayBuffer());
     if(!source.byteLength)throw Error('Файл пустой или недоступен');
     stage='запись исходного файла в FFmpeg';await ff.writeFile(input,source);source=null;
+
+    // Обложка необязательна. Сначала пробуем извлечь её отдельно:
+    // отсутствие видеопотока не должно прерывать конвертацию аудио.
+    if(!isVideoSource){
+      stage='проверка встроенной обложки';
+      suppressFFmpegLogs=true;
+      try{
+        const coverRc=await ff.exec(['-hide_banner','-threads','1','-i',input,'-map','0:v:0','-frames:v','1',
+          '-vf','scale=320:170:force_original_aspect_ratio=decrease,pad=320:170:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
+          '-q:v','2','-f','image2',cover],120000);
+        if(coverRc===0){
+          try{const coverData=await ff.readFile(cover);coverFound=!!coverData&&coverData.length>100}
+          catch(_){coverFound=false}
+        }
+      }catch(_){coverFound=false}
+      finally{suppressFFmpegLogs=false}
+      if(!coverFound){try{await ff.deleteFile(cover)}catch(_){}}
+    }
+
     stage='декодирование и кодирование MP3';
+    lastActivity=Date.now();
     activeVideoProgress=data=>{
       lastActivity=Date.now();if(data.activity)return;
       const p=Number(data.progress);
@@ -67,24 +87,23 @@ async function audioToZip(f,z,i,ff,overallDone,total){
       watchdogTimer=setTimeout(check,10000);
     });
     const bitrate=$('bitrate').value+'k',channels=$('channels').value;
-    const args=['-hide_banner','-threads','1','-filter_threads','1','-probesize','20M','-analyzeduration','20M','-i',input,
-      '-map','0:a:0','-map_metadata','0'];
-    if(!isVideoSource)args.push('-map','0:v:0?');
-    args.push('-c:a','libmp3lame','-b:a',bitrate,'-ac',channels,'-ar','44100',
+    const args=['-hide_banner','-threads','1','-filter_threads','1','-probesize','20M','-analyzeduration','20M','-i',input];
+    if(coverFound)args.push('-i',cover);
+    args.push('-map','0:a:0');
+    if(coverFound)args.push('-map','1:v:0');
+    args.push('-map_metadata','0','-c:a','libmp3lame','-b:a',bitrate,'-ac',channels,'-ar','44100',
       '-id3v2_version','3','-write_id3v1','1');
-    if(!isVideoSource)args.push('-c:v','mjpeg',
-      '-vf','scale=320:170:force_original_aspect_ratio=decrease,pad=320:170:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
-      '-frames:v','1','-disposition:v:0','attached_pic');
+    if(coverFound)args.push('-c:v','mjpeg','-frames:v','1','-disposition:v:0','attached_pic');
     args.push('-f','mp3',output);
     let rc;try{rc=await Promise.race([ff.exec(args,900000),watchdog])}
     finally{clearTimeout(watchdogTimer);activeVideoProgress=null}
-    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. В файле не найдена читаемая аудиодорожка или исходный файл повреждён.');
+    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. Не удалось декодировать аудиодорожку: проверьте, что файл содержит корректные аудиоданные и не повреждён.');
     stage='чтение готового MP3';const data=await ff.readFile(output);
     if(!data||data.length<128)throw Error('FFmpeg создал пустой или неполный MP3');
-    const base=safe(f.name.replace(/\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
-    log('✓ '+base+'.mp3 · '+bitrate+' · '+(channels==='1'?'mono':'stereo')+' · обложка JPEG, если есть','ok');
+    const base=safe(f.name.replace(/\\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
+    log('✓ '+base+'.mp3 · '+bitrate+' · '+(channels==='1'?'mono':'stereo')+' · '+(coverFound?'обложка JPEG сохранена':'без обложки'),'ok');
   }catch(e){
-    clearTimeout(watchdogTimer);activeVideoProgress=null;
+    clearTimeout(watchdogTimer);activeVideoProgress=null;suppressFFmpegLogs=false;
     const message=e?.message||String(e);
     if(/memory access out of bounds|out of memory|allocation failed/i.test(message)){
       workerUsable=false;
@@ -93,9 +112,9 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     }
     throw Error('Этап: '+stage+'. '+message);
   }finally{
-    clearTimeout(watchdogTimer);activeVideoProgress=null;
+    clearTimeout(watchdogTimer);activeVideoProgress=null;suppressFFmpegLogs=false;
     if(workerUsable){
-      for(const name of [input,output]){try{await ff.deleteFile(name)}catch(_){}}
+      for(const name of [input,output,cover]){try{await ff.deleteFile(name)}catch(_){}}
     }
   }
 }
