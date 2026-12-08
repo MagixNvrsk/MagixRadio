@@ -1021,6 +1021,7 @@ static void video_seek_timer_cb(lv_timer_t *timer)
         (void)video_decode(jpeg, jpeg_size);
     }
 
+    video_playing = video_seek_was_playing;
     if (video_audio_available) {
         audio_pcm_detener();
         if (audio_pcm_iniciar(video_info.audio_sample_rate)) {
