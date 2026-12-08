@@ -88,10 +88,10 @@ IIR_CTOR_FIXED = """    for(int i = 0; i <3; i++) {
     // RadioMundial: biquad history must never contain uninitialized heap data.
     memset(m_filterBuff, 0, sizeof(m_filterBuff));
 }"""
-IIR_RESET_ORIGINAL = "void Audio::setDefaults() {\\n    stopSong();"
-IIR_RESET_FIXED = ("void Audio::setDefaults() {\\n"
-                   "    // RadioMundial: clear all IIR delay lines on every stream reset.\\n"
-                   "    memset(m_filterBuff, 0, sizeof(m_filterBuff));\\n"
+IIR_RESET_ORIGINAL = "void Audio::setDefaults() {\n    stopSong();"
+IIR_RESET_FIXED = ("void Audio::setDefaults() {\n"
+                   "    // RadioMundial: clear all IIR delay lines on every stream reset.\n"
+                   "    memset(m_filterBuff, 0, sizeof(m_filterBuff));\n"
                    "    stopSong();")
 if "RadioMundial: biquad history" not in texto:
     if texto.count(IIR_CTOR_ORIGINAL) != 1:
