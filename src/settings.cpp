@@ -126,9 +126,12 @@ void ajustes_cargar(void)
     free(texto);
     informe_memoria_ajustes("despues de deserializeJson");
     if (error) {
+        fprintf(stderr, "[ajustes][diag] JSON deserialize=ERROR reason=%s\n", error.c_str());
         fprintf(stderr, "Settings are corrupted (%s); using factory defaults\n", error.c_str());
         return;
     }
+    printf("[ajustes][diag] JSON deserialize=OK doc_memory=%u overflow=%u\n",
+           (unsigned)doc.memoryUsage(), doc.overflowed() ? 1u : 0u);
 
     ajustes.volumen = doc["volumen"] | ajustes.volumen;
     ajustes.reposo_s = doc["reposo"] | ajustes.reposo_s;
@@ -292,13 +295,28 @@ void ajustes_guardar(void)
     }
 
     size_t tam = measureJsonPretty(doc) + 1;
+    printf("[ajustes][diag] save bytes=%u doc_memory=%u overflow=%u\n",
+           (unsigned)(tam - 1), (unsigned)doc.memoryUsage(), doc.overflowed() ? 1u : 0u);
+    informe_memoria_ajustes("antes de reservar buffer JSON");
     char *texto = (char *)malloc(tam);
     if (texto == NULL) {
+        fprintf(stderr, "[ajustes][diag] malloc JSON FAILED bytes=%u\n", (unsigned)tam);
+        informe_memoria_ajustes("malloc JSON fallo");
         return;
     }
-    serializeJsonPretty(doc, texto, tam);
+    size_t serializados = serializeJsonPretty(doc, texto, tam);
+    printf("[ajustes][diag] serializeJsonPretty=%u expected=%u\n",
+           (unsigned)serializados, (unsigned)(tam - 1));
+    if (serializados != tam - 1) {
+        fprintf(stderr, "[ajustes][diag] serializacion incompleta; NVS no se modifica\n");
+        free(texto);
+        return;
+    }
+    informe_memoria_ajustes("antes de escribir NVS");
     if (!hal_ajustes_guardar(texto)) {
-        fprintf(stderr, "Could not save settings\n");
+        fprintf(stderr, "[ajustes][diag] NVS write=FAILED\n");
+    } else {
+        printf("[ajustes][diag] NVS write=OK bytes=%u\n", (unsigned)serializados);
     }
     /* Settings are stored in NVS only. The legacy SD JSON is read solely as
      * a one-time migration source when NVS has no saved settings. */
