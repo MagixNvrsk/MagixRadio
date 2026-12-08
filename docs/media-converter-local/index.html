@@ -48,15 +48,14 @@ async function loadEngine(){if(engine)return engine;progress(4,t('loading'));con
 async function imageToZip(f,z){const b=await createImageBitmap(f,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d',{alpha:false});x.fillStyle='#000';x.fillRect(0,0,320,240);const scale=Math.min(320/b.width,240/b.height),w=Math.max(1,Math.round(b.width*scale)),h=Math.max(1,Math.round(b.height*scale));x.drawImage(b,Math.round((320-w)/2),Math.round((240-h)/2),w,h);b.close();const blob=await new Promise((res,rej)=>c.toBlob(v=>v?res(v):rej(Error('JPEG encode failed')),'image/jpeg',Number($('quality').value)/100));z.file('Photos/'+safe(f.name.replace(/\.[^.]+$/,''))+'.jpg',blob)}
 
 async function audioToZip(f,z,i,ff,overallDone,total){
-  const ext=(f.name.match(/\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
-  // Never reuse the source name as the output: FFmpeg refuses in-place MP3 conversion.
+  const ext=(f.name.match(/\\.[^.]+$/)||['.bin'])[0].toLowerCase().replace(/[^.a-z0-9]/g,'')||'.bin';
   const input='audio_input_'+i+ext,output='audio_converted_'+i+'.mp3';
   const isVideoSource=video(f);
-  let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null;
+  let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null,workerUsable=true;
   try{
-    const source=new Uint8Array(await f.arrayBuffer());
+    let source=new Uint8Array(await f.arrayBuffer());
     if(!source.byteLength)throw Error('Файл пустой или недоступен');
-    stage='запись исходного файла в FFmpeg';await ff.writeFile(input,source);
+    stage='запись исходного файла в FFmpeg';await ff.writeFile(input,source);source=null;
     stage='декодирование и кодирование MP3';
     activeVideoProgress=data=>{
       lastActivity=Date.now();if(data.activity)return;
@@ -64,14 +63,12 @@ async function audioToZip(f,z,i,ff,overallDone,total){
       if(Number.isFinite(p))progress(10+80*(overallDone+p)/total,'MP3 '+f.name+' · '+Math.round(Math.max(0,Math.min(100,p*100)))+'%');
     };
     const watchdog=new Promise((_,reject)=>{
-      const check=()=>{if(Date.now()-lastActivity>120000){ff.terminate();engine=null;reject(Error('FFmpeg не выдавал прогресс 120 секунд. Worker остановлен.'));return}watchdogTimer=setTimeout(check,10000)};
+      const check=()=>{if(Date.now()-lastActivity>120000){workerUsable=false;ff.terminate();engine=null;reject(Error('FFmpeg не выдавал прогресс 120 секунд. Worker остановлен.'));return}watchdogTimer=setTimeout(check,10000)};
       watchdogTimer=setTimeout(check,10000);
     });
     const bitrate=$('bitrate').value+'k',channels=$('channels').value;
-    const args=['-hide_banner','-threads','1','-filter_threads','1','-i',input,
+    const args=['-hide_banner','-threads','1','-filter_threads','1','-probesize','20M','-analyzeduration','20M','-i',input,
       '-map','0:a:0','-map_metadata','0'];
-    // For audio files, optionally retain an embedded picture (MP3 attached cover).
-    // Do not turn the first frame of a video being converted into an album cover.
     if(!isVideoSource)args.push('-map','0:v:0?');
     args.push('-c:a','libmp3lame','-b:a',bitrate,'-ac',channels,'-ar','44100',
       '-id3v2_version','3','-write_id3v1','1');
@@ -81,16 +78,29 @@ async function audioToZip(f,z,i,ff,overallDone,total){
     args.push('-f','mp3',output);
     let rc;try{rc=await Promise.race([ff.exec(args,900000),watchdog])}
     finally{clearTimeout(watchdogTimer);activeVideoProgress=null}
-    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. Проверьте, что файл содержит читаемую аудиодорожку.');
+    if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc+'. В файле не найдена читаемая аудиодорожка или исходный файл повреждён.');
     stage='чтение готового MP3';const data=await ff.readFile(output);
     if(!data||data.length<128)throw Error('FFmpeg создал пустой или неполный MP3');
-    const base=safe(f.name.replace(/\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
+    const base=safe(f.name.replace(/\\.[^.]+$/,''));z.file('Music/'+base+'.mp3',data);
     log('✓ '+base+'.mp3 · '+bitrate+' · '+(channels==='1'?'mono':'stereo')+' · обложка JPEG, если есть','ok');
-    await ff.deleteFile(input);await ff.deleteFile(output);
-  }catch(e){clearTimeout(watchdogTimer);activeVideoProgress=null;throw Error('Этап: '+stage+'. '+(e?.message||String(e)))}
+  }catch(e){
+    clearTimeout(watchdogTimer);activeVideoProgress=null;
+    const message=e?.message||String(e);
+    if(/memory access out of bounds|out of memory|allocation failed/i.test(message)){
+      workerUsable=false;
+      try{ff.terminate()}catch(_){}
+      if(engine===ff)engine=null;
+    }
+    throw Error('Этап: '+stage+'. '+message);
+  }finally{
+    clearTimeout(watchdogTimer);activeVideoProgress=null;
+    if(workerUsable){
+      for(const name of [input,output]){try{await ff.deleteFile(name)}catch(_){}}
+    }
+  }
 }
 
 async function videoToZip(f,z,i,ff,clipCount,overallDone,total){const ext=(f.name.match(/\.[^.]+$/)||['.mp4'])[0].toLowerCase(),input='input_'+i+ext,output='output_'+i+'.avi';let stage='чтение исходного файла',lastActivity=Date.now(),watchdogTimer=null;try{const source=new Uint8Array(await f.arrayBuffer());if(!source.byteLength)throw Error('Файл пустой или недоступен');stage='запись файла во временную память FFmpeg';await ff.writeFile(input,source);stage='конвертация видео MJPEG и звука PCM';activeVideoProgress=data=>{lastActivity=Date.now();if(data.activity)return;const p=Number(data.progress);if(Number.isFinite(p)){const pct=Math.max(0,Math.min(100,p*100));progress(10+80*(overallDone+p)/total,'Видео '+f.name+' · '+Math.round(pct)+'% · FFmpeg');}};const watchdog=new Promise((_,reject)=>{const check=()=>{if(Date.now()-lastActivity>120000){ff.terminate();engine=null;reject(Error('FFmpeg не выдавал ни прогресс, ни сообщения 120 секунд. Worker остановлен, чтобы конвертер не зависал бесконечно. Попробуйте короткий ролик или другой исходный формат.'));return}watchdogTimer=setTimeout(check,10000)};watchdogTimer=setTimeout(check,10000)});const run=ff.exec(['-hide_banner','-threads','1','-filter_threads','1','-filter_complex_threads','1','-i',input,'-map','0:v:0','-map','0:a:0?','-vf','scale=320:170:force_original_aspect_ratio=decrease,pad=320:170:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps='+$('fps').value,'-c:v','mjpeg','-q:v',$('vquality').value,'-pix_fmt','yuvj420p','-threads','1','-c:a','pcm_s16le','-ac','1','-ar','22050','-sample_fmt','s16','-f','avi',output],900000);let rc;try{rc=await Promise.race([run,watchdog])}finally{clearTimeout(watchdogTimer);activeVideoProgress=null}if(rc!==0)throw Error('FFmpeg завершился с кодом '+rc);stage='чтение готового AVI';const data=await ff.readFile(output);if(!data?.length)throw Error('FFmpeg создал пустой AVI');const base=safe(f.name.replace(/\.[^.]+$/,''));z.file('Video/'+base+'.avi',data);log('✓ '+base+'.avi · MJPEG + PCM mono 16-bit / 22050 Hz','ok');await ff.deleteFile(input);await ff.deleteFile(output)}catch(e){clearTimeout(watchdogTimer);activeVideoProgress=null;throw Error('Этап: '+stage+'. '+(e?.message||String(e)))}}
-$('convert').onclick=async()=>{if(busy)return;if(!files.length){alert(t('empty'));return}busy=true;render();$('log').replaceChildren();let z=new JSZip(),ff=null,done=0;const pics=files.filter(photo),clips=files.filter(video),tracks=files.filter(f=>audio(f)||video(f)),unknown=files.filter(f=>!photo(f)&&!audio(f)&&!video(f)),total=pics.length+clips.length+tracks.length;try{if(clips.length||tracks.length){log(t('limit'));ff=await loadEngine()}for(const f of pics){progress(10+80*done/total,t('processing')+' · '+f.name);try{await imageToZip(f,z);log('✓ '+f.name,'ok')}catch(e){log('✕ '+f.name+': '+e.message,'err')}done++}for(let i=0;i<clips.length;i++){const f=clips[i];progress(10+80*done/total,t('processing')+' · '+f.name);try{await videoToZip(f,z,i,ff);log('✓ '+f.name+' → Video/'+safe(f.name.replace(/\.[^.]+$/,''))+'.avi','ok')}catch(e){log('✕ '+f.name+' (AVI): '+e.message,'err')}done++}for(let i=0;i<tracks.length;i++){const f=tracks[i];progress(10+80*done/total,t('processing')+' · MP3 · '+f.name);try{await audioToZip(f,z,i,ff,done,total)}catch(e){log('✕ '+f.name+' (MP3): '+e.message,'err')}done++}unknown.forEach(f=>log('Пропущен неподдерживаемый файл: '+f.name));if(!Object.keys(z.files).length)throw Error(lang==='ru'?'Не удалось подготовить ни одного файла. Подробности указаны выше.':'No files were converted successfully. See the errors above.');progress(94,t('zip'));const blob=await z.generateAsync({type:'blob',compression:'STORE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MagixRadio-media-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);progress(100,t('done'));log(t('done'),'ok')}catch(e){progress(100,t('failed'));log(e.message,'err')}finally{busy=false;render()}};
+$('convert').onclick=async()=>{if(busy)return;if(!files.length){alert(t('empty'));return}busy=true;render();$('log').replaceChildren();let z=new JSZip(),ff=null,done=0;const pics=files.filter(photo),clips=files.filter(video),tracks=files.filter(f=>audio(f)||video(f)),unknown=files.filter(f=>!photo(f)&&!audio(f)&&!video(f)),total=pics.length+clips.length+tracks.length;try{if(clips.length||tracks.length){log(t('limit'));ff=await loadEngine()}for(const f of pics){progress(10+80*done/total,t('processing')+' · '+f.name);try{await imageToZip(f,z);log('✓ '+f.name,'ok')}catch(e){log('✕ '+f.name+': '+e.message,'err')}done++}for(let i=0;i<clips.length;i++){const f=clips[i];progress(10+80*done/total,t('processing')+' · '+f.name);try{await videoToZip(f,z,i,ff);log('✓ '+f.name+' → Video/'+safe(f.name.replace(/\.[^.]+$/,''))+'.avi','ok')}catch(e){log('✕ '+f.name+' (AVI): '+e.message,'err')}done++}for(let i=0;i<tracks.length;i++){const f=tracks[i];progress(10+80*done/total,t('processing')+' · MP3 · '+f.name);try{if(!engine)ff=await loadEngine();else ff=engine;await audioToZip(f,z,i,ff,done,total)}catch(e){log('✕ '+f.name+' (MP3): '+e.message,'err')}done++}unknown.forEach(f=>log('Пропущен неподдерживаемый файл: '+f.name));if(!Object.keys(z.files).length)throw Error(lang==='ru'?'Не удалось подготовить ни одного файла. Подробности указаны выше.':'No files were converted successfully. See the errors above.');progress(94,t('zip'));const blob=await z.generateAsync({type:'blob',compression:'STORE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MagixRadio-media-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);progress(100,t('done'));log(t('done'),'ok')}catch(e){progress(100,t('failed'));log(e.message,'err')}finally{busy=false;render()}};
 setLang('ru');
 </script></body></html>
